@@ -19,6 +19,10 @@ export function Turn({ max = 3 }: { max?: number }) {
   if (!all.length) return <p className="clear"><CheckCheck size={18} />Nothing waits for you now.</p>
   return <section className="turn" aria-label="Your turn"><h2>Your turn <em>{all.length}</em></h2><ul>{list.map(x => <li key={x.id}><Link to={x.to}><span><b>{x.text}</b><small className={x.late ? 'bad' : ''}>{x.note}</small></span><i>{x.act}<ArrowRight size={15} /></i></Link></li>)}</ul>{all.length > max && <button className="lnk" onClick={() => setMore(!more)}>{more ? 'Show fewer' : `Show ${all.length - max} more`}</button>}</section>
 }
+/* The logos the companies use themselves. Trading has sent none yet, so its name is written. */
+const LOGO: Record<string, [string, string]> = { construction: ['golden-palace', 'Golden Palace Real Estate'], fitness: ['no1-fitness', 'No.1 Fitness and Spa'] }
+export const hasLogo = (d: string) => d in LOGO
+export const Logo = ({ d }: { d: string }) => (LOGO[d] ? <span className="logo"><img className="lt" src={`./logos/${LOGO[d][0]}-light.png`} alt={LOGO[d][1]} /><img className="dk" src={`./logos/${LOGO[d][0]}-dark.png`} alt={LOGO[d][1]} /></span> : null)
 export function Card({ title, note, right, children, className = '' }: { title?: ReactNode; note?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string }) {
   return <section className={'card ' + className}>{(title || right) && <div className="chead"><div>{title && <h2>{title}</h2>}{note && <p>{note}</p>}</div>{right}</div>}{children}</section>
 }

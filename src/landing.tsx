@@ -7,6 +7,7 @@ import { ThemeSwitch, useMode } from './theme'
 import { UNITS } from './auth'
 import { DOOR } from './login'
 import { Shot } from './public'
+import { Logo } from './ui'
 import { seed } from './seed'
 
 /* The public page. Only facts from public pages are shown here, never a figure from inside the companies. */
@@ -48,17 +49,17 @@ export function Landing() {
         <ul className="goods"><li><b>Pipes and fittings</b><span>PPR, UPVC and HDPE</span></li><li><b>Ceramics</b><span>Floors and walls</span></li><li><b>Sanitary ware</b><span>Basins, toilets and taps</span></li><li><b>Bathroom suites</b><span>Complete sets</span></li><li><b>Waterproofing</b><span>Under the tiles and on the roof</span></li></ul>
         <p className="places"><b>1</b> warehouse and <b>5</b> showrooms</p><Link className="btn main big" to="/catalogue">Browse the products<ArrowRight size={18} /></Link></div>
         <Pipes /><Doors rows={[['tub', 'Bathrooms', 'Sanitary ware'], ['tap', 'Taps and showers', 'Taps and showers'], ['tiles', 'Tiles', 'Tiles']].map(([k, n, c]) => [k, n, '/catalogue?c=' + encodeURIComponent(c)])} /></section>
-      <section id="construction" className="sec t-construction flip"><div className="stext"><h2>Golden Palace Real Estate</h2><p className="lead">187 homes above Hayahulet, on floors 11 to 27.</p>
+      <section id="construction" className="sec t-construction flip"><div className="stext"><Logo d="construction" /><h2>Golden Palace Real Estate</h2><p className="lead">187 homes above Hayahulet, on floors 11 to 27.</p>
         <dl className="big3"><div><dt>Available</dt><dd>102</dd></div><div><dt>Reserved</dt><dd>50</dd></div><div><dt>Sold</dt><dd>35</dd></div></dl>
         <ul className="goods"><li><b>1 bedroom</b><span>from 86 m²</span></li><li><b>3 bedrooms</b><span>up to 165 m²</span></li><li><b>First payment</b><span>5% of the price</span></li><li><b>Golden Expo</b><span>31 December 2026 to 3 January 2027</span></li></ul><Link className="btn main big" to="/apartments">Ask about a home<ArrowRight size={18} /></Link></div>
-        <Tower /><Doors rows={[['tower', 'Sample view', '/apartments'], ['suite', 'Sample bathroom', '/apartments']]} /></section>
-      <section id="fitness" className="sec t-fitness"><div className="stext"><h2>No.1 Fitness and Spa</h2><p className="lead">Train hard, then choose your temperature. In Semit 72 since 2022.</p>
+        <Tower /><Doors rows={[['tower', 'The building', '/apartments'], ['lounge', 'A place to rest', '/apartments'], ['parking', 'Parking below', '/apartments']]} /></section>
+      <section id="fitness" className="sec t-fitness"><div className="stext"><Logo d="fitness" /><h2>No.1 Fitness and Spa</h2><p className="lead">Train hard, then choose your temperature. In Semit 72 since 2022.</p>
         <ul className="goods"><li><b>Train</b><span>Gym, spin, aerobics and personal training</span></li><li><b>Rest</b><span>Sauna, steam, Jacuzzi, ice bath, Moroccan bath, hammam and massage</span></li><li><b>Follow up</b><span>Trainers check each member again every four to six weeks</span></li></ul><Link className="btn main big" to="/membership">Become a member<ArrowRight size={18} /></Link></div>
-        <Heat /><Doors rows={[['gym', 'Weights', '/membership'], ['classes', 'Classes', '/membership']]} /></section>
+        <Heat /><Doors rows={[['reception', 'Reception', '/membership'], ['gym', 'Gym', '/membership'], ['spa', 'Spa', '/membership']]} /></section>
       <section id="portal" className="portal"><div><h2>One system behind the group</h2><p className="lead">Each unit has its own workspace. Requests go up, decisions come down, and the books of the three companies are compared every day.</p></div>
         <ul>{UNITS.map(k => { const { I, name, line } = DOOR[k]; return <li key={k}><Link to={'/login?unit=' + k} className={'t-' + k}><i><I size={24} strokeWidth={1.7} /></i><span><b>{name}</b><small>{line}</small></span><ArrowRight size={20} /></Link></li> })}</ul></section>
     </main>
-    <footer className="foot"><span>Demonstration. Company facts come from public pages, 24 December 2026. The photos are free sample photos.</span><Link to="/about" className="lnk">What is sample and what is confirmed</Link></footer>
+    <footer className="foot"><span>Demonstration. Company facts come from public pages, 24 December 2026. Golden Palace and No.1 pictures are their own. Product photos are samples.</span><Link to="/about" className="lnk">What is sample and what is confirmed</Link></footer>
   </div>
 }
 
