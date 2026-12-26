@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Boxes, Building2, Dumbbell, Inbox, LogOut, Landmark, Network, Route as RouteIcon, type LucideIcon } from 'lucide-react'
 import { Store, useApp } from './store'
-import { bossOf, date, dayKey, DIV, hm, inbox, role } from './rules'
+import { bossOf, date, dayKey, DIV, hm, inbox, locOf, LOCS, role } from './rules'
 import { USER } from './auth'
 import { KV, Sheet, hasLogo, Logo } from './ui'
 import { About, Approvals, Audit, Finance, Tasks } from './central'
@@ -56,7 +56,7 @@ function Shell() {
     <div className="work">
       <header className={`top t-${at.id}`}>
         <Link to={me.home} className="mbrand">{me.div === 'central' ? 'Dejene Lemessa' : DIV[me.div].short}</Link>
-        {at.pages.length > 1 && <nav className="tabs" aria-label={at.name}>{at.pages.map(([p, x]) => <NavLink key={p} to={p}>{x}{badge(p) > 0 && <em>{badge(p)}</em>}</NavLink>)}</nav>}
+        {at.pages.length > 1 && <nav className="tabs" aria-label={at.name}>{at.pages.map(([p, x]) => <NavLink key={p} to={p}>{p === '/floor' && who ? LOCS[locOf(who)] : x}{badge(p) > 0 && <em>{badge(p)}</em>}</NavLink>)}</nav>}
         <div className="tools"><span className={'conn ' + link} title={LINK[link][1]}><i /><span>{LINK[link][0]}</span></span><button className="tool walk" onClick={() => setGuide(!guide)} aria-pressed={guide}><RouteIcon size={18} /><span>Walkthrough</span></button><LangSwitch /><ThemeSwitch />
           <button className="me" onClick={() => setAcc(true)} aria-label={`Signed in as ${me.title}. Open your account`}><i translate="no">{me.person[0]}</i><span><b>{me.person}</b><small>{me.title}</small></span></button></div>
       </header>

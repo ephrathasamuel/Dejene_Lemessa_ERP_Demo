@@ -1,7 +1,15 @@
 var START = {
 	disc: {
 		seller: 5,
+		seller2: 5,
+		seller3: 5,
+		seller4: 5,
+		seller5: 5,
 		showroom: 10,
+		showroom2: 10,
+		showroom3: 10,
+		showroom4: 10,
+		showroom5: 10,
 		md_trading: 25,
 		agent: 1,
 		sales_head: 3,
@@ -26,11 +34,24 @@ var START = {
 	},
 	add: {},
 	cut: {},
-	over: {}
+	over: {},
+	price: {
+		Retail: 0,
+		Trade: 4,
+		Project: 6
+	}
 };
 var UP = {
 	seller: "showroom",
 	showroom: "md_trading",
+	seller2: "showroom2",
+	showroom2: "md_trading",
+	seller3: "showroom3",
+	showroom3: "md_trading",
+	seller4: "showroom4",
+	showroom4: "md_trading",
+	seller5: "showroom5",
+	showroom5: "md_trading",
 	md_trading: "ceo",
 	agent: "sales_head",
 	sales_head: "md_construction",
@@ -107,13 +128,13 @@ var GOALS = [
 	shop("sr5", 5),
 	{
 		key: "seller",
-		name: "Showroom Sales, new proformas",
-		by: "showroom",
+		name: "All showrooms, new proformas",
+		by: "md_trading",
 		unit: "",
 		max: 200,
 		per: "a day",
 		div: "trading",
-		now: (s) => s.quotes.filter((q) => q.by === "seller" && today(s, q.at)).length
+		now: (s) => s.quotes.filter((q) => q.by.startsWith("seller") && today(s, q.at)).length
 	},
 	{
 		key: "homes",
@@ -227,9 +248,9 @@ var pagesOf = (s, id) => {
 var fixedPage = (id, p) => role(id).home === p;
 var setsAccess = (who, id) => who !== id && id !== "ceo" && (who === "ceo" || role(id).div !== "central" && who === HEAD[role(id).div]);
 var DOOR = [
-	[["/orders"], "quoteNew quoteLost quoteAgain orderNew orderPaid orderStop"],
-	[["/dispatch", "/orders"], "pick tripSend tripDone"],
-	[["/inventory"], "countAsk countDo countOk lotSet reorder"],
+	[["/orders"], "quoteNew quoteLost quoteAgain orderNew orderPaid orderStop custNew"],
+	[["/dispatch", "/orders"], "pick tripSend tripDone backIn"],
+	[["/inventory"], "countAsk countDo countOk lotSet reorder skuNew"],
 	[["/imports"], "shipDoc shipMove shipCount poNew"],
 	[[
 		"/stock",
@@ -240,10 +261,10 @@ var DOOR = [
 	[["/invoices"], "lineSet invSend saleBack"],
 	[["/bank"], "bankFee bankUnit bankSeen"],
 	[["/site"], "siteAsk report"],
-	[["/units", "/homes"], "hold release unitPay contract"],
+	[["/units", "/homes"], "hold release unitPay unitBack contract"],
 	[["/sitestore"], "siteOut siteCount"],
 	[["/attendance"], "mark crewAdd"],
-	[["/members"], "checkin renew join freeze"],
+	[["/members"], "checkin renew join freeze memberBack"],
 	[["/spa", "/shift"], "book bookMove classJoin"],
 	[["/payroll"], "staffSet payOut"]
 ];
@@ -358,7 +379,15 @@ var WH = {
 		kg: 20
 	}
 };
-var kgOf = (l) => Math.round(l.reduce((a, x) => a + x.qty * (WH[x.sku]?.kg || 0), 0));
+var whOf = (s, id) => {
+	const k = s.skus.find((x) => x.id === id);
+	return WH[id] ?? {
+		bin: k?.bin || "",
+		box: k?.box || 1,
+		kg: k?.kg || 0
+	};
+};
+var kgOf = (s, l) => Math.round(l.reduce((a, x) => a + x.qty * whOf(s, x.sku).kg, 0));
 function sum(lines, disc) {
 	const net = Math.round(lines.reduce((a, l) => a + l.qty * l.price, 0) * (1 - disc / 100));
 	return {
@@ -381,7 +410,7 @@ var picked = (s, id, lot) => s.trips.filter((t) => t.status === "picked").reduce
 var roadGoods = (s) => s.trips.filter((t) => t.status === "road").reduce((a, t) => a + t.lines.reduce((b, l) => b + l.qty * sku(s, l.sku).cost, 0), 0);
 var creditOpen = (s, name) => s.orders.filter((o) => o.status === "open" && o.pay === "Credit" && o.customer === name).reduce((a, o) => a + o.total - o.billed, 0);
 var creditRoom = (s, c, skip) => c.limit - c.balance - creditOpen(s, c.name) - s.sales.filter((x) => x.status === "waiting" && x.id !== skip && x.customer === c.name && ["Credit", "Cheque"].includes(x.method)).reduce((a, x) => a + x.total, 0);
-var advances = (s) => s.orders.filter((o) => o.pay !== "Credit" && o.ok && o.status !== "stopped").reduce((a, o) => a + o.total - o.billed, 0);
+var advances = (s) => s.orders.filter((o) => o.pay !== "Credit" && o.ok && (o.status !== "stopped" || o.back && !o.back.paid)).reduce((a, o) => a + o.total - o.billed, 0);
 var onRoad = (s, truck) => truck !== "Customer car" && s.trips.some((t) => t.status === "road" && t.truck === truck);
 // src/rules.ts
 var HOUR = 36e5;
@@ -474,6 +503,7 @@ var ROLES = [
 		pages: [
 			"/finance",
 			"/accounts",
+			"/payroll",
 			"/invoices",
 			"/bank",
 			"/approvals",
@@ -615,6 +645,138 @@ var ROLES = [
 		person: "Hana S.",
 		div: "trading",
 		job: "Writes proformas, sends orders to the warehouse and closes the cash",
+		home: "/orders",
+		pages: [
+			"/orders",
+			"/sales",
+			"/stock",
+			"/invoices",
+			"/approvals",
+			"/tasks"
+		]
+	},
+	{
+		id: "showroom2",
+		title: "Showroom Supervisor, Showroom 2",
+		person: "Biniam S.",
+		div: "trading",
+		job: "Sales target, discounts, shelves and cash to the bank",
+		home: "/floor",
+		pages: [
+			"/floor",
+			"/orders",
+			"/sales",
+			"/stock",
+			"/approvals",
+			"/tasks",
+			"/control"
+		]
+	},
+	{
+		id: "seller2",
+		title: "Showroom Sales, Showroom 2",
+		person: "Rahel M.",
+		div: "trading",
+		job: "Counter sales, proformas and the drawer",
+		home: "/orders",
+		pages: [
+			"/orders",
+			"/sales",
+			"/stock",
+			"/invoices",
+			"/approvals",
+			"/tasks"
+		]
+	},
+	{
+		id: "showroom3",
+		title: "Showroom Supervisor, Showroom 3",
+		person: "Feven T.",
+		div: "trading",
+		job: "Sales target, discounts, shelves and cash to the bank",
+		home: "/floor",
+		pages: [
+			"/floor",
+			"/orders",
+			"/sales",
+			"/stock",
+			"/approvals",
+			"/tasks",
+			"/control"
+		]
+	},
+	{
+		id: "seller3",
+		title: "Showroom Sales, Showroom 3",
+		person: "Abel G.",
+		div: "trading",
+		job: "Counter sales, proformas and the drawer",
+		home: "/orders",
+		pages: [
+			"/orders",
+			"/sales",
+			"/stock",
+			"/invoices",
+			"/approvals",
+			"/tasks"
+		]
+	},
+	{
+		id: "showroom4",
+		title: "Showroom Supervisor, Showroom 4",
+		person: "Dereje A.",
+		div: "trading",
+		job: "Sales target, discounts, shelves and cash to the bank",
+		home: "/floor",
+		pages: [
+			"/floor",
+			"/orders",
+			"/sales",
+			"/stock",
+			"/approvals",
+			"/tasks",
+			"/control"
+		]
+	},
+	{
+		id: "seller4",
+		title: "Showroom Sales, Showroom 4",
+		person: "Lidya B.",
+		div: "trading",
+		job: "Counter sales, proformas and the drawer",
+		home: "/orders",
+		pages: [
+			"/orders",
+			"/sales",
+			"/stock",
+			"/invoices",
+			"/approvals",
+			"/tasks"
+		]
+	},
+	{
+		id: "showroom5",
+		title: "Showroom Supervisor, Showroom 5",
+		person: "Marta W.",
+		div: "trading",
+		job: "Sales target, discounts, shelves and cash to the bank",
+		home: "/floor",
+		pages: [
+			"/floor",
+			"/orders",
+			"/sales",
+			"/stock",
+			"/approvals",
+			"/tasks",
+			"/control"
+		]
+	},
+	{
+		id: "seller5",
+		title: "Showroom Sales, Showroom 5",
+		person: "Yohannes D.",
+		div: "trading",
+		job: "Counter sales, proformas and the drawer",
 		home: "/orders",
 		pages: [
 			"/orders",
@@ -1016,6 +1178,8 @@ var ROLES = [
 		pages: ["/rounds", "/tasks"]
 	}
 ];
+var base = (id) => (id || "").replace(/^(seller|showroom)[2-5]$/, "$1");
+var locOf = (id) => "sr" + ((id || "").match(/^(?:seller|showroom)([2-5])$/)?.[1] || "1");
 var role = (id) => ROLES.find((r) => r.id === id);
 var LOCS = {
 	wh: "Main warehouse",
@@ -1090,6 +1254,7 @@ var REQ_NAME = {
 	stock_adjust: "Stock correction",
 	unit_price: "Apartment price",
 	unit_contract: "Apartment contract",
+	unit_refund: "Refund to a home buyer",
 	gym_refund: "Member refund",
 	payroll: "Monthly payroll",
 	journal: "Journal entry"
@@ -1222,6 +1387,28 @@ var LIMITS = {
 		kind: "approve",
 		over: 0
 	}],
+	unit_refund: [
+		{
+			role: "fin_construction",
+			kind: "check",
+			over: 0
+		},
+		{
+			role: "md_construction",
+			kind: "approve",
+			over: 0
+		},
+		{
+			role: "cfo",
+			kind: "approve",
+			over: 5e5
+		},
+		{
+			role: "ceo",
+			kind: "sign",
+			over: 5e6
+		}
+	],
 	payroll: [
 		{
 			role: "finance",
@@ -1320,6 +1507,23 @@ var STAGES = [
 	"In stock"
 ];
 var sku = (s, id) => s.skus.find((x) => x.id === id);
+var items = (x) => x.lines ?? [{
+	sku: x.sku,
+	qty: x.qty
+}];
+var saleText = (s, x) => {
+	const L = items(x);
+	return `${num(L[0].qty)} ${sku(s, L[0].sku).name}${L.length > 1 ? ` and ${L.length - 1} more` : ""}`;
+};
+var GROUPS = [
+	"Retail",
+	"Trade",
+	"Project"
+];
+var priceFor = (s, customer, id) => {
+	const g = s.customers.find((c) => c.name === customer)?.group;
+	return Math.round(sku(s, id).price * (1 - (s.control.price[g || "Retail"] || 0) / 100));
+};
 function reserved(s, loc, id) {
 	let n = 0;
 	if (loc === "wh") {
@@ -1328,7 +1532,9 @@ function reserved(s, loc, id) {
 		}
 	}
 	if (loc === "wh") n += forOrders(s, id);
-	for (const x of s.sales) if (x.status === "waiting" && x.loc === loc && x.sku === id) n += x.qty;
+	for (const x of s.sales) if (x.status === "waiting" && x.loc === loc) {
+		for (const l of items(x)) if (l.sku === id) n += l.qty;
+	}
 	return n;
 }
 var available = (s, loc, id) => Math.max(0, (sku(s, id).stock[loc] || 0) - reserved(s, loc, id));
@@ -1381,6 +1587,10 @@ function landed(s, sh) {
 var TILL = {
 	cashier: "sr1",
 	seller: "sr1",
+	seller2: "sr2",
+	seller3: "sr3",
+	seller4: "sr4",
+	seller5: "sr5",
 	cashier_construction: "office",
 	cashier_fitness: "gym"
 };
@@ -1746,6 +1956,7 @@ var ACC = {
 	4010: ["Sales to our own companies", "income"],
 	4100: ["Membership income", "income"],
 	4110: ["Spa income", "income"],
+	4200: ["Kept from cancelled homes", "income"],
 	5e3: ["Cost of goods sold", "cost"],
 	5010: ["Broken goods and cost differences", "cost"],
 	5100: ["Salaries and employer pension", "cost"],
@@ -1951,7 +2162,8 @@ var need = (ok, msg) => {
 	if (!ok) throw new RuleError(msg);
 };
 var posInt = (n, what) => need(Number.isInteger(n) && n > 0, `${what} must be a whole number above zero.`);
-var only = (who, ...r) => need(r.includes(who), `Only the ${r.map((x) => role(x).title).join(" or ")} can do this.`);
+var only = (who, ...r) => need(r.includes(who) || r.includes(base(who)), `Only the ${r.map((x) => role(x).title).join(" or ")} can do this.`);
+var ours = (who, by) => need(locOf(who) === locOf(by), `This belongs to ${LOCS[locOf(by)]}.`);
 var id = (s, p) => `${p} ${++s.seq}`;
 var log = (s, who, text, ref) => {
 	s.log.unshift({
@@ -2077,6 +2289,31 @@ function apply(s, q) {
 	} else if (q.type === "unit_contract") {
 		const u = s.units.find((x) => x.id === d.unit);
 		u.status = "contracted";
+	} else if (q.type === "unit_refund") {
+		const u = s.units.find((x) => x.id === d.unit), had = unitPaid(u), to = u.buyer;
+		need(bal(s, "construction", "1010") >= q.amount, "Not enough money in the bank.");
+		post$1(s, "construction", q.id, `Home ${u.id} cancelled by ${to}`, [
+			[2200, had],
+			[4200, q.amount - had],
+			[1010, -q.amount]
+		]);
+		if (q.amount) s.money.push({
+			at: s.now,
+			div: "construction",
+			dir: "out",
+			amount: q.amount,
+			text: `Paid back to ${to}, home ${u.id}`,
+			ref: q.id
+		});
+		invoice(s, "construction", "credit", to, `Home ${u.id} cancelled`, q.amount, 0, q.id);
+		Object.assign(u, {
+			status: "available",
+			buyer: void 0,
+			source: void 0,
+			until: void 0,
+			disc: 0,
+			pays: []
+		});
 	} else if (q.type === "gym_refund") {
 		const m = s.members.find((x) => x.id === d.member), kept = Math.min(-bal(s, "fitness", "2210"), Math.round(m.end > s.now ? m.paid / 1.15 * Math.min(1, (m.end - s.now) / (m.span || PLANS[m.plan].days * 864e5)) : 0)), v = splitVat(q.amount);
 		m.end = s.now - 1e3;
@@ -2120,11 +2357,10 @@ function undo(s, q) {
 	}
 }
 function post(s, x) {
-	const k = sku(s, x.sku);
 	if (["Credit", "Cheque"].includes(x.method)) trust(s, x.customer, x.total, x.id);
-	need((k.stock[x.loc] || 0) >= x.qty, `${LOCS[x.loc]} no longer has ${x.qty} of ${k.name}.`);
+	for (const l of items(x)) need((sku(s, l.sku).stock[x.loc] || 0) >= l.qty, `${LOCS[x.loc]} no longer has ${l.qty} of ${sku(s, l.sku).name}.`);
 	const v = goods(s);
-	k.stock[x.loc] -= x.qty;
+	for (const l of items(x)) sku(s, l.sku).stock[x.loc] -= l.qty;
 	const cost = v - goods(s);
 	x.status = "done";
 	x.at = s.now;
@@ -2136,7 +2372,7 @@ function post(s, x) {
 		[5e3, cost],
 		[1200, -cost]
 	]);
-	invoice(s, "trading", "invoice", x.customer, `${num(x.qty)} ${k.name}`, x.total, x.total - x.net, x.id);
+	invoice(s, "trading", "invoice", x.customer, saleText(s, x), x.total, x.total - x.net, x.id);
 	if (x.method === "Credit" || x.method === "Cheque") c.balance += x.total;
 	if (x.method === "Credit") return;
 	if (x.method === "Cheque") s.cheques.unshift({
@@ -2222,6 +2458,227 @@ function closeLead(s, who, key, answer) {
 	});
 	log(s, who, `Answered ${l.id} from the website`, l.id);
 }
+var payLines = (rows) => {
+	const t = paySum(rows);
+	return {
+		amount: t.gross + t.employer,
+		lines: [
+			["Paid to staff", birr(t.net)],
+			["Income tax", birr(t.tax)],
+			["Pension, staff 7%", birr(t.pension)],
+			["Pension, company 11%", birr(t.employer)]
+		]
+	};
+};
+var siteLines = (s, L, boq, amt) => {
+	const b = s.boq.find((x) => x.code === boq);
+	return [
+		...L.map((l) => [sku(s, l.sku).name, `${num(l.qty)} ${sku(s, l.sku).unit}`]),
+		["Budget line", b.name],
+		["Left in budget after this", birr(boqLeft(s, b) - amt)]
+	];
+};
+var poLines = (s, L, amt) => [...L.map((l) => [sku(s, l.sku).name, `${num(l.qty)} ${sku(s, l.sku).unit}`]), ["Goods at 164 birr per dollar", birr(amt)]];
+function mend(s, q, f) {
+	const d = q.data, goodsOf = () => {
+		const L = f.lines;
+		need(Array.isArray(L) && L.length > 0 && L.length <= 40 && new Set(L.map((l) => l?.sku)).size === L.length, "Write each item once.");
+		return L.map((l) => {
+			need(s.skus.some((k) => k.id === l?.sku), "Choose an item.");
+			posInt(l.qty, "Quantity");
+			return {
+				sku: l.sku,
+				qty: l.qty
+			};
+		});
+	};
+	if (q.type === "payroll") {
+		const p = s.payruns.find((x) => x.id === d.run);
+		p.rows = s.staff.map(payRow);
+		p.status = "waiting";
+		Object.assign(q, payLines(p.rows));
+		return;
+	}
+	if (q.type === "site_material" && f.lines) {
+		const L = goodsOf(), amt = L.reduce((n, l) => n + l.qty * siteP(s, l.sku), 0), b = s.boq.find((x) => x.code === d.boq);
+		need(amt <= boqLeft(s, b), `${b.name} has ${br(boqLeft(s, b))} left in the budget. Ask for a change of work first.`);
+		d.lines = L;
+		q.amount = Math.round(amt);
+		q.lines = siteLines(s, L, d.boq, amt);
+		return;
+	}
+	if (q.type === "purchase_order" && f.lines) {
+		const L = goodsOf(), amt = L.reduce((n, l) => n + l.qty * sku(s, l.sku).usd * 164, 0);
+		d.lines = L;
+		q.amount = Math.round(amt);
+		q.lines = poLines(s, L, amt);
+		return;
+	}
+	if (f.disc !== void 0 && (q.type === "sale_discount" || q.type === "unit_price")) {
+		need(Number.isFinite(f.disc) && f.disc >= 0 && f.disc <= may(s.control, q.type === "unit_price" ? "md_construction" : "ceo"), "This discount is too high.");
+		if (q.type === "unit_price") {
+			const u = s.units.find((x) => x.id === d.unit);
+			need(u.status === "held", "The hold has ended.");
+			d.disc = f.disc;
+			q.amount = Math.round(u.price * f.disc / 100);
+			q.title = `${f.disc}% off home ${u.id}`;
+			q.lines = [["Listed price", birr(u.price)], ["Price after discount", birr(u.price * (1 - f.disc / 100))]];
+			return;
+		}
+		const x = s.sales.find((v) => v.id === d.sale), L = x.lines, full = L.reduce((n, l) => n + l.qty * l.price, 0);
+		x.disc = d.disc = f.disc;
+		Object.assign(x, sum(L, f.disc));
+		q.amount = Math.round(full - x.net);
+		q.title = `${f.disc}% discount on ${saleText(s, x)}`;
+		q.lines = saleLines(s, x);
+		return;
+	}
+	if (f.qty !== void 0 && q.type === "stock_adjust") {
+		posInt(f.qty, "Quantity");
+		const k = sku(s, d.sku);
+		need(available(s, "wh", d.sku) >= f.qty || d.qty > 0, "That is more than the free stock.");
+		d.qty = Math.sign(d.qty) * f.qty;
+		q.amount = Math.round(k.cost * f.qty);
+		q.lines = [[k.name, `${d.qty < 0 ? "minus" : "plus"} ${num(f.qty)} ${k.unit}`], ["Location", "Main warehouse"]];
+		return;
+	}
+	if (f.amount === void 0) return;
+	need([
+		"variation",
+		"payment_cert",
+		"gym_refund",
+		"unit_refund",
+		"journal"
+	].includes(q.type), "The amount of this request follows its papers.");
+	posInt(f.amount, "Amount");
+	if (q.type === "gym_refund") {
+		const m = s.members.find((x) => x.id === d.member);
+		need(f.amount <= unused(s, m), `The unused days are worth ${birr(unused(s, m))}.`);
+	}
+	if (q.type === "unit_refund") {
+		const u = s.units.find((x) => x.id === d.unit);
+		need(f.amount <= unitPaid(u) && f.amount >= unitPaid(u) - Math.round(netPrice(u) * 5 / 100), `Between ${birr(Math.max(0, unitPaid(u) - Math.round(netPrice(u) * 5 / 100)))} and ${birr(unitPaid(u))} goes back to the buyer.`);
+		q.lines = homeLines(u, f.amount);
+	}
+	if (q.type === "payment_cert") {
+		const c = s.certs.find((x) => x.id === d.cert), b = s.boq.find((x) => x.code === c.boq), wait = s.certs.filter((x) => x !== c && x.boq === c.boq && x.status === "waiting").reduce((n, x) => n + x.gross, 0);
+		need(f.amount + b.actual + b.committed + wait <= budget(b), `This passes the budget for ${b.name}. Ask for a change of work first.`);
+		c.gross = f.amount;
+		q.lines = certLines(f.amount);
+	}
+	if (q.type === "journal") d.lines = d.lines.map(([a, n]) => [a, Math.sign(n) * f.amount]);
+	q.amount = f.amount;
+}
+var saleLines = (s, x) => [
+	["Customer", x.customer],
+	...x.lines.map((l) => [sku(s, l.sku).name, `${num(l.qty)} ${sku(s, l.sku).unit}`]),
+	["Price after discount", birr(x.net)],
+	["Profit left over cost", birr(x.net - x.lines.reduce((n, l) => n + l.qty * sku(s, l.sku).cost, 0))]
+];
+var homeLines = (u, back) => [
+	["Buyer", u.buyer],
+	["Paid so far", birr(unitPaid(u))],
+	["Goes back to the buyer", birr(back)],
+	["Kept by the company", birr(unitPaid(u) - back)]
+];
+var unused = (s, m) => m.end > s.now ? Math.floor(m.paid * Math.min(1, (m.end - (m.frozen ?? s.now)) / (m.span || PLANS[m.plan].days * 864e5))) : 0;
+function homePaid(s, who, u, amount, method, ref) {
+	if (u.status === "held") {
+		const first = schedule(s, u)[0].amount;
+		need(amount >= first, `The reservation needs at least ${birr(first)}.`);
+	}
+	u.pays.push({
+		at: s.now,
+		amount,
+		method,
+		ref
+	});
+	if (u.status === "held") {
+		u.status = "reserved";
+		u.until = void 0;
+	}
+	s.money.push({
+		at: s.now,
+		div: "construction",
+		dir: "in",
+		amount,
+		text: `Buyer payment, home ${u.id}`,
+		ref
+	});
+	post$1(s, "construction", ref, `Buyer payment, home ${u.id}`, [[1010, amount], [2200, -amount]]);
+	invoice(s, "construction", "receipt", u.buyer, `Home ${u.id}, advance payment`, amount, 0, ref);
+	log(s, who, `Confirmed ${birr(amount)} for home ${u.id}, ${ref}`, u.id);
+}
+function newItem(s, r) {
+	const code = String(r?.id || "").trim().toUpperCase().slice(0, 16), name = words(r?.name, 3, `Write the name of item ${code || "without a code"}.`), cat = words(r?.cat, 3, `Write the kind of ${name}.`), unit = words(r?.unit, 1, `Write the unit of ${name}.`);
+	need(/^[A-Z0-9][A-Z0-9 ._/-]{1,15}$/.test(code), `The code of ${name} needs 2 to 16 letters or numbers.`);
+	need(!s.skus.some((k) => k.id.toUpperCase() === code), `Code ${code} is already used.`);
+	need(!s.skus.some((k) => k.name.toLowerCase() === name.toLowerCase()), `${name} is already on the list.`);
+	const n = (v, hi, what) => {
+		const x = v === "" || v === void 0 || v === null ? 0 : Number(v);
+		need(Number.isFinite(x) && x >= 0 && x <= hi, `${what} of ${name} is not right.`);
+		return x;
+	};
+	const min = n(r.min, 1e6, "The safe level");
+	need(Number.isInteger(min), `The safe level of ${name} must be a whole number.`);
+	s.skus.push({
+		id: code,
+		name,
+		cat,
+		unit: unit.slice(0, 20),
+		price: 0,
+		cost: 0,
+		vol: n(r.vol, 20, "The volume") || .01,
+		min,
+		duty: .25,
+		usd: n(r.usd, 1e5, "The supplier price"),
+		stock: {
+			wh: 0,
+			sr1: 0,
+			sr2: 0,
+			sr3: 0,
+			sr4: 0,
+			sr5: 0
+		},
+		bin: String(r.bin || "").trim().slice(0, 12).toUpperCase() || void 0,
+		box: n(r.box, 1e5, "The box") || 1,
+		kg: n(r.kg, 5e3, "The weight")
+	});
+	s.counted[code] = s.now;
+	return code;
+}
+function newPrice(s, r) {
+	const k = s.skus.find((x) => x.id === r?.sku);
+	need(k, `Item ${String(r?.sku ?? "").slice(0, 20)} is not on the list.`);
+	posInt(r.price, `The price of ${k.name}`);
+	need(r.price <= 1e7, "That amount is too large.");
+	need(r.price >= k.cost, `${k.name} costs us ${birr(k.cost)}. The price cannot be lower.`);
+	const was = k.price;
+	k.price = r.price;
+	return was;
+}
+function newCustomer(s, r) {
+	const name = words(r?.name, 3, "Write the name of the customer.").slice(0, 80), phone = String(r.phone || "").replace(/\s/g, "").replace(/^\+251/, "0"), tin = String(r.tin || "").trim();
+	need(!phone || /^0[79]\d{8}$/.test(phone), `The phone number of ${name} needs ten digits.`);
+	need(!tin || /^\d{10}$/.test(tin), `The tax number of ${name} has ten digits.`);
+	need(!s.customers.some((c) => c.name.toLowerCase() === name.toLowerCase()), `${name} is already registered.`);
+	need(!phone || !s.customers.some((c) => c.phone === phone), `The phone number of ${name} is already registered.`);
+	s.customers.push({
+		id: id(s, "K").replace(" ", ""),
+		name,
+		limit: 0,
+		balance: 0,
+		late: 0,
+		phone: phone || void 0,
+		tin: tin || void 0,
+		group: "Retail"
+	});
+	return name;
+}
+var many = (a, n = 300) => {
+	need(Array.isArray(a.rows) && a.rows.length > 0 && a.rows.length <= n, `Between 1 and ${n} lines can be read at once.`);
+	return a.rows;
+};
 var H = {
 	discSet(s, who, a) {
 		const id = a.role;
@@ -2308,6 +2765,7 @@ var H = {
 			});
 			q.status = a.how === "return" ? "returned" : "rejected";
 			if (a.how !== "return") undo(s, q);
+			else if (q.type === "payroll") s.payruns.find((p) => p.id === q.data.run).status = "returned";
 			log(s, who, `${a.how === "return" ? "Sent back" : "Rejected"} ${q.id}: ${a.note.trim()}`, q.id);
 		}
 	},
@@ -2316,11 +2774,28 @@ var H = {
 		need(q?.status === "returned", "Only a request that was sent back can be sent again.");
 		need(q.by === who, "Only the person who raised it can send it again.");
 		need((a.why || "").trim().length > 2, "Please say what you changed.");
+		mend(s, q, a.fix || {});
 		q.why = a.why.trim();
 		q.version++;
 		q.status = "waiting";
 		q.steps = buildRoute(q.type, q.amount, q.by, s.control, q.data?.disc);
 		log(s, who, `Sent ${q.id} again as version ${q.version}`, q.id);
+		if (q.data?.disc !== void 0 && q.data.disc <= may(s.control, q.by)) {
+			q.status = "approved";
+			q.steps = [];
+			apply(s, q);
+			log(s, who, `${q.id} is now inside the own range`, q.id);
+		}
+	},
+	withdraw(s, who, a) {
+		const q = s.reqs.find((x) => x.id === a.id);
+		need(q, "This request was not found.");
+		need(q.by === who, "Only the person who raised it can take it back.");
+		need(q.status === "returned" || q.status === "waiting" && !q.steps.some((x) => x.status === "done"), "Somebody already agreed to this request.");
+		q.status = "rejected";
+		q.gone = true;
+		undo(s, q);
+		log(s, who, `Took back ${q.id}: ${q.title}`, q.id);
 	},
 	standin(s, who, a) {
 		need([
@@ -2398,9 +2873,23 @@ var H = {
 		const must = h.stage >= 5 ? 8 : h.stage >= 1 ? 7 : 2;
 		const miss = h.docs.slice(0, must).filter((d, i) => !d[1] && (h.stage >= 4 || i < 2 || h.stage >= 2)).map((d) => d[0]);
 		need(!miss.length, `Missing papers: ${miss.join(", ")}.`);
+		need(!h.ask, "The finance head must pay first.");
 		if (h.stage === 0 || h.stage === 5) {
+			h.ask = s.now;
+			log(s, who, `Asked for the ${h.stage ? "customs" : "supplier"} payment of ${h.id}`, h.id);
+			return;
+		}
+		h.stage++;
+		log(s, who, `${h.id} moved to: ${STAGES[h.stage]}`, h.id);
+	},
+	shipPaid(s, who, a) {
+		only(who, "fin_trading");
+		const h = s.ships.find((x) => x.id === a.id);
+		need(h?.ask && (h.stage === 0 || h.stage === 5), "No payment was asked for this shipment.");
+		{
 			const p = shipPay(s, h, h.stage === 5);
 			need(cashOf(s, "trading") >= p.total, `Trading has ${birr(cashOf(s, "trading"))} and needs ${birr(p.total)} for this step.`);
+			need(a.total === void 0 || a.total === p.total, "The amount has changed. Look again.");
 			h.booked += p.stock;
 			post$1(s, "trading", h.id, h.stage ? "Customs and local costs" : "Supplier, freight and insurance", [
 				[1210, p.stock],
@@ -2416,9 +2905,29 @@ var H = {
 				text: `${h.id}, ${h.stage ? "customs and local costs" : "supplier payment"}`,
 				ref: h.id
 			});
+			log(s, who, `Paid ${birr(p.total)} for ${h.id}`, h.id);
 		}
+		h.ask = void 0;
 		h.stage++;
-		log(s, who, `${h.id} moved to: ${STAGES[h.stage]}`, h.id);
+	},
+	shipNo(s, who, a) {
+		only(who, "fin_trading");
+		const h = s.ships.find((x) => x.id === a.id);
+		need(h?.ask, "No payment was asked for this shipment.");
+		const why = words(a.why, 4, "Write why.");
+		h.ask = void 0;
+		const n = id(s, "IN");
+		s.tasks.unshift({
+			id: n,
+			from: who,
+			to: "importer",
+			title: `Payment of ${h.id} was sent back`,
+			text: why,
+			due: s.now + 2 * DAY,
+			at: s.now,
+			status: "sent"
+		});
+		log(s, who, `Sent back the payment of ${h.id}: ${why}`, h.id);
 	},
 	shipCount(s, who, a) {
 		only(who, "store");
@@ -2460,18 +2969,21 @@ var H = {
 	poNew(s, who, a) {
 		only(who, "importer");
 		need(a.lines.length, "Add at least one item.");
-		a.lines.forEach((l) => posInt(l.qty, "Quantity"));
+		a.lines.forEach((l) => {
+			posInt(l.qty, "Quantity");
+			need(sku(s, l.sku).usd > 0, `Write the supplier price of ${sku(s, l.sku).name} first.`);
+		});
 		const amt = a.lines.reduce((n, l) => n + l.qty * sku(s, l.sku).usd * 164, 0);
 		raise(s, who, "purchase_order", "trading", `Import order, ${sku(s, a.lines[0].sku).name}${a.lines.length > 1 ? " and more" : ""}`, a.why || "Stock is getting low.", amt, {
 			supplier: a.supplier,
 			from: a.from,
 			lines: a.lines
-		}, [...a.lines.map((l) => [sku(s, l.sku).name, `${num(l.qty)} ${sku(s, l.sku).unit}`]), ["Goods at 164 birr per dollar", birr(amt)]]);
+		}, poLines(s, a.lines, amt));
 	},
 	moveNew(s, who, a) {
 		only(who, "seller", "showroom", "store");
 		need(SHOWROOMS.includes(a.to), "Choose a showroom.");
-		if (who !== "store") need(a.to === "sr1", "You can only ask for your own showroom.");
+		if (who !== "store") need(a.to === locOf(who), "You can only ask for your own showroom.");
 		const L = a.lines ?? [{
 			sku: a.sku,
 			qty: a.qty
@@ -2511,7 +3023,7 @@ var H = {
 		if (m.to === "site") only(who, "engineer", "site_store");
 		else {
 			only(who, "seller", "showroom");
-			need(m.to === "sr1", "Only that showroom can confirm it.");
+			need(m.to === locOf(who), "Only that showroom can confirm it.");
 		}
 		m.lines.forEach((l, i) => {
 			const b = a.broken[i];
@@ -2591,13 +3103,26 @@ var H = {
 	},
 	saleNew(s, who, a) {
 		only(who, "seller");
-		const loc = "sr1", k = sku(s, a.sku);
-		need(k, "Choose an item.");
-		posInt(a.qty, "Quantity");
+		const loc = locOf(who), L = a.lines ?? [{
+			sku: a.sku,
+			qty: a.qty
+		}];
+		need(Array.isArray(L) && L.length > 0 && L.length <= 40 && new Set(L.map((l) => l?.sku)).size === L.length, "Write each item once.");
+		const customer = String(a.customer || "").trim().slice(0, 80) || "Walk in", lines = L.map((l) => {
+			const k = s.skus.find((x) => x.id === l?.sku);
+			need(k, "Choose an item.");
+			posInt(l.qty, "Quantity");
+			need(k.price > 0, `${k.name} has no price yet.`);
+			need(available(s, loc, l.sku) >= l.qty, `${LOCS[loc]} has ${num(available(s, loc, l.sku))} free of ${k.name}. Ask the warehouse for a transfer.`);
+			return {
+				sku: l.sku,
+				qty: l.qty,
+				price: priceFor(s, customer, l.sku)
+			};
+		});
 		need(Number.isFinite(a.disc) && a.disc >= 0 && a.disc <= may(s.control, "ceo"), `The discount must be between 0 and ${may(s.control, "ceo")}%.`);
-		need(available(s, loc, a.sku) >= a.qty, `Showroom 1 has ${num(available(s, loc, a.sku))} free. Ask the warehouse for a transfer.`);
 		if (a.method === "Cash") need(!closedToday(s, loc), "The cash is closed for today.");
-		const net = Math.round(k.price * a.qty * (1 - a.disc / 100)), total = Math.round(net * 1.15);
+		const { net, total } = sum(lines, a.disc);
 		need([
 			"Cash",
 			"Telebirr",
@@ -2605,14 +3130,15 @@ var H = {
 			"Cheque",
 			"Credit"
 		].includes(a.method), "Choose how it was paid.");
-		if (["Credit", "Cheque"].includes(a.method)) trust(s, a.customer, total);
+		if (["Credit", "Cheque"].includes(a.method)) trust(s, customer, total);
 		const x = {
 			id: id(s, "S"),
 			loc,
 			at: s.now,
-			customer: a.customer || "Walk in",
-			sku: a.sku,
-			qty: a.qty,
+			customer,
+			sku: lines[0].sku,
+			qty: lines[0].qty,
+			lines,
 			disc: a.disc,
 			net,
 			total,
@@ -2620,18 +3146,13 @@ var H = {
 			status: "waiting"
 		};
 		s.sales.unshift(x);
-		if (a.disc > may(s.control, who)) raise(s, who, "sale_discount", "trading", `${a.disc}% discount on ${k.name}`, a.why || "The customer is buying in quantity.", k.price * a.qty - net, {
+		if (a.disc > may(s.control, who)) raise(s, who, "sale_discount", "trading", `${a.disc}% discount on ${saleText(s, x)}`, a.why || "The customer is buying in quantity.", lines.reduce((n, l) => n + l.qty * l.price, 0) - net, {
 			sale: x.id,
 			disc: a.disc
-		}, [
-			["Customer", x.customer],
-			["Quantity", `${num(a.qty)} ${k.unit}`],
-			["Price after discount", birr(net)],
-			["Profit left over cost", birr(net - k.cost * a.qty)]
-		]);
+		}, saleLines(s, x));
 		else {
 			post(s, x);
-			log(s, who, `Sold ${num(a.qty)} ${k.unit} of ${k.name}, ${x.id}`, x.id);
+			log(s, who, `Sold ${saleText(s, x)}, ${x.id}`, x.id);
 		}
 	},
 	cashClose(s, who, a) {
@@ -2707,11 +3228,7 @@ var H = {
 			boq: a.boq,
 			place: a.place.trim(),
 			lines: a.lines
-		}, [
-			...a.lines.map((l) => [sku(s, l.sku).name, `${num(l.qty)} ${sku(s, l.sku).unit}`]),
-			["Budget line", b.name],
-			["Left in budget after this", birr(left - amt)]
-		]);
+		}, siteLines(s, a.lines, a.boq, amt));
 	},
 	report(s, who, a) {
 		only(who, "engineer");
@@ -2760,6 +3277,20 @@ var H = {
 			reqId: q.id,
 			at: s.now
 		});
+	},
+	changeAsk(s, who, a) {
+		only(who, "pm");
+		const b = s.boq.find((x) => x.code === a.boq);
+		need(b, "Choose a budget line.");
+		posInt(a.amount, "Amount");
+		need(a.amount <= 5e8, "That amount is too large.");
+		const what = words(a.what, 4, "Write what changes."), why = words(a.why, 6, "Write why the work changes.");
+		need(!s.reqs.some((q) => q.type === "variation" && q.status === "waiting" && q.data.boq === b.code), "A change for this budget line is already being decided.");
+		raise(s, who, "variation", "construction", what, why, a.amount, { boq: b.code }, [
+			["Added to budget line", b.name],
+			["Budget now", birr(budget(b))],
+			["Budget after this", birr(budget(b) + a.amount)]
+		]);
 	},
 	certPay(s, who, a) {
 		only(who, "fin_construction");
@@ -2815,7 +3346,8 @@ var H = {
 	release(s, who, a) {
 		only(who, "agent", "sales_head", "md_construction");
 		const u = s.units.find((x) => x.id === a.id);
-		need(u.status === "held", "Only a hold can be released here. A paid reservation needs a refund decision.");
+		need(u.status === "held", "Only a hold can be released here. A paid home is cancelled with a refund.");
+		need(!s.receipts.some((r) => r.unit === u.id && r.status === "sent"), "A payment for this home is still being looked for.");
 		for (const q of s.reqs) if (q.status === "waiting" && q.data.unit === u.id) {
 			q.status = "rejected";
 			const c = q.steps.find((x) => x.status === "waiting");
@@ -2843,34 +3375,60 @@ var H = {
 		const ref = (a.ref || "").trim().toUpperCase();
 		need(ref.length >= 5, "Enter the bank reference.");
 		need(!s.units.some((x) => x.pays.some((p) => p.ref.toUpperCase() === ref)), `Reference ${ref} was already used for another payment.`);
+		need(!s.receipts.some((r) => r.ref === ref && r.status === "sent" && (who === "agent" || r.unit !== u.id)), `Reference ${ref} is already with the finance head.`);
+		const on = s.receipts.filter((r) => r.unit === u.id && r.status === "sent");
 		posInt(a.amount, "Amount");
-		need(unitPaid(u) + a.amount <= netPrice(u), "This is more than the price that is left.");
+		need(unitPaid(u) + a.amount + (who === "agent" ? on.reduce((n, r) => n + r.amount, 0) : 0) <= netPrice(u), "This is more than the price that is left.");
 		need(!s.reqs.some((q) => q.status === "waiting" && q.type === "unit_price" && q.data.unit === u.id), "The price is still waiting for approval.");
+		need(!s.reqs.some((q) => ["waiting", "returned"].includes(q.status) && q.type === "unit_refund" && q.data.unit === u.id), "This home is being cancelled.");
 		if (u.status === "held") {
 			const first = schedule(s, u)[0].amount;
 			need(a.amount >= first, `The reservation needs at least ${birr(first)}.`);
 		}
-		u.pays.push({
-			at: s.now,
-			amount: a.amount,
-			method: a.method,
-			ref
-		});
-		if (u.status === "held") {
-			u.status = "reserved";
-			u.until = void 0;
+		if (who === "agent") {
+			const k = id(s, "HP");
+			s.receipts.unshift({
+				id: k,
+				unit: u.id,
+				at: s.now,
+				amount: a.amount,
+				method: a.method,
+				ref,
+				by: who,
+				status: "sent"
+			});
+			log(s, who, `Wrote down ${birr(a.amount)} for home ${u.id}, ${ref}`, u.id);
+			return;
 		}
-		s.money.push({
-			at: s.now,
-			div: "construction",
-			dir: "in",
-			amount: a.amount,
-			text: `Buyer payment, home ${u.id}`,
-			ref
-		});
-		post$1(s, "construction", ref, `Buyer payment, home ${u.id}`, [[1010, a.amount], [2200, -a.amount]]);
-		invoice(s, "construction", "receipt", u.buyer, `Home ${u.id}, advance payment`, a.amount, 0, ref);
-		log(s, who, `Recorded ${birr(a.amount)} for home ${u.id}, ${ref}`, u.id);
+		homePaid(s, who, u, a.amount, a.method, ref);
+		const r = on.find((x) => x.ref === ref) || on.find((x) => x.amount === a.amount);
+		if (r) r.status = "seen";
+	},
+	unitSeen(s, who, a) {
+		only(who, "fin_construction");
+		const r = s.receipts.find((x) => x.id === a.id);
+		need(r?.status === "sent", "This payment was already handled.");
+		const u = s.units.find((x) => x.id === r.unit);
+		if (!a.yes) {
+			r.why = words(a.why, 4, "Write why.");
+			r.status = "no";
+			if (u.status === "held") u.until = Math.max(u.until || 0, s.now + 24 * HOUR);
+			log(s, who, `Did not find ${r.ref} for home ${u.id}: ${r.why}`, u.id);
+			return;
+		}
+		need(unitPaid(u) + r.amount <= netPrice(u), "This is more than the price that is left.");
+		homePaid(s, who, u, r.amount, r.method, r.ref);
+		r.status = "seen";
+	},
+	unitBack(s, who, a) {
+		only(who, "agent", "sales_head");
+		const u = s.units.find((x) => x.id === a.id), had = u ? unitPaid(u) : 0;
+		need(u && ["reserved", "contracted"].includes(u.status) && had > 0, "Only a home with a payment is cancelled this way.");
+		need(!s.receipts.some((r) => r.unit === u.id && r.status === "sent"), "A payment for this home is still being looked for.");
+		need(!s.reqs.some((q) => ["waiting", "returned"].includes(q.status) && q.data?.unit === u.id), "Another request for this home is still open.");
+		const keep = a.keep ?? 0, most = Math.min(had, Math.round(netPrice(u) * 5 / 100));
+		need(Number.isInteger(keep) && keep >= 0 && keep <= most, `The company may keep at most ${birr(most)}.`);
+		raise(s, who, "unit_refund", "construction", `Cancel home ${u.id}`, words(a.why, 6, "Write why the buyer cancels."), had - keep, { unit: u.id }, homeLines(u, had - keep));
 	},
 	contract(s, who, a) {
 		only(who, "agent");
@@ -2959,7 +3517,7 @@ var H = {
 		only(who, "hr");
 		const e = s.staff.find((x) => x.id === a.id);
 		need(e, "Not found.");
-		need(!s.payruns.some((p) => p.month === s.day.slice(0, 7) && p.status !== "stopped"), "This month is already prepared.");
+		need(!s.payruns.some((p) => p.month === s.day.slice(0, 7) && !["stopped", "returned"].includes(p.status)), "This month is already prepared.");
 		need(Number.isInteger(a.absent) && a.absent >= 0 && a.absent <= 26, "Absent days must be between 0 and 26.");
 		need(Number.isFinite(a.overtime) && a.overtime >= 0 && a.overtime <= 80, "Overtime must be between 0 and 80 hours.");
 		e.absent = a.absent;
@@ -2970,15 +3528,10 @@ var H = {
 		only(who, "hr");
 		const month = s.day.slice(0, 7);
 		need(!s.payruns.some((p) => p.month === month && p.status !== "stopped"), "This month is already prepared.");
-		const rows = s.staff.map(payRow), t = paySum(rows), k = id(s, "PR"), q = raise(s, who, "payroll", "trading", `Payroll for ${s.staff.length} people`, "Absence and overtime are checked.", t.gross + t.employer, {
+		const rows = s.staff.map(payRow), t = payLines(rows), k = id(s, "PR"), q = raise(s, who, "payroll", "trading", `Payroll for ${s.staff.length} people`, "Absence and overtime are checked.", t.amount, {
 			run: k,
 			month
-		}, [
-			["Paid to staff", birr(t.net)],
-			["Income tax", birr(t.tax)],
-			["Pension, staff 7%", birr(t.pension)],
-			["Pension, company 11%", birr(t.employer)]
-		]);
+		}, t.lines);
 		s.payruns.unshift({
 			id: k,
 			month,
@@ -3041,7 +3594,7 @@ var H = {
 		need((a.why || "").trim().length > 3, "Write why it came back.");
 		need(x.method !== "Cheque" || !s.cheques.some((c) => c.customer === x.customer && c.amount === x.total && c.status !== "cleared"), "Wait until the cheque is cleared.");
 		const g = goods(s);
-		sku(s, x.sku).stock[x.loc] += x.qty;
+		for (const l of items(x)) sku(s, l.sku).stock[x.loc] += l.qty;
 		const cost = goods(s) - g, c = s.customers.find((z) => z.name === x.customer), onAcc = x.method === "Credit" ? Math.min(c?.balance || 0, x.total) : 0, pay = x.total - onAcc;
 		if (c) c.balance -= onAcc;
 		need(bal(s, "trading", x.method === "Cash" ? "1000" : "1010") >= pay, "Not enough money in that account.");
@@ -3240,6 +3793,21 @@ var H = {
 			m.frozen = s.now;
 			log(s, who, `Froze ${m.name}`, m.id);
 		}
+	},
+	memberBack(s, who, a) {
+		only(who, "reception", "sup_fitness");
+		const m = s.members.find((x) => x.id === a.id);
+		need(m, "Choose a member.");
+		const top = unused(s, m);
+		need(top > 0, "No paid days are left.");
+		posInt(a.amount, "Amount");
+		need(a.amount <= top, `The unused days are worth ${birr(top)}.`);
+		need(!s.reqs.some((q) => q.type === "gym_refund" && ["waiting", "returned"].includes(q.status) && q.data.member === m.id), "A refund for this member is already being decided.");
+		raise(s, who, "gym_refund", "fitness", `Refund for ${m.name}`, words(a.why, 6, "Write why the member leaves."), a.amount, { member: m.id }, [
+			["Plan", m.plan],
+			["Unused days are worth", birr(top)],
+			["Paid back by", "Bank transfer"]
+		]);
 	},
 	book(s, who, a) {
 		only(who, "reception");
@@ -3643,8 +4211,9 @@ var H = {
 		log(s, who, `Finished ${b.service}`, b.id);
 	},
 	bankIn(s, who, a) {
-		only(who, "cashier", "cashier_fitness");
-		const loc = TILL[who], c = closedToday(s, loc);
+		only(who, "cashier", "cashier_fitness", "showroom");
+		need(who !== "showroom", `The ${role("cashier").title} takes this cash to the bank.`);
+		const loc = base(who) === "showroom" ? locOf(who) : TILL[who], c = closedToday(s, loc);
 		need(c, "Count and close the drawer first.");
 		need(c.counted > 0, "There is no cash to take to the bank.");
 		need(!s.drops.some((x) => x.loc === loc && dayKey(x.at) === s.day), "Today was already taken to the bank.");
@@ -3882,13 +4451,14 @@ var H = {
 			need(s.skus.some((k) => k.id === l?.sku), "Choose an item.");
 			posInt(l.qty, "Quantity");
 			need(l.qty <= 1e6, "That quantity is too large.");
+			need(sku(s, l.sku).price > 0, `${sku(s, l.sku).name} has no price yet.`);
 		}
 		const disc = a.disc ?? 0;
 		need(Number.isFinite(disc) && disc >= 0 && disc <= may(s.control, "ceo"), `The discount must be between 0 and ${may(s.control, "ceo")}%.`);
 		const lines = a.lines.map((l) => ({
 			sku: l.sku,
 			qty: l.qty,
-			price: sku(s, l.sku).price
+			price: priceFor(s, customer, l.sku)
 		})), k = id(s, "PF"), boss = askWhom(s.control, who, disc).pop();
 		s.quotes.unshift({
 			id: k,
@@ -3911,7 +4481,7 @@ var H = {
 	quoteOk(s, who, a) {
 		const q = s.quotes.find((x) => x.id === a.id);
 		need(q?.status === "boss", "This proforma does not wait for a discount.");
-		only(who, q.ask);
+		need(who === q.ask, `Only the ${role(q.ask).title} can do this.`);
 		if (a.yes) {
 			q.status = "sent";
 			q.until = s.now + 7 * DAY;
@@ -3928,6 +4498,7 @@ var H = {
 		only(who, "seller", "showroom");
 		const q = s.quotes.find((x) => x.id === a.id);
 		need(q?.status === "sent", "This proforma is not open.");
+		ours(who, q.by);
 		q.why = words(a.why, 4, "Write why.");
 		q.status = "lost";
 		log(s, who, `${q.customer} did not buy`, q.id);
@@ -3936,7 +4507,8 @@ var H = {
 		only(who, "seller", "showroom");
 		const q = s.quotes.find((x) => x.id === a.id);
 		need(q && expired(s, q), "This proforma is still good.");
-		for (const l of q.lines) l.price = sku(s, l.sku).price;
+		ours(who, q.by);
+		for (const l of q.lines) l.price = priceFor(s, q.customer, l.sku);
 		Object.assign(q, sum(q.lines, q.disc));
 		q.until = s.now + 7 * DAY;
 		log(s, who, "Renewed the proforma at the price of today", q.id);
@@ -3946,6 +4518,7 @@ var H = {
 		const q = s.quotes.find((x) => x.id === a.id);
 		need(q?.status === "sent", q?.status === "boss" ? "The discount is not agreed yet." : "This proforma is not open.");
 		need(!expired(s, q), "The proforma has ended. Renew it first.");
+		ours(who, q.by);
 		const place = words(a.place, 4, "Write where the goods must go.");
 		need(Number.isFinite(a.want) && dayKey(a.want) >= s.day && a.want < s.now + 15552e6, "Choose the day of delivery.");
 		need(["Bank transfer", "Credit"].includes(a.pay), "Choose how it is paid.");
@@ -4000,11 +4573,168 @@ var H = {
 		only(who, "seller", "showroom");
 		const o = s.orders.find((x) => x.id === a.id);
 		need(o?.status === "open", "This order is closed.");
-		need(!s.trips.some((t) => t.order === o.id), "Goods were already picked for this order.");
-		need(!o.ok || o.pay === "Credit", "The money has arrived. The finance head must pay it back first.");
+		ours(who, o.by);
+		need(!s.trips.some((t) => t.order === o.id && t.status !== "done"), "Goods of this order are picked or on the road.");
 		o.why = words(a.why, 4, "Write why.");
 		o.status = "stopped";
+		if (o.ok && o.pay !== "Credit" && o.total > o.billed) o.back = { amount: o.total - o.billed };
 		log(s, who, "Stopped the order", o.id);
+	},
+	orderBack(s, who, a) {
+		only(who, "fin_trading");
+		const o = s.orders.find((x) => x.id === a.id);
+		need(o?.back && !o.back.paid, "Nothing has to be paid back here.");
+		const ref = words(a.ref, 4, "Write the bank reference.").toUpperCase(), n = o.back.amount;
+		need(!s.money.some((m) => m.ref === ref), "This number was already used.");
+		need(bal(s, "trading", "1010") >= n, "Not enough money in the bank.");
+		o.back.paid = s.now;
+		o.back.ref = ref;
+		post$1(s, "trading", o.id, `Paid back to ${o.customer}`, [[2220, n], [1010, -n]]);
+		s.money.push({
+			at: s.now,
+			div: "trading",
+			dir: "out",
+			amount: n,
+			text: `Paid back to ${o.customer}, ${o.id}`,
+			ref
+		});
+		log(s, who, `Paid back ${birr(n)} to ${o.customer}`, o.id);
+	},
+	backIn(s, who, a) {
+		only(who, "store");
+		const t = s.trips.find((x) => x.id === a.id);
+		need(t?.status === "done", "Only delivered goods can come back.");
+		need(s.now - t.gotAt <= 14 * DAY, `Goods can come back within 14 days.`);
+		const o = s.orders.find((x) => x.id === t.order);
+		need(Array.isArray(a.rows) && a.rows.length === t.lines.length, "Write a number for every item.");
+		const why = words(a.why, 4, "Write why it came back.");
+		const L = t.lines.map((l, i) => {
+			const n = a.rows[i], can = l.got - (l.back || 0);
+			need(Number.isInteger(n) && n >= 0 && n <= can, `At most ${num(can)} of ${sku(s, l.sku).name} can come back.`);
+			return {
+				l,
+				n
+			};
+		}).filter((x) => x.n > 0);
+		need(L.length, "Write what came back.");
+		const k = id(s, "RT"), v = goods(s);
+		for (const { l, n } of L) {
+			shelf(s, who, l.sku, n, k, `Back from ${o.customer}`, l.lot);
+			l.back = (l.back || 0) + n;
+		}
+		const up = goods(s) - v;
+		post$1(s, "trading", k, `Goods back from ${o.customer}`, [[1200, up], [5e3, -up]]);
+		const total = Math.min(o.billed - s.backs.filter((b) => b.order === o.id).reduce((n, b) => n + b.total, 0), sum(L.map(({ l, n }) => ({
+			sku: l.sku,
+			qty: n,
+			price: o.lines.find((x) => x.sku === l.sku).price
+		})), o.disc).total);
+		s.backs.unshift({
+			id: k,
+			at: s.now,
+			trip: t.id,
+			order: o.id,
+			customer: o.customer,
+			lines: L.map(({ l, n }) => ({
+				sku: l.sku,
+				qty: n
+			})),
+			total,
+			why,
+			status: "in"
+		});
+		log(s, who, `Took back goods from ${o.customer}, ${k}`, o.id);
+	},
+	backPay(s, who, a) {
+		only(who, "fin_trading");
+		const b = s.backs.find((x) => x.id === a.id);
+		need(b?.status === "in", "This return was already credited.");
+		const o = s.orders.find((x) => x.id === b.order), inv = s.invoices.find((v) => v.ref === b.trip && v.kind === "invoice");
+		need(!inv || inv.status === "registered", "Register the invoice first.");
+		const c = s.customers.find((x) => x.name === b.customer), acc = o.pay === "Credit" ? Math.min(c?.balance || 0, b.total) : 0, pay = b.total - acc, w = splitVat(b.total);
+		need(bal(s, "trading", "1010") >= pay, "Not enough money in the bank.");
+		if (c) {
+			c.balance -= acc;
+			if (!c.balance) c.late = 0;
+		}
+		post$1(s, "trading", b.id, `Credit note to ${b.customer}`, [
+			[4e3, w.net],
+			[2100, w.vat],
+			[1100, -acc],
+			[1010, -pay]
+		]);
+		if (pay) s.money.push({
+			at: s.now,
+			div: "trading",
+			dir: "out",
+			amount: pay,
+			text: `Paid back to ${b.customer}, ${b.id}`,
+			ref: b.id
+		});
+		b.status = "credited";
+		invoice(s, "trading", "credit", b.customer, `Goods back, ${b.why}`, b.total, w.vat, b.id, inv?.id);
+		log(s, who, `Credit note of ${birr(b.total)} to ${b.customer}`, o.id);
+	},
+	skuNew(s, who, a) {
+		only(who, "stock");
+		const c = newItem(s, a);
+		log(s, who, `Added item ${sku(s, c).name}`, c);
+	},
+	skuLoad(s, who, a) {
+		only(who, "stock");
+		log(s, who, `Added ${many(a).map((r) => newItem(s, r)).length} items from a file`, "Items");
+	},
+	usdSet(s, who, a) {
+		only(who, "importer");
+		const k = s.skus.find((x) => x.id === a.sku);
+		need(k, "Choose an item.");
+		need(Number.isFinite(a.usd) && a.usd > 0 && a.usd <= 1e5, "Write the price of the supplier in dollars.");
+		k.usd = +a.usd.toFixed(3);
+		log(s, who, `Supplier price of ${k.name} is ${k.usd} dollars`, k.id);
+	},
+	priceSet(s, who, a) {
+		only(who, "md_trading");
+		const was = newPrice(s, a), k = sku(s, a.sku);
+		log(s, who, `Price of ${k.name} from ${birr(was)} to ${birr(k.price)}`, k.id);
+	},
+	priceLoad(s, who, a) {
+		only(who, "md_trading");
+		const L = many(a);
+		for (const r of L) newPrice(s, r);
+		log(s, who, `Set ${L.length} prices from a file`, "Prices");
+	},
+	groupSet(s, who, a) {
+		only(who, "md_trading");
+		need(GROUPS.includes(a.group) && a.group !== "Retail", "Choose a price group.");
+		need(Number.isFinite(a.less) && a.less >= 0 && a.less <= 30 && Number.isInteger(a.less * 2), "Write a discount in steps of a half percent.");
+		const was = s.control.price[a.group] || 0;
+		s.control.price[a.group] = a.less;
+		log(s, who, `${a.group} price group from ${was}% to ${a.less}% below the list`, "Prices");
+	},
+	custNew(s, who, a) {
+		only(who, "seller", "showroom");
+		need(String(a.phone || "").trim(), "Write a phone number with ten digits.");
+		log(s, who, `Registered customer ${newCustomer(s, a)}`, "Customers");
+	},
+	custLoad(s, who, a) {
+		only(who, "fin_trading");
+		log(s, who, `Registered ${many(a).map((r) => newCustomer(s, r)).length} customers from a file`, "Customers");
+	},
+	custSet(s, who, a) {
+		const c = s.customers.find((x) => x.id === a.id);
+		need(c, "Choose a customer.");
+		if (a.group !== void 0) {
+			only(who, "md_trading");
+			need(GROUPS.includes(a.group), "Choose a price group.");
+			c.group = a.group;
+			log(s, who, `${c.name} is now in the ${a.group} price group`, c.id);
+			return;
+		}
+		only(who, "fin_trading");
+		need(Number.isInteger(a.limit) && a.limit >= 0 && a.limit <= 1e8, "Write the credit limit as a whole number.");
+		const was = c.limit;
+		c.limit = a.limit;
+		log(s, who, `Credit limit of ${c.name} from ${birr(was)} to ${birr(a.limit)}`, c.id);
 	},
 	pick(s, who, a) {
 		only(who, "store");
@@ -4059,7 +4789,7 @@ var H = {
 		need(car || a.truck === "Customer car", "Choose a truck.");
 		if (car) {
 			need(!onRoad(s, car.id), `${car.id} is still on the road.`);
-			need(kgOf(t.lines) <= car.kg, `${car.id} carries at most ${num(car.kg)} kg.`);
+			need(kgOf(s, t.lines) <= car.kg, `${car.id} carries at most ${num(car.kg)} kg.`);
 		}
 		t.driver = words(a.driver, 3, car ? "Write the name of the driver." : "Write the plate number of the car.");
 		for (const l of t.lines) shelf(s, who, l.sku, -l.qty, t.id, `To ${o.customer}`, l.lot);
@@ -4247,7 +4977,7 @@ var H = {
 };
 function tick(s, now) {
 	s.now = Math.max(now, s.now);
-	for (const u of s.units) if (u.status === "held" && u.until && u.until < s.now) Object.assign(u, {
+	for (const u of s.units) if (u.status === "held" && u.until && u.until < s.now && !s.receipts.some((r) => r.unit === u.id && r.status === "sent")) Object.assign(u, {
 		status: "available",
 		buyer: void 0,
 		source: void 0,
@@ -4994,12 +5724,14 @@ function seed(at = Date.now()) {
 		}
 	];
 	const s = {
-		v: 11,
+		v: 12,
 		control: structuredClone(START),
 		day,
 		now: at,
 		seq: 540,
 		reqs: [],
+		receipts: [],
+		backs: [],
 		leads: [
 			{
 				id: "WEB 531",
@@ -5317,28 +6049,36 @@ function seed(at = Date.now()) {
 			name: "Sample Contractor One",
 			limit: 3e6,
 			balance: 184e4,
-			late: 0
+			late: 0,
+			phone: "0911002307",
+			group: "Project"
 		},
 		{
 			id: "K2",
 			name: "Sample Hotel Project",
 			limit: 5e6,
 			balance: 226e4,
-			late: 0
+			late: 0,
+			phone: "0911002305",
+			group: "Project"
 		},
 		{
 			id: "K3",
 			name: "Sample Hardware Shop, Adama",
 			limit: 12e5,
 			balance: 1065e3,
-			late: 41
+			late: 41,
+			phone: "0911002309",
+			group: "Trade"
 		},
 		{
 			id: "K4",
 			name: "Sample Builder Two",
 			limit: 2e6,
 			balance: 72e4,
-			late: 12
+			late: 12,
+			phone: "0911002308",
+			group: "Project"
 		}
 	];
 	s.cheques = [
@@ -5424,7 +6164,7 @@ function seed(at = Date.now()) {
 			expected: 36750,
 			counted: 35250,
 			reason: "Change given twice, being checked",
-			by: "seller"
+			by: "seller2"
 		},
 		{
 			loc: "sr3",
@@ -5432,7 +6172,7 @@ function seed(at = Date.now()) {
 			expected: 52100,
 			counted: 52100,
 			reason: "",
-			by: "seller"
+			by: "seller3"
 		},
 		{
 			loc: "sr4",
@@ -5440,7 +6180,7 @@ function seed(at = Date.now()) {
 			expected: 91400,
 			counted: 91400,
 			reason: "",
-			by: "seller"
+			by: "seller4"
 		},
 		{
 			loc: "sr5",
@@ -5448,7 +6188,7 @@ function seed(at = Date.now()) {
 			expected: 22600,
 			counted: 22600,
 			reason: "",
-			by: "seller"
+			by: "seller5"
 		}
 	];
 	const mv = (id, to, status, d, lines, extra = {}) => ({
@@ -5996,6 +6736,17 @@ function seed(at = Date.now()) {
 		ref: "FT60412",
 		amount: unitOverdue(s, lateU),
 		status: "open"
+	});
+	const lateB = units.filter((u) => unitOverdue(s, u) > 0)[1];
+	if (lateB) s.receipts.push({
+		id: "HP 31",
+		unit: lateB.id,
+		at: ago(1, 16),
+		amount: unitOverdue(s, lateB),
+		method: "Bank transfer",
+		ref: "FT60430",
+		by: "agent",
+		status: "sent"
 	});
 	s.feed.unshift({
 		id: "BL 81",
@@ -6838,6 +7589,14 @@ var USER = {
 	dispatch: "trading.dispatch",
 	store: "trading.warehouse",
 	seller: "trading.showroom1",
+	seller2: "trading.showroom2",
+	showroom2: "trading.floor2",
+	seller3: "trading.showroom3",
+	showroom3: "trading.floor3",
+	seller4: "trading.showroom4",
+	showroom4: "trading.floor4",
+	seller5: "trading.showroom5",
+	showroom5: "trading.floor5",
 	md_construction: "build.director",
 	pm: "build.project",
 	engineer: "build.site",
@@ -6947,6 +7706,8 @@ function scope(s, who) {
 		calls: own(s.calls),
 		buys: own(s.buys),
 		log: s.log.filter((x) => role(x.role).div === d),
+		receipts: build ? s.receipts : [],
+		backs: trade ? s.backs : [],
 		tasks: s.tasks.filter((t) => t.to === who || t.from === who || role(t.to).div === d),
 		closes: s.closes.filter(till),
 		slips: s.slips.filter(till),
@@ -7136,8 +7897,14 @@ async function handle(req, kv) {
 		for (let i = 0; i < 6; i++) {
 			const { rev, s } = await load(kv, i > 1), now = Math.max(Date.now(), s.now);
 			let next;
-			if (a.t === "reset") next = seed(Date.now());
-			else {
+			if (a.t === "reset") {
+				if (who !== "ceo") return json({
+					error: "Only the Chief Executive Officer can start the data again for everybody.",
+					rev,
+					state: view(s, who)
+				}, 403);
+				next = seed(Date.now());
+			} else {
 				if (a.t === "decide" && a.cert) {
 					const r = s.reqs.find((x) => x.id === a.id), k = s.keys.find((x) => x.serial === a.cert.serial);
 					if (!r || !k || !await verify(k.jwk, signText(r), String(a.cert.value))) return json({
