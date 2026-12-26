@@ -3,6 +3,7 @@ import { seed } from './seed'
 import { act } from './engine'
 import { FIN, alerts, available, boqState, budget, buildRoute, canDecide, cashOf, clash, current, fingerprint, forecast, icBalance, icOpen, inbox, landed, mState, monthMoney, project, renewal, ROLES, series, sku, spanOf, unitOverdue, unitPaid, netPrice, LIMITS, deferred } from './rules'
 import { bal, checks, eliminations, incomeTax, paySum } from './books'
+import { scope } from './scope'
 import type { RoleId, State } from './types'
 
 const T = new Date(2026, 11, 25, 11, 0).getTime()
@@ -10,7 +11,8 @@ const CERT = { serial: 'T-ceo', value: 'x' }
 const S = () => { const s = seed(T); for (const r of ROLES) s.keys.push({ serial: 'T-' + r.id, role: r.id, jwk: { kty: 'EC', crv: 'P-256', x: '', y: '' }, from: 0, to: 9e15, status: 'valid' }); return s }
 const agree = (s: State) => { for (const c of checks(s)) expect(Math.abs(c.books - c.work), c.name).toBeLessThanOrEqual(1); for (const e of s.journal) expect(e.lines.reduce((a, l) => a + l[1], 0)).toBe(0) }
 let clock = 1000
-const go = (s: State, who: RoleId, a: any) => { const n = act(s, who, a, T + ++clock); if (!icOpen(n).length) agree(n); return n }
+/* Works on the full copy, so it must also work on the part this person receives. */
+const go = (s: State, who: RoleId, a: any) => { const n = act(s, who, a, T + ++clock); act(scope(s, who), who, a, T + clock); if (!icOpen(n).length) agree(n); return n }
 const no = (s: State, who: RoleId, a: any, m: RegExp) => expect(() => go(s, who, a)).toThrow(m)
 const PIPES = { t: 'siteAsk', boq: '07', place: 'Floors 12 to 14', lines: [{ sku: 'PPR25', qty: 1300 }, { sku: 'UPVC110', qty: 400 }, { sku: 'ELB25', qty: 2600 }] }
 
@@ -82,7 +84,7 @@ describe('rules that protect the money', () => {
     let s = S(); const base = { t: 'saleNew', sku: 'WC01', qty: 2, disc: 0, method: 'Cash', customer: '' }
     no(s, 'seller', { ...base, qty: 500 }, /transfer/); no(s, 'seller', { ...base, method: 'Credit', customer: 'Sample Hardware Shop, Adama' }, /days late/)
     s = go(s, 'seller', { ...base, disc: 10 }); expect(available(s, 'sr1', 'WC01')).toBe(7); expect(sku(s, 'WC01').stock.sr1).toBe(9)
-    s = go(s, 'showroom', { t: 'decide', id: s.reqs[0].id, how: 'approve' }); s = go(s, 'md_trading', { t: 'decide', id: s.reqs[0].id, how: 'approve' }); expect(sku(s, 'WC01').stock.sr1).toBe(7)
+    s = go(s, 'showroom', { t: 'decide', id: s.reqs[0].id, how: 'approve' }); expect(sku(s, 'WC01').stock.sr1).toBe(7)
     no(s, 'seller', { t: 'cashClose', counted: 1 }, /Explain/)
   })
   it('gym: ended plan is stopped, renewal opens the door once', () => {

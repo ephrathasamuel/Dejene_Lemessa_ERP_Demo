@@ -22,9 +22,12 @@ Anyone with the link can change the shared copy, so protect the address or share
 
 ## Public pages
 * `/catalogue`, `/apartments` and `/membership` need no account. Visitors search products and ask for a quotation, ask about a home, or register for the gym. Limits are in `src/web.ts`, pages in `src/public.tsx`, the staff list in `src/webdesk.tsx`.
-* Photos are in `public/photos`, all free samples. Replace a file under the same name to change it. Sources:
+* Photos are in `public/photos`, free samples or the companies' own. Replace a file under the same name to change it. Sources:
   * rawpixel, CC0: images 5912508 (tap), 5925137 (shower), 5903477 (toilet), 6042971 (basin), 6043329 (tub), 6042774 (suite and tiles)
-  * Wikimedia Commons: Black and white facade (tower, CC0), Kurzhanteln 2 x 15 kg 2v2 (gym, CC0), Exercise equipment (classes, public domain)
+  * Golden Palace and No.1 Fitness: tower, lounge, parking, gym, spa, reception and both logos come from goldenpalacere.com through web.archive.org. The client should confirm their use.
+
+## Rules the managers set
+* Discount ranges, targets, page access and approval amounts are in the shared data, under Rules and targets. Start values and who may change what: `src/control.ts`. What each person receives from the server: `src/scope.ts`.
 
 ## Where things are
 * Rules and limits `src/rules.ts`, actions `src/engine.ts`, books and payroll `src/books.ts`, sample data `src/seed.ts`
@@ -32,7 +35,7 @@ Anyone with the link can change the shared copy, so protect the address or share
 * Staff screens `src/work.tsx` (bills, accountants, cashier) and `src/crew.tsx` (attendance, site store, trainer, therapist)
 * Company heads, finance heads and the paper trail `src/team.tsx` and `src/trail.ts`, trade screens `src/trades.tsx` (collection, showroom floor, measuring, teams, buying, homes, gym rounds)
 * Customer orders and the warehouse: figures `src/flow.ts`, order and gate pages `src/orders.tsx`, inventory `src/inventory.tsx`
-* Margins, customer records and suppliers `src/results.tsx`. The sample margin target is `TARGET` in `src/flow.ts`
+* Margins, customer records and suppliers `src/results.tsx`.
 * CSV files `src/csv.tsx`, accounts `src/auth.ts`
 * Shared data `server/`, bundled into `api/state.js` by the build
 * Invoices, bank lines and certificates are test versions. See "What is sample and what is confirmed" in the demo.

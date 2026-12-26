@@ -5,6 +5,7 @@ import { bal } from './books'
 import { NewTask } from './central'
 import { Csv } from './csv'
 import { certNet, alerts, BILL_CFO, BILL_HEAD, birr, br, BUY_HEAD, BUY_MAX, called, canDecide, cashOf, DAY, date, dayKey, DEPTS, DIV, FLOAT, HEAD, FIN, hm, LIMITS, LOCS, mayPay, mState, num, okNext, pct, project, REQ_NAME, role, SHOWROOMS, SLIP_MAX, TILLS, todos, toPay, unitOverdue, closedToday } from './rules'
+import { overOf, pagesOf } from './control'
 import { useApp } from './store'
 import { Day, Decide, Money } from './today'
 import { docsOf, type Doc, type Stop } from './trail'
@@ -47,8 +48,9 @@ function Rows({ ds, s }: { ds: Doc[]; s: State }) {
 }
 /* The same table the program itself follows. */
 function Limits({ div }: { div: Div | 'central' }) {
+  const { s } = useApp()
   const own: Record<string, string[]> = { trading: ['purchase_order', 'sale_discount', 'stock_adjust'], construction: ['site_material', 'payment_cert', 'variation', 'unit_price', 'unit_contract'], fitness: ['gym_refund'], central: Object.keys(LIMITS) }, DD: Div[] = div === 'central' ? ['trading', 'construction', 'fitness'] : [div]
-  const rows: [string, [RoleId, string][]][] = [...own[div], ...(div === 'central' ? [] : ['journal'])].map(k => [REQ_NAME[k as keyof typeof REQ_NAME], LIMITS[k as keyof typeof LIMITS].map(x => [x.role, `${x.kind === 'check' ? 'checks' : x.kind === 'sign' ? 'signs' : 'approves'}${x.over ? ` above ${birr(x.over)}` : ''}`])])
+  const rows: [string, [RoleId, string][]][] = [...own[div], ...(div === 'central' ? [] : ['journal'])].map(k => [REQ_NAME[k as keyof typeof REQ_NAME], LIMITS[k as keyof typeof LIMITS].map(x => [x.role, `${x.kind === 'check' ? 'checks' : x.kind === 'sign' ? 'signs' : 'approves'}${x.over ? ` above ${birr(overOf(s.control, k as keyof typeof LIMITS, x.role, x.over))}` : ''}`])])
   for (const d of DD) rows.push(['Bill', [[('acct_' + d) as RoleId, 'checks'], [HEAD[d], `agrees above ${birr(BILL_HEAD)}`], ['cfo', `agrees above ${birr(BILL_CFO)}`], [FIN[d], 'pays']]], ...(d === 'trading' ? [] : [['Small purchase', [[d === 'fitness' ? 'sup_fitness' : 'purchaser', 'collects three offers'], [FIN[d], `chooses, up to ${birr(BUY_MAX)}`], [HEAD[d], `agrees above ${birr(BUY_HEAD)}`]]] as [string, [RoleId, string][]]]))
   return <Card title="Who approves what" note={`Sample limits, to be set by the group. One slip from a drawer is at most ${birr(SLIP_MAX)}.`}><ul className="limits">{rows.map(([n, r], i) => <li key={i}><b>{n}</b><ol>{r.map(([x, t]) => <li key={x}><b>{role(x).title}</b><small>{t}</small></li>)}</ol></li>)}</ul></Card>
 }
@@ -78,7 +80,7 @@ function GymNow() {
     <Card title="Faults and products">{bad.length + low.length ? <ul className="plain">{bad.map(f => <li key={f.id}><span><b>{f.what}</b><small>{f.place}, since {date(f.at)}</small></span><Tag k="warn">Open</Tag></li>)}{low.map(x => <li key={x.id}><span><b>{x.name}</b><small>{num(x.left)} {x.unit} left</small></span><Tag k={s.buys.some(v => v.supply === x.id && v.status !== 'bought') ? 'info' : 'warn'}>{s.buys.some(v => v.supply === x.id && v.status !== 'bought') ? 'Asked for' : 'Low'}</Tag></li>)}</ul> : <Empty>Everything works and nothing is low.</Empty>}</Card></>
 }
 export function Head() {
-  const { s, who } = useApp(), div = role(who!).div as Div, [send, setSend] = useState(false), al = alerts(s).filter(a => a.div === div), h = new Date().getHours(), pages = role(who!).pages, N = { trading: TradingNow, construction: BuildNow, fitness: GymNow }[div]
+  const { s, who } = useApp(), div = role(who!).div as Div, [send, setSend] = useState(false), al = alerts(s).filter(a => a.div === div), h = new Date().getHours(), pages = pagesOf(s, who!), N = { trading: TradingNow, construction: BuildNow, fitness: GymNow }[div]
   return <Page tone={div} title={`${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, ${role(who!).person.split(' ')[0]}`} sub={DIV[div].name}>
     <Day only={div} /><div className="over"><Money only={div} /><aside><Decide />
       <Card title="Watch" className="watch"><ul className="alerts">{al.slice(0, 4).map((a, i) => { const b = <><CircleAlert size={18} className={a.level === 'bad' ? 'bad' : 'warn'} /><span>{a.text}</span></>; return <li key={i}>{pages.includes(a.to.split('?')[0]) && a.to !== '/head' ? <Link to={a.to}>{b}</Link> : <p>{b}</p>}</li> })}</ul>{!al.length && <Empty>Nothing needs attention.</Empty>}</Card></aside></div>

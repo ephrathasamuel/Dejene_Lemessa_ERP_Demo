@@ -1,6 +1,7 @@
 import { LEAD, waitingWeb } from './web'
-import { DESK, figures, forOrders, quoteBoss, roadGoods, stage } from './flow'
-import type { Boq, Div, Member, Req, ReqType, Role, RoleId, Shipment, State, Step, Unit } from './types'
+import { askWhom, overOf, START } from './control'
+import { DESK, figures, forOrders, roadGoods, stage } from './flow'
+import type { Boq, Control, Div, Member, Req, ReqType, Role, RoleId, Shipment, State, Step, Unit } from './types'
 
 export const HOUR = 3600e3
 export const DAY = 24 * HOUR
@@ -18,24 +19,24 @@ const trading = ['/trading', '/orders', '/dispatch', '/inventory', '/stock', '/i
 const construction = ['/project', '/site', '/units']
 const fitness = ['/members', '/spa']
 export const ROLES: Role[] = [
-  { id: 'ceo', title: 'Chief Executive Officer', person: 'Selam T.', div: 'central', job: 'Sees all three divisions, signs the largest requests', home: '/central', pages: [...central, ...trading, ...construction, ...fitness, '/trail'] },
+  { id: 'ceo', title: 'Chief Executive Officer', person: 'Selam T.', div: 'central', job: 'Sees all three divisions, signs the largest requests', home: '/central', pages: [...central, ...trading, ...construction, ...fitness, '/trail', '/control'] },
   { id: 'cfo', title: 'Chief Financial Officer', person: 'Henok A.', div: 'central', job: 'Money, limits and balances across the companies', home: '/central', pages: [...central, ...trading, ...construction, ...fitness, '/trail'] },
   { id: 'coo', title: 'Chief Operating Officer', person: 'Marta G.', div: 'central', job: 'Follows shipments, sites and daily operations', home: '/central', pages: ['/central', '/approvals', '/tasks', ...trading, ...construction, ...fitness, '/trail'] },
   { id: 'finance', title: 'Group Finance Officer', person: 'Tigist N.', div: 'central', job: 'Compares the companies and settles what they owe each other', home: '/finance', pages: ['/finance', '/accounts', '/invoices', '/bank', '/approvals', '/tasks', '/trail'] },
   { id: 'hr', title: 'HR and Payroll Officer', person: 'Saron M.', div: 'central', job: 'Staff list, overtime, absence and monthly pay', home: '/payroll', pages: ['/payroll', '/approvals', '/tasks'] },
-  { id: 'md_trading', title: 'Managing Director, Trading', person: 'Yonas B.', div: 'trading', job: 'Imports, stock and showroom results', home: '/head', pages: ['/head', '/trading', '/orders', '/dispatch', '/inventory', '/approvals', '/tasks', '/stock', '/imports', '/sales', '/accounts', '/invoices', '/trail'] },
+  { id: 'md_trading', title: 'Managing Director, Trading', person: 'Yonas B.', div: 'trading', job: 'Imports, stock and showroom results', home: '/head', pages: ['/head', '/trading', '/orders', '/dispatch', '/inventory', '/approvals', '/tasks', '/stock', '/imports', '/sales', '/accounts', '/invoices', '/trail', '/control'] },
   { id: 'fin_trading', title: 'Finance Head, Trading', person: 'Elias T.', div: 'trading', job: 'Pays the bills, checks the cashiers and the bank', home: '/fin', pages: ['/fin', '/trading', '/orders', '/desk', '/accounts', '/invoices', '/bank', '/approvals', '/tasks', '/sales', '/stock', '/trail'] },
   { id: 'acct_trading', title: 'Accountant, Trading', person: 'Mekdes L.', div: 'trading', job: 'Checks papers, writes the books and closes the month', home: '/desk', pages: ['/desk', '/accounts', '/invoices', '/bank', '/tasks', '/trail'] },
   { id: 'book_trading', title: 'Bookkeeper, Trading', person: 'Bruk D.', div: 'trading', job: 'Types bills and files receipts', home: '/entry', pages: ['/entry', '/tasks', '/trail'] },
   { id: 'cashier', title: 'Cashier, Showroom 1', person: 'Nardos W.', div: 'trading', job: 'Pays small costs and counts the drawer', home: '/till', pages: ['/till', '/tasks'] },
   { id: 'collector', title: 'Credit and Collection Officer', person: 'Fikirte H.', div: 'trading', job: 'Calls late customers and takes their payments', home: '/collect', pages: ['/collect', '/orders', '/sales', '/tasks'] },
-  { id: 'showroom', title: 'Showroom Supervisor, Showroom 1', person: 'Robel A.', div: 'trading', job: 'Sales target, discounts, shelves and the team', home: '/floor', pages: ['/floor', '/orders', '/sales', '/stock', '/approvals', '/tasks'] },
+  { id: 'showroom', title: 'Showroom Supervisor, Showroom 1', person: 'Robel A.', div: 'trading', job: 'Sales target, discounts, shelves and the team', home: '/floor', pages: ['/floor', '/orders', '/sales', '/stock', '/approvals', '/tasks', '/control'] },
   { id: 'seller', title: 'Showroom Sales, Showroom 1', person: 'Hana S.', div: 'trading', job: 'Writes proformas, sends orders to the warehouse and closes the cash', home: '/orders', pages: ['/orders', '/sales', '/stock', '/invoices', '/approvals', '/tasks'] },
   { id: 'store', title: 'Warehouse Keeper', person: 'Abebe M.', div: 'trading', job: 'Receives, picks and protects the goods', home: '/dispatch', pages: ['/dispatch', '/orders', '/stock', '/inventory', '/imports', '/approvals', '/tasks'] },
   { id: 'stock', title: 'Inventory Controller', person: 'Liya G.', div: 'trading', job: 'Figures, stock cards, tile lots, counts and what to order', home: '/inventory', pages: ['/inventory', '/orders', '/stock', '/imports', '/tasks'] },
   { id: 'dispatch', title: 'Dispatch Officer', person: 'Henok F.', div: 'trading', job: 'Loads the trucks, sends them out and brings back the signed slip', home: '/dispatch', pages: ['/dispatch', '/orders', '/stock', '/tasks'] },
   { id: 'importer', title: 'Import Officer', person: 'Kidus Z.', div: 'trading', job: 'Orders, shipping papers and customs', home: '/imports', pages: ['/imports', '/inventory', '/stock', '/approvals', '/tasks'] },
-  { id: 'md_construction', title: 'Managing Director, Construction', person: 'Rahel D.', div: 'construction', job: 'Project cost, contractors and apartment sales', home: '/head', pages: ['/head', '/project', '/site', '/units', '/sitestore', '/attendance', '/approvals', '/tasks', '/accounts', '/invoices', '/trail'] },
+  { id: 'md_construction', title: 'Managing Director, Construction', person: 'Rahel D.', div: 'construction', job: 'Project cost, contractors and apartment sales', home: '/head', pages: ['/head', '/project', '/site', '/units', '/sitestore', '/attendance', '/approvals', '/tasks', '/accounts', '/invoices', '/trail', '/control'] },
   { id: 'fin_construction', title: 'Finance Head, Construction', person: 'Aster B.', div: 'construction', job: 'Pays bills and contractors, checks the cash and the bank', home: '/fin', pages: ['/fin', '/desk', '/accounts', '/invoices', '/bank', '/approvals', '/tasks', '/units', '/trail'] },
   { id: 'acct_construction', title: 'Accountant, Construction', person: 'Girma F.', div: 'construction', job: 'Checks papers and day wages, writes the books', home: '/desk', pages: ['/desk', '/accounts', '/invoices', '/bank', '/attendance', '/tasks', '/trail'] },
   { id: 'book_construction', title: 'Bookkeeper, Construction', person: 'Mihret S.', div: 'construction', job: 'Types bills and files receipts', home: '/entry', pages: ['/entry', '/tasks', '/trail'] },
@@ -47,14 +48,14 @@ export const ROLES: Role[] = [
   { id: 'purchaser', title: 'Purchaser', person: 'Binyam E.', div: 'construction', job: 'Collects offers and buys what the site asked for', home: '/buy', pages: ['/buy', '/tasks'] },
   { id: 'site_store', title: 'Site Storekeeper', person: 'Tadesse H.', div: 'construction', job: 'Receives and gives out materials on the site', home: '/sitestore', pages: ['/sitestore', '/tasks'] },
   { id: 'timekeeper', title: 'Timekeeper', person: 'Alemu B.', div: 'construction', job: 'Marks the day workers and their extra hours', home: '/attendance', pages: ['/attendance', '/tasks'] },
-  { id: 'sales_head', title: 'Sales Manager, Golden Palace', person: 'Eden W.', div: 'construction', job: 'Agents, reservations and late buyers', home: '/homes', pages: ['/homes', '/units', '/approvals', '/tasks'] },
+  { id: 'sales_head', title: 'Sales Manager, Golden Palace', person: 'Eden W.', div: 'construction', job: 'Agents, reservations and late buyers', home: '/homes', pages: ['/homes', '/units', '/approvals', '/tasks', '/control'] },
   { id: 'agent', title: 'Sales Agent, Golden Palace', person: 'Liya F.', div: 'construction', job: 'Holds, reservations and buyer payments', home: '/units', pages: ['/units', '/approvals', '/tasks'] },
-  { id: 'md_fitness', title: 'Managing Director, Fitness', person: 'Bethel K.', div: 'fitness', job: 'Members, bookings and income', home: '/head', pages: ['/head', '/members', '/spa', '/approvals', '/tasks', '/accounts', '/invoices', '/trail'] },
+  { id: 'md_fitness', title: 'Managing Director, Fitness', person: 'Bethel K.', div: 'fitness', job: 'Members, bookings and income', home: '/head', pages: ['/head', '/members', '/spa', '/approvals', '/tasks', '/accounts', '/invoices', '/trail', '/control'] },
   { id: 'fin_fitness', title: 'Finance Head, Fitness', person: 'Dagim F.', div: 'fitness', job: 'Pays the bills, checks the cashier and the bank', home: '/fin', pages: ['/fin', '/desk', '/accounts', '/invoices', '/bank', '/approvals', '/tasks', '/trail'] },
   { id: 'acct_fitness', title: 'Accountant, Fitness', person: 'Sosina A.', div: 'fitness', job: 'Checks papers, writes the books and closes the month', home: '/desk', pages: ['/desk', '/accounts', '/invoices', '/bank', '/tasks', '/trail'] },
   { id: 'book_fitness', title: 'Bookkeeper, Fitness', person: 'Hiwot N.', div: 'fitness', job: 'Types bills and files receipts', home: '/entry', pages: ['/entry', '/tasks', '/trail'] },
   { id: 'cashier_fitness', title: 'Cashier, No.1 Fitness', person: 'Selamawit D.', div: 'fitness', job: 'Takes payments and counts the drawer', home: '/till', pages: ['/till', '/tasks'] },
-  { id: 'sup_fitness', title: 'Gym and Spa Supervisor', person: 'Kaleab T.', div: 'fitness', job: 'The shift, faults, products and complaints', home: '/shift', pages: ['/shift', '/members', '/spa', '/approvals', '/tasks'] },
+  { id: 'sup_fitness', title: 'Gym and Spa Supervisor', person: 'Kaleab T.', div: 'fitness', job: 'The shift, faults, products and complaints', home: '/shift', pages: ['/shift', '/members', '/spa', '/approvals', '/tasks', '/control'] },
   { id: 'reception', title: 'Reception, No.1 Fitness', person: 'Meron A.', div: 'fitness', job: 'Check in, renewals and spa bookings', home: '/members', pages: ['/members', '/spa', '/invoices', '/approvals', '/tasks'] },
   { id: 'trainer', title: 'Trainer, No.1 Fitness', person: 'Natnael G.', div: 'fitness', job: 'Member check ups and classes', home: '/coach', pages: ['/coach', '/tasks'] },
   { id: 'therapist', title: 'Spa Therapist', person: 'Senait M.', div: 'fitness', job: 'Treatments of the day and the products used', home: '/room', pages: ['/room', '/tasks'] },
@@ -104,8 +105,10 @@ export const LIMITS: Record<ReqType, { role: RoleId; kind: Step['kind']; over: n
 }
 
 /* The person who raises a request never appears in its own route. */
-export function buildRoute(type: ReqType, amount: number, raiser: RoleId): Step[] {
-  const s = LIMITS[type].filter(l => (l.over === 0 || amount > l.over) && l.role !== raiser).map(l => ({ role: l.role, kind: l.kind, status: 'waiting' as const }))
+export function buildRoute(type: ReqType, amount: number, raiser: RoleId, c: Control = START, disc?: number): Step[] {
+  /* A discount climbs the managers until one has a wide enough range. A large amount still needs the people above the limit. */
+  const up = disc === undefined ? [] : askWhom(c, raiser, disc), climb = up.map((r, i) => ({ role: r, kind: (i === up.length - 1 ? 'approve' : 'check') as Step['kind'], over: 0 })), rest = LIMITS[type].filter(l => !climb.length || (l.over > 0 && !up.includes(l.role)))
+  const s = [...climb, ...rest].filter(l => (l.over === 0 || amount > overOf(c, type, l.role, l.over)) && l.role !== raiser).map(l => ({ role: l.role, kind: l.kind, status: 'waiting' as const }))
   return s.length ? s : [{ role: raiser === 'ceo' ? 'cfo' : 'ceo', kind: 'approve', status: 'waiting' }]
 }
 export const current = (r: Req) => (r.status === 'waiting' ? r.steps.find(s => s.status === 'waiting') : undefined)
@@ -291,7 +294,7 @@ export function todos(s: State, who: RoleId): Todo[] {
   }
   /* Trading: each order stands on one desk at a time */
   for (const q of s.quotes) {
-    if (q.status === 'boss' && quoteBoss(q.disc, q.by) === who) add(q.id, `Discount for ${q.customer}`, `${q.disc}% on ${birr(q.total)}`, `/orders?id=${encodeURIComponent(q.id)}`, 'Decide')
+    if (q.status === 'boss' && q.ask === who) add(q.id, `Discount for ${q.customer}`, `${q.disc}% on ${birr(q.total)}`, `/orders?id=${encodeURIComponent(q.id)}`, 'Decide')
     if (who === 'seller' && q.status === 'sent') add(q.id, `Ask ${q.customer} for the answer`, q.until < s.now ? 'The proforma has ended' : `The proforma ends on ${date(q.until)}`, `/orders?id=${encodeURIComponent(q.id)}`, 'Open', q.until < s.now)
   }
   for (const x of s.orders) if (DESK[stage(s, x)] === who) { const g = stage(s, x), late = x.want < s.now - DAY / 2; add(x.id, `${{ money: 'Look for the money of', pick: 'Pick the goods for', load: 'Load the goods for', road: 'Bring the signed slip from', done: '', stopped: '' }[g]} ${x.customer}`, `${x.id}, wanted on ${date(x.want)}`, `/orders?id=${encodeURIComponent(x.id)}`, { money: 'Open', pick: 'Pick', load: 'Load', road: 'Record', done: '', stopped: '' }[g], late) }
@@ -371,7 +374,6 @@ export const payRoute = (p: { div: Div; net: number; vat: number; wht: number })
 export const mayPay = (p: State['papers'][0]) => p.status === 'posted' && payRoute(p).every(r => p.ok?.includes(r))
 export const okNext = (p: State['papers'][0]) => (p.status === 'posted' ? payRoute(p).find(r => !p.ok?.includes(r)) : undefined)
 export const called = (s: State, key: string) => s.calls.some(c => c.key === key && s.now - c.at < 7 * DAY)
-export const DAY_GOAL = 150_000 // sample daily goal of Showroom 1, before the client sets the real one
 export const lowHere = (s: State, loc = 'sr1') => s.skus.filter(k => available(s, loc, k.id) < shelf(k) && !s.moves.some(m => m.to === loc && m.status !== 'received' && m.lines.some(l => l.sku === k.id)))
 export const shelf = (k: { min: number }) => Math.max(2, Math.round(k.min / 8))
 /* Finished work that no contractor payment covers yet. */

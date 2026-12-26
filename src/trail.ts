@@ -1,4 +1,4 @@
-import { quoteBoss, stage } from './flow'
+import { stage } from './flow'
 import { ACCT, BOOK, FIN, HEAD, payRoute, role, TILLS, toPay } from './rules'
 import type { Div, Req, RoleId, State } from './types'
 
@@ -33,7 +33,7 @@ export function docs(s: State): Doc[] {
   for (const d of s.drops) { const div = TILLS[d.loc].div; add({ id: d.id, div, kind: 'Cash to the bank', title: `${TILLS[d.loc].name}, slip ${d.ref}`, amount: d.amount, at: d.at, stops: line(s, d.id, [[d.by, 'Counted the drawer', '', true, d.at], [d.by, 'Took it to the bank', '', true, d.at], [FIN[div], 'Saw it on the bank list', 'Compares it with the bank list', d.status === 'seen']]) }) }
   for (const x of s.slips) { const div = TILLS[x.loc].div, by = ({ office: 'cashier_construction', gym: 'cashier_fitness' } as Record<string, RoleId>)[x.loc] || 'cashier'; add({ id: x.id, div, kind: 'Small cost', title: `${x.what}, ${x.to}`, amount: x.amount, at: x.at, stops: line(s, x.id, [[by, 'Paid it from the drawer', '', true, x.at], [BOOK[div], 'Filed the receipt', 'Files the receipt', !!x.filed]]) }) }
   for (const o of s.orders) {
-    const q = s.quotes.find(x => x.id === o.quote), t = s.trips.filter(x => x.order === o.id), boss = q && quoteBoss(q.disc, q.by), last = t[0], g = stage(s, o), sent = g === 'road' || g === 'done', L = s.log.filter(x => x.ref === o.id)
+    const q = s.quotes.find(x => x.id === o.quote), t = s.trips.filter(x => x.order === o.id), boss = q && q.ask, last = t[0], g = stage(s, o), sent = g === 'road' || g === 'done', L = s.log.filter(x => x.ref === o.id)
     const raw: Raw[] = [[q?.by || o.by, 'Wrote the proforma', '', true, q?.at], ...(boss ? [[boss, 'Agreed to the discount', '', true, s.log.find(x => x.ref === q!.id && x.role === boss)?.at] as Raw] : []), [o.by, 'Sent the request to the warehouse', '', true, o.at], ['fin_trading', o.pay === 'Credit' ? 'The credit limit was enough' : 'Found the money in the bank', 'Looks for the money in the bank', !!o.ok, o.ok], ['store', 'Picked the goods', 'Picks the goods', g === 'load' || sent, last?.at], ['dispatch', 'Loaded and sent them', 'Loads and sends them', sent, last?.sentAt], ['dispatch', 'Brought the signed slip, the invoice is made', 'Brings the signed slip', g === 'done', last?.gotAt || L[0]?.at]]
     const st = line(s, o.id, raw, o.status === 'stopped'); add({ id: o.id, div: 'trading', kind: 'Customer order', title: `${o.customer}, ${o.lines.length} ${o.lines.length === 1 ? 'item' : 'items'}`, amount: o.total, at: o.at, stops: o.status === 'stopped' ? st.filter(x => x.state === 'done') : st })
   }

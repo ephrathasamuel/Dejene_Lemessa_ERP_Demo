@@ -73,13 +73,16 @@ export interface Supply { id: string; name: string; unit: string; left: number; 
 
 /* Trading: from the proforma to the signed slip, and the cards of the warehouse. */
 export interface QLine { sku: string; qty: number; price: number }
-export interface Quote { id: string; at: number; by: RoleId; customer: string; phone: string; tin?: string; doc?: string; lines: QLine[]; disc: number; net: number; total: number; until: number; status: 'boss' | 'sent' | 'won' | 'lost'; why?: string }
+export interface Quote { id: string; at: number; by: RoleId; customer: string; phone: string; tin?: string; doc?: string; lines: QLine[]; disc: number; net: number; total: number; until: number; status: 'boss' | 'sent' | 'won' | 'lost'; ask?: RoleId; why?: string }
 export interface Order { id: string; at: number; by: RoleId; quote: string; customer: string; phone: string; place: string; want: number; pay: 'Bank transfer' | 'Credit'; ref?: string; ok?: number; lines: (QLine & { got: number })[]; disc: number; total: number; billed: number; status: 'open' | 'done' | 'stopped'; why?: string }
 export interface TripLine { sku: string; qty: number; lot?: string; got?: number; broken?: number }
 export interface Trip { id: string; order: string; at: number; lines: TripLine[]; status: 'picked' | 'road' | 'done'; truck?: string; driver?: string; sentAt?: number; gotAt?: number; receiver?: string; slip?: string; mix?: boolean }
 export interface Lot { sku: string; lot: string; shade: string; cal: string; bin: string; qty: number }
 export interface StockLine { at: number; sku: string; doc: string; text: string; qty: number; left: number; by: RoleId }
 export interface Count { id: string; at: number; rows: { sku: string; sys?: number; got?: number }[]; status: 'asked' | 'counted' | 'closed'; done?: number; note?: string }
+
+/* Set by the managers in the app, not in the code. */
+export interface Control { disc: Partial<Record<RoleId, number>>; goals: Record<string, number>; add: Partial<Record<RoleId, string[]>>; cut: Partial<Record<RoleId, string[]>>; over: Record<string, number> }
 
 /* What a visitor asked on the public website. */
 export interface Lead { id: string; at: number; kind: 'quote' | 'home' | 'gym'; name: string; phone: string; note?: string; lines?: { sku: string; qty: number }[]; beds?: number; floor?: string; visit?: boolean; plan?: string; status: 'new' | 'done'; by?: RoleId; done?: number; answer?: string }
@@ -97,5 +100,5 @@ export interface State {
   papers: Paper[]; slips: Slip[]; crew: Worker[]; marks: Record<string, Mark>; sheet: { at: number; days: number; amount: number } | null
   site: Record<string, number>; issues: Issue[]; coached: string[]; checkups: Checkup[]; supplies: Supply[]
   float: number; drops: Drop[]; calls: Call[]; buys: Buy[]; plan: Plan[]; safety: string[]; faults: Fault[]; rounds: Round[]
-  quotes: Quote[]; orders: Order[]; trips: Trip[]; lots: Lot[]; card: StockLine[]; counts: Count[]; counted: Record<string, number>; leads: Lead[]
+  quotes: Quote[]; orders: Order[]; trips: Trip[]; lots: Lot[]; card: StockLine[]; counts: Count[]; counted: Record<string, number>; leads: Lead[]; control: Control
 }

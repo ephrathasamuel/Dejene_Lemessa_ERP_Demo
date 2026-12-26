@@ -1,0 +1,30 @@
+import { useState } from 'react'
+import { Lock } from 'lucide-react'
+import { below, chain, DISC_TOP, fixedPage, goalOf, GOALS, may, offer, overOf, PAGE_NAME, pagesOf, setsGoal, staffOf, type Goal } from './control'
+import { birr, br, date, hm, LIMITS, num, REQ_NAME, role } from './rules'
+import { useApp } from './store'
+import { Card, Empty, Field, Meter, Num, Page, Pick, Seg, Tag } from './ui'
+import type { ReqType, RoleId } from './types'
+
+/* One number that is changed and saved in its own row. */
+function Row({ name, note, value, unit, step, bar, save }: { name: string; note?: React.ReactNode; value: number; unit: string; step?: number; bar?: React.ReactNode; save?: (n: number) => void }) {
+  const [v, set] = useState<number | ''>(value), [was, setWas] = useState(value); if (was !== value) { setWas(value); set(value) }
+  return <li><span><b>{name}</b>{note && <small>{note}</small>}{bar}</span>{save ? <form onSubmit={e => { e.preventDefault(); if (v !== '' && v !== value) save(v) }}><Num aria-label={name} value={v} step={step} onChange={set} /><small>{unit === 'birr' ? br(Number(v) || 0) : unit}</small><button className="btn sm main" disabled={v === '' || v === value}>Save</button></form> : <b className="fix">{num(value)} {unit}</b>}</li>
+}
+export const shown = (g: Goal, n: number) => (g.unit === 'birr' ? br(n) : num(n) + g.unit)
+export function GoalBar({ g }: { g: Goal }) { const { s } = useApp(), want = goalOf(s, g.key), n = g.now?.(s); return n === undefined ? null : <><Meter value={n / want} label={`${Math.round(n / want * 100)}% of the target`} /><small>{shown(g, n)} so far, {Math.round(n / want * 100)}%</small></> }
+export function Rules() {
+  const { s, who, run } = useApp(), c = s.control, me = role(who!), men = [...(who === 'ceo' ? ['ceo' as RoleId] : []), ...below(who!)], goals = GOALS.filter(g => setsGoal(who!, g)), staff = staffOf(who!), T = ([['disc', 'Discounts', men.length], ['goals', 'Targets', goals.length], ['access', 'Access', staff.length], ['over', 'Approval amounts', who === 'ceo' ? 1 : 0]] as const).filter(x => x[2]), [tab, setTab] = useState<string>(T[0]?.[0] || ''), [id, setId] = useState<RoleId | ''>(''), one = id && staff.some(r => r.id === id) ? id : '', did = s.log.filter(x => x.ref === 'Rules').slice(0, 6)
+  const sorted = [...men].sort((a, b) => chain(a).length - chain(b).length)
+  return <Page tone={me.div} title="Rules and targets" sub={me.div === 'central' ? 'What each person may give, reach, open and approve.' : 'What your people may give, and what they should reach.'}>
+    {T.length > 1 && <Seg label="Rules" value={tab} onChange={setTab} items={T.map(([k, n]) => [k, n] as [string, string])} />}
+    {tab === 'disc' && <Card title="Discount for each account" note="Inside the range the person decides alone. Above it, the question goes to the next manager by itself."><ul className="rules">{sorted.map(r => { const up = chain(r)[0], top = up ? may(c, up) : DISC_TOP; return <Row key={r} name={role(r).title} note={up ? <><span translate="no">{role(r).person}</span>, up to the {top}% of the {role(up).title}</> : `At most ${top}% in the whole group.`} value={may(c, r)} unit="%" step={0.5} save={n => run({ t: 'discSet', role: r, max: n }, 'The new range works from now on.')} /> })}</ul></Card>}
+    {tab === 'goals' && <Card title="Targets" note="Each target is measured from the records of the day or the month."><ul className="rules">{goals.map(g => <Row key={g.key} name={g.name} note={g.per} value={goalOf(s, g.key)} unit={g.unit} bar={<GoalBar g={g} />} save={n => run({ t: 'goalSet', key: g.key, value: n }, 'The new target is set.')} />)}</ul></Card>}
+    {tab === 'access' && <Card title="Who may open what" note="Taking a page away also stops the work behind it. An added page can be read, the work on it stays with its own job."><Field label="Person"><Pick label="Person" value={one} onChange={v => setId(v as RoleId)} items={[['', 'Choose a person'], ...staff.map(r => [r.id, r.title] as [string, string])]} /></Field>
+      {one ? <ul className="rules acc">{[...new Set([...role(one).pages.filter(p => fixedPage(one, p) && PAGE_NAME[p]), ...offer(one)])].map(p => { const on = pagesOf(s, one).includes(p), own = role(one).pages.includes(p), fix = fixedPage(one, p); return <li key={p}><span><b>{PAGE_NAME[p]}</b><small>{fix ? 'Main page of this job' : own ? 'Part of the job' : on ? 'Added, to read' : 'Not part of the job'}</small></span>{fix ? <Lock size={18} aria-label="Always open" /> : <button type="button" role="switch" aria-checked={on} aria-label={PAGE_NAME[p]} className="switch" onClick={() => run({ t: 'pageSet', role: one, page: p, on: !on }, on ? 'The page is closed.' : 'The page is open.')}><i /></button>}</li> })}</ul> : <Empty>Choose a person to see their pages.</Empty>}</Card>}
+    {tab === 'over' && <Card title="From which amount the next person must agree" note="New requests follow the new amounts. Requests already on the way keep their route."><ul className="rules">{(Object.keys(LIMITS) as ReqType[]).flatMap(k => LIMITS[k].filter(l => l.over).map(l => <Row key={k + l.role} name={REQ_NAME[k]} note={<>{role(l.role).title} {l.kind === 'sign' ? 'signs' : 'agrees'} above {birr(overOf(c, k, l.role, l.over))}</>} value={overOf(c, k, l.role, l.over)} unit="birr" save={n => run({ t: 'overSet', type: k, role: l.role, over: n }, 'New requests follow this amount.')} />))}</ul></Card>}
+    <Card title="Changed lately">{did.length ? <ul className="plain">{did.map((x, i) => <li key={i}><span><b>{x.text}</b><small>{role(x.role).title}</small></span><small>{date(x.at)} {hm(x.at)}</small></li>)}</ul> : <Empty>Nobody changed a rule today.</Empty>}</Card>
+  </Page>
+}
+/* On the page of a branch manager: the ranges of the people and the way to change them. */
+export function Ranges() { const { s, who } = useApp(), l = below(who!); return l.length ? <ul className="plain">{l.map(r => <li key={r}><span><b translate="no">{role(r).person}</b><small>{role(r).title}</small></span><Tag k="info">up to {may(s.control, r)}%</Tag></li>)}</ul> : null }

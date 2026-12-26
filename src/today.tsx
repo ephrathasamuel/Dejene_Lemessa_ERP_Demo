@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, CheckCheck, ChevronRight, CircleAlert } from 'lucide-react'
+import { pagesOf } from './control'
 import { useApp } from './store'
 import { alerts, birr, br, cashOf, dayKey, DIV, EXECS, hm, LOCS, mon, monthMoney, mState, num, pct, project, role, series, sku, todos } from './rules'
 import { results } from './books'
@@ -72,7 +73,7 @@ function Results() {
     <div><dt>Revenue</dt><dd><Count n={G.income} /></dd><small>This year so far</small></div>
     <div><dt>Net profit</dt><dd className={low(G.net)}><Count n={G.net} /></dd><small>{pct(G.net / G.income)} of revenue, after {br(G.tax)} estimated tax</small></div>
     <div><dt>Cash flow</dt><dd className={low(all)}><Count n={all} /></dd><small>This month, money in less money out</small></div></dl>
-    <ul>{DIVS.map(d => <li key={d}><Link to={role(who!).pages.includes(HOME[d]) ? HOME[d] : role(who!).home}><b><i className="dot" style={{ background: DIV[d].color }} />{DIV[d].short}</b><span><small>Revenue</small>{R[d].income ? br(R[d].income) : 'After handover'}</span><span className={low(R[d].net)}><small>Net profit</small>{br(R[d].net)}</span><span className={low(flow(d))}><small>Cash flow</small>{br(flow(d))}</span></Link></li>)}</ul></section>
+    <ul>{DIVS.map(d => <li key={d}><Link to={pagesOf(s, who!).includes(HOME[d]) ? HOME[d] : role(who!).home}><b><i className="dot" style={{ background: DIV[d].color }} />{DIV[d].short}</b><span><small>Revenue</small>{R[d].income ? br(R[d].income) : 'After handover'}</span><span className={low(R[d].net)}><small>Net profit</small>{br(R[d].net)}</span><span className={low(flow(d))}><small>Cash flow</small>{br(flow(d))}</span></Link></li>)}</ul></section>
 }
 function Critical() {
   const { s } = useApp(), al = alerts(s), bad = al.filter(a => a.level === 'bad'), rest = al.filter(a => a.level !== 'bad'), [more, setMore] = useState(false)

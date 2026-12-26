@@ -3428,12 +3428,96 @@ Your yes lets|እሺ ካሉ
 leave the bank.|ከባንክ ይወጣል።
 to pay|የሚከፈል
 to pay, of #|የሚከፈል፣ ከ# ውስጥ
+# a day, set by the Managing Director.|በቀን #፣ ማኔጂንግ ዳይሬክተሩ የወሰኑት።
+# of the target|ከዒላማው #
+# so far|እስካሁን #
+A place to rest|የማረፊያ ቦታ
+A product should keep # of its price after its true cost|አንድ ዕቃ ከእውነተኛ ወጪው በኋላ ከዋጋው # መቆየት አለበት
+Added, to read|የተጨመረ፣ ለማንበብ
+An added page can be read only.|የተጨመረ ገጽ ለማንበብ ብቻ ነው።
+An added page can be read, the work on it stays with its own job.|የተጨመረ ገጽ ይነበባል፣ በላዩ ያለው ሥራ ግን የባለቤቱ ድርሻ ሆኖ ይቆያል።
+Approval amounts|የማጽደቂያ መጠኖች
+At most # in the whole group.|በመላው ግሩፕ ከፍተኛው # ነው።
+Changed lately|በቅርቡ የተለወጡ
+Choose a person to see their pages.|ገጾቻቸውን ለማየት ሰው ይምረጡ።
+Discount ranges|የቅናሽ ገደቦች
+Discounts|ቅናሾች
+Discount for each account|ለእያንዳንዱ መለያ የተፈቀደ ቅናሽ
+Each manager sets how much discount the people below may give alone.|እያንዳንዱ ሥራ አስኪያጅ በሥሩ ያሉ ሠራተኞች ብቻቸውን የሚሰጡትን ቅናሽ ይወስናል።
+Each target is measured from the records of the day or the month.|እያንዳንዱ ዒላማ ከቀኑ ወይም ከወሩ መዝገቦች ይለካል።
+From which amount the next person must agree|ቀጣዩ ሰው መስማማት ያለበት ከየትኛው መጠን ጀምሮ ነው
+Homes reserved|የተያዙ ቤቶች
+Inside the range the person decides alone.|በገደቡ ውስጥ ሰውየው ብቻውን ይወስናል።
+Above it, the question goes to the next manager by itself.|ከዚያ በላይ ሲሆን ጥያቄው በራሱ ወደ ቀጣዩ ሥራ አስኪያጅ ይሄዳል።
+Main page of this job|የዚህ ሥራ ዋና ገጽ
+Margin of each product|የእያንዳንዱ ዕቃ ትርፍ ድርሻ
+New members|አዲስ አባላት
+New requests follow the new amounts.|አዲስ ጥያቄዎች አዲሱን መጠን ይከተላሉ።
+New requests follow this amount.|አዲስ ጥያቄዎች ይህን መጠን ይከተላሉ።
+Nobody changed a rule today.|ዛሬ ማንም ደንብ አልቀየረም።
+Not part of the job|የሥራው አካል ያልሆነ
+Part of the job|የሥራው አካል
+Always open|ሁልጊዜ ክፍት
+Parking below|ከሥር ያለ የመኪና ማቆሚያ
+The building|ሕንፃው
+Golden Palace and No.# pictures and logos come from their own website through its public archive.|የጎልደን ፓላስ እና የNo.# ፎቶዎችና አርማዎች ከራሳቸው ድረ ገጽ የሕዝብ ማህደር የተወሰዱ ናቸው።
+Golden Palace and No.# pictures and logos come from their own website, through its public archive.|የጎልደን ፓላስ እና የNo.# ፎቶዎችና አርማዎች ከራሳቸው ድረ ገጽ የሕዝብ ማህደር የተወሰዱ ናቸው።
+Golden Palace and No.# pictures are their own.|የጎልደን ፓላስ እና የNo.# ፎቶዎች የራሳቸው ናቸው።
+Please confirm that we may use them.|እንድንጠቀምባቸው መፈቀዱን እባክዎ ያረጋግጡ።
+Product photos and drawings are samples.|የዕቃ ፎቶዎችና ሥዕሎች ናሙና ናቸው።
+Product photos are free samples from rawpixel|የዕቃ ፎቶዎች ከrawpixel የተገኙ ነፃ ናሙናዎች ናቸው
+Requests already on the way keep their route.|በሂደት ላይ ያሉ ጥያቄዎች መንገዳቸውን ይቀጥላሉ።
+Rules|ደንቦች
+Rules and targets|ደንቦችና ዒላማዎች
+Taking a page away also stops the work behind it.|ገጽን መዝጋት ከኋላው ያለውን ሥራም ያቆማል።
+Targets|ዒላማዎች
+The Chief Executive Officer changes them under Rules and targets.|ዋና ሥራ አስፈጻሚው በደንቦችና ዒላማዎች ውስጥ ይለውጧቸዋል።
+The head of a company opens and closes pages for the own staff, the Chief Executive Officer for everybody.|የኩባንያው ኃላፊ ለራሱ ሠራተኞች፣ ዋና ሥራ አስፈጻሚው ደግሞ ለሁሉም ገጾችን ይከፍታሉ ይዘጋሉ።
+The server refuses the work behind a closed page.|ሰርቨሩ ከተዘጋ ገጽ በስተኋላ ያለን ሥራ አይቀበልም።
+The new range works from now on.|አዲሱ ገደብ ከአሁን ጀምሮ ይሠራል።
+The new target is set.|አዲሱ ዒላማ ተወስኗል።
+The page is closed.|ገጹ ተዘግቷል።
+The page is open.|ገጹ ተከፍቷል።
+The range ends at #, the range of the person above.|ገደቡ # ላይ ያበቃል፣ ይህም የበላዩ ሰው ገደብ ነው።
+What each person may give, reach, open and approve.|እያንዳንዱ ሰው የሚሰጠው ቅናሽ፣ የሚደርስበት ዒላማ፣ የሚከፍተው ገጽና የሚያጸድቀው መጠን።
+What your people may give, and what they should reach.|ሠራተኞችዎ የሚሰጡት ቅናሽ እና ሊደርሱበት የሚገባ ዒላማ።
+Who may open what|ማን ምን መክፈት ይችላል
+a day|በቀን
+a month|በወር
+of the price|ከዋጋው
+calls to buyers|ለገዢዎች የተደረጉ ጥሪዎች
+money received|የተቀበሉት ገንዘብ
+new proformas|አዲስ ፕሮፎርማዎች
+sales|ሽያጭ
+pipes are drawings.|ቧንቧዎች በሥዕል ናቸው።
+the Managing Director|ማኔጂንግ ዳይሬክተሩ
+until the Managing Director sets another target.|ማኔጂንግ ዳይሬክተሩ ሌላ ዒላማ እስኪወስኑ ድረስ።
+up to #|እስከ #
+It must be above #, the limit before it.|ከ# በላይ መሆን አለበት፣ ይህም ከፊቱ ያለው ገደብ ነው።
+It must be below #, the limit after it.|ከ# በታች መሆን አለበት፣ ይህም ከኋላው ያለው ገደብ ነው።
+Write a discount in steps of a half percent.|ቅናሹን በግማሽ በመቶ ደረጃ ይጻፉ።
+Write a whole number between # and #.|ከ# እስከ # ያለ ሙሉ ቁጥር ይጻፉ።
+Only a manager above this person can set the range.|ገደቡን መወሰን የሚችለው የዚህ ሰው የበላይ ሥራ አስኪያጅ ብቻ ነው።
+Only the head of the company or the Chief Executive Officer can change this.|ይህን መለወጥ የሚችሉት የኩባንያው ኃላፊ ወይም ዋና ሥራ አስፈጻሚው ብቻ ናቸው።
+This page cannot be given or taken.|ይህ ገጽ ሊሰጥ ወይም ሊወሰድ አይችልም።
+This is the main page of the job. It stays.|ይህ የሥራው ዋና ገጽ ነው። ይቆያል።
+Choose a target.|ዒላማ ይምረጡ።
+Choose a limit.|ገደብ ይምረጡ።
+Product photos are samples.|የዕቃ ፎቶዎች ናሙና ናቸው።
 `
 export const D: Record<string, string> = {}
 for (const l of TEXT.split('\n')) { const i = l.indexOf('|'); if (i > 0) D[l.slice(0, i)] = l.slice(i + 1) }
 
 type F = (m: string[], t: (x: string) => string) => string
 export const R: [RegExp, F][] = [
+  [/^, up to the ([\d.]+%) of the (.+)$/, (m, t) => `፣ እስከ ${t(m[2])} ${m[1]} ድረስ`],
+  [/^Set the discount range of (.+) from ([\d.]+%) to ([\d.]+%)$/, (m, t) => `የ${t(m[1])} የቅናሽ ገደብ ከ${m[2]} ወደ ${m[3]} ቀየረ`],
+  [/^The range of (.+) is now ([\d.]+%) as well$/, (m, t) => `የ${t(m[1])} ገደብም አሁን ${m[2]} ሆኗል`],
+  [/^Set the target (.+) from ([\d,]+) to ([\d,]+)$/, (m, t) => `የ${t(m[1])} ዒላማ ከ${m[2]} ወደ ${m[3]} ቀየረ`],
+  [/^(Opened|Closed) (.+) for the (.+)$/, (m, t) => `ለ${t(m[3])} ${t(m[2])} ${m[1] === 'Opened' ? 'ከፈተ' : 'ዘጋ'}`],
+  [/^([^:]+): the (.+) agrees above (Br [\d.,KMB]+), before (Br [\d.,KMB]+)$/, (m, t) => `${t(m[1])}፦ ${t(m[2])} ከ${t(m[3])} በላይ ይስማማል፣ ቀድሞ ${t(m[4])}`],
+  [/^(.+) (signs|agrees) above (Br [\d.,KMB]+)$/, (m, t) => `${t(m[1])} ከ${t(m[3])} በላይ ${m[2] === 'signs' ? 'ይፈርማል' : 'ይስማማል'}`],
+  [/^Only the (.+) or a manager above can set this target\.$/, (m, t) => `ይህን ዒላማ መወሰን የሚችለው ${t(m[1])} ወይም የበላይ ሥራ አስኪያጅ ብቻ ነው።`],
   [/^Newest from (.+)$/, m => `የቅርቡ ከ${m[1]}`],
   [/^Quantity (.+)$/, (m, t) => `የ${t(m[1])} ብዛት`],
   [/^Answered (WEB \d+) from the website$/, m => `ከድረ ገጹ ${m[1]} መለሰ`],

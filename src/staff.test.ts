@@ -6,9 +6,10 @@ import { DEPTS, expectedCash, role, ROLES, wage, withheld } from './rules'
 import { seed } from './seed'
 import { toCsv } from './csv'
 import { view } from '../server/api'
+import { scope } from './scope'
 import type { RoleId, State } from './types'
 
-const at = new Date(2026, 11, 28, 14, 0).getTime(), S = () => seed(at), go = (s: State, w: RoleId, a: Act) => act(s, w, a, at + 1000)
+const at = new Date(2026, 11, 28, 14, 0).getTime(), S = () => seed(at), go = (s: State, w: RoleId, a: Act) => { const n = act(s, w, a, at + 1000); act(scope(s, w), w, a, at + 1000); return n }
 const no = (s: State, w: RoleId, a: Act, m: RegExp) => { expect(() => go(s, w, a)).toThrow(RuleError); expect(() => go(s, w, a)).toThrow(m) }
 const agree = (s: State) => { for (const c of checks(s)) expect(Math.abs(c.books - c.work), c.name).toBeLessThanOrEqual(1); for (const e of s.journal) expect(e.lines.reduce((a, l) => a + l[1], 0)).toBe(0) }
 const row = { div: 'trading', kind: 'service', doc: 'A1', party: 'Sample Garage', what: 'Truck repair', net: 20_000, vat: true, tin: true }

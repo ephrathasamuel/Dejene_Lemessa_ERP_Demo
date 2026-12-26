@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Phone } from 'lucide-react'
 import { Csv } from './csv'
-import { clients, margins, pieces, STAGE, stage, TARGET, type Client, type Margin } from './flow'
+import { clients, margins, pieces, STAGE, stage, type Client, type Margin } from './flow'
 import { birr, br, date, dayKey, num } from './rules'
 import { useApp } from './store'
 import { Card, Empty, KV, Lanes, Meter, More, Sheet, Tag } from './ui'
@@ -10,8 +10,8 @@ import { Card, Empty, KV, Lanes, Meter, More, Sheet, Tag } from './ui'
 const pct = (n: number) => `${Math.round(n * 100)}%`, ST: Record<Margin['state'], ['good' | 'warn' | 'bad', string]> = { good: ['good', 'Meets the target'], soon: ['warn', 'Falls below soon'], below: ['bad', 'Below the target'] }
 /* Which products still earn enough, now and after the next ship. */
 export function Margins() {
-  const { s } = useApp(), M = useMemo(() => margins(s), [s]), [at, set] = useState<string | null>(null), one = M.find(x => x.k.id === at), bad = M.filter(x => x.state !== 'good').length
-  return <><Card title={bad ? `${bad} of ${M.length} products need a look` : 'Every product meets the target'} note={`Margin is the part of the price that stays after the true cost. Sample target ${pct(TARGET)}.`} className="flush" right={<Csv name="margins" head={['Code', 'Item', 'Price', 'Cost now', 'Margin now, %', 'Next shipment', 'Cost after it', 'Margin after it, %', 'Price for the target', 'Sold before VAT', 'Left over cost']} rows={() => M.map(x => [x.k.id, x.k.name, x.k.price, x.k.cost, Math.round(x.now * 1000) / 10, x.next?.ship || '', x.next?.cost ?? '', x.next ? Math.round(x.next.share * 1000) / 10 : '', x.price, x.sold, x.profit])} />}>
+  const { s } = useApp(), M = useMemo(() => margins(s), [s]), TARGET = s.control.goals.margin / 100, [at, set] = useState<string | null>(null), one = M.find(x => x.k.id === at), bad = M.filter(x => x.state !== 'good').length
+  return <><Card title={bad ? `${bad} of ${M.length} products need a look` : 'Every product meets the target'} note={`Margin is the part of the price that stays after the true cost. The target is ${pct(TARGET)}.`} className="flush" right={<Csv name="margins" head={['Code', 'Item', 'Price', 'Cost now', 'Margin now, %', 'Next shipment', 'Cost after it', 'Margin after it, %', 'Price for the target', 'Sold before VAT', 'Left over cost']} rows={() => M.map(x => [x.k.id, x.k.name, x.k.price, x.k.cost, Math.round(x.now * 1000) / 10, x.next?.ship || '', x.next?.cost ?? '', x.next ? Math.round(x.next.share * 1000) / 10 : '', x.price, x.sold, x.profit])} />}>
     <More list={M} n={9}>{L => <div className="scroll"><table className="tbl press mgn"><thead><tr><th>Item</th><th className="n">Price</th><th className="n">True cost</th><th className="wide">Margin now</th><th className="n">After the next ship</th><th className="n">Earned lately</th><th /></tr></thead><tbody>{L.map(x => <tr key={x.k.id} onClick={() => set(x.k.id)}><th><button className="lnk">{x.k.name}</button></th><td className="n">{num(x.k.price)}</td><td className="n">{num(x.k.cost)}</td><td><div className="level"><b>{pct(x.now)}</b><Meter value={x.now / 0.5} mark={TARGET / 0.5} tone={x.state === 'below' ? 'over' : x.state === 'soon' ? 'watch' : ''} label={`${pct(x.now)}, the target is ${pct(TARGET)}`} /></div></td><td className="n">{x.next ? pct(x.next.share) : ''}{x.next && <small>{x.next.ship}</small>}</td><td className="n">{x.profit ? num(x.profit) : ''}</td><td><Tag k={ST[x.state][0]}>{ST[x.state][1]}</Tag></td></tr>)}</tbody></table></div>}</More></Card>
     {one && <Why x={one} onClose={() => set(null)} />}</>
 }

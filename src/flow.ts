@@ -3,7 +3,7 @@ import type { Order, QLine, Quote, RoleId, Shipment, Sku, State, Trip } from './
 
 /* From the first proforma to the signed slip, and every figure of the warehouse.
    Everything is counted from the records. Nobody keeps a second list. */
-export const QUOTE_DAYS = 7, DISC_FREE = 5, DISC_HEAD = 10, COUNT_MAX = 20_000, LEAD = 75, FAR = 30 // sample settings
+export const QUOTE_DAYS = 7, COUNT_MAX = 20_000, LEAD = 75, FAR = 30 // sample settings
 export const TRUCKS = [{ id: 'Pickup', kg: 1000, driver: 'Dawit M.' }, { id: 'Truck 1', kg: 4000, driver: 'Girma T.' }, { id: 'Truck 2', kg: 10000, driver: 'Kassahun B.' }]
 export const OWN = 'Customer car'
 /* Place in the warehouse, how many make one box or bundle, and the weight of one unit. Sample values. */
@@ -17,7 +17,6 @@ export const boxes = (id: string, n: number) => Math.ceil(n / (WH[id]?.box || 1)
 
 /* ---------- Proforma ---------- */
 export function sum(lines: QLine[], disc: number) { const net = Math.round(lines.reduce((a, l) => a + l.qty * l.price, 0) * (1 - disc / 100)); return { net, total: Math.round(net * 1.15) } }
-export const quoteBoss = (disc: number, by: RoleId): RoleId | undefined => (disc > DISC_HEAD ? 'md_trading' : disc > DISC_FREE && by !== 'showroom' ? 'showroom' : undefined)
 export const expired = (s: State, q: Quote) => q.status === 'sent' && q.until < s.now
 /* When can the customer have it: now, or with which shipment. */
 export function ready(s: State, id: string, qty: number): { now: boolean; free: number; at?: number; ship?: string } {
@@ -55,6 +54,8 @@ export const forOrders = (s: State, id: string) => s.orders.filter(o => o.status
 export const picked = (s: State, id: string, lot?: string) => s.trips.filter(t => t.status === 'picked').reduce((a, t) => a + t.lines.filter(l => l.sku === id && (!lot || l.lot === lot)).reduce((b, l) => b + l.qty, 0), 0)
 export const roadGoods = (s: State) => s.trips.filter(t => t.status === 'road').reduce((a, t) => a + t.lines.reduce((b, l) => b + l.qty * sku(s, l.sku).cost, 0), 0)
 export const creditOpen = (s: State, name: string) => s.orders.filter(o => o.status === 'open' && o.pay === 'Credit' && o.customer === name).reduce((a, o) => a + o.total - o.billed, 0)
+/* What a customer may still owe us: the limit less the debt, the open orders and the counter sales that wait for a discount. */
+export const creditRoom = (s: State, c: State['customers'][0], skip?: string) => c.limit - c.balance - creditOpen(s, c.name) - s.sales.filter(x => x.status === 'waiting' && x.id !== skip && x.customer === c.name && ['Credit', 'Cheque'].includes(x.method)).reduce((a, x) => a + x.total, 0)
 export const advances = (s: State) => s.orders.filter(o => o.pay !== 'Credit' && o.ok && o.status !== 'stopped').reduce((a, o) => a + o.total - o.billed, 0)
 export const onRoad = (s: State, truck: string) => truck !== OWN && s.trips.some(t => t.status === 'road' && t.truck === truck)
 export const lotsOf = (s: State, id: string) => s.lots.filter(l => l.sku === id && l.qty > 0)
@@ -92,9 +93,9 @@ export const mine = (s: State, who: RoleId, o: Order) => { const d = DESK[stage(
 export const leads = (who: RoleId) => who === 'showroom' || who === 'md_trading' || bossOf(who) === null
 
 /* ---------- Margin: which products still earn enough after freight, duty and exchange rate ---------- */
-export const TARGET = 0.22 // sample target, share of the price before VAT
 export interface Margin { k: Sku; now: number; next?: { ship: string; unit: number; cost: number; share: number; at: number }; price: number; sold: number; profit: number; state: 'good' | 'soon' | 'below' }
 export function margins(s: State): Margin[] {
+  const TARGET = s.control.goals.margin / 100
   const sold: Record<string, [number, number]> = {}, add = (id: string, net: number, cost: number) => { const x = (sold[id] ||= [0, 0]); x[0] += net; x[1] += net - cost }
   for (const x of s.sales) if (x.status === 'done') add(x.sku, x.net, x.qty * sku(s, x.sku).cost)
   for (const t of s.trips) if (t.status === 'done' && t.gotAt! > s.now - 30 * DAY) { const o = s.orders.find(x => x.id === t.order)!; for (const l of t.lines) { const p = o.lines.find(x => x.sku === l.sku)!.price; add(l.sku, l.got! * p * (1 - o.disc / 100), l.got! * sku(s, l.sku).cost) } }

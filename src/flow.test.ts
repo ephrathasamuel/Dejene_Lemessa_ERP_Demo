@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { act, RuleError, type Act } from './engine'
 import { bal, checks } from './books'
-import { bestLot, clients, figures, margins, pieces, TARGET, forecast, owed, readLines, ready, stage } from './flow'
+import { bestLot, clients, figures, margins, pieces, forecast, owed, readLines, ready, stage } from './flow'
 import { available, role, ROLES, sku, todos } from './rules'
 import { seed } from './seed'
 import { docs } from './trail'
+import { scope } from './scope'
 import type { RoleId, State } from './types'
 
-const at = new Date(2026, 11, 28, 14, 0).getTime(), S = () => seed(at), go = (s: State, w: RoleId, a: Act) => act(s, w, a, at + 1000)
+const at = new Date(2026, 11, 28, 14, 0).getTime(), S = () => seed(at), go = (s: State, w: RoleId, a: Act) => { const n = act(s, w, a, at + 1000); act(scope(s, w), w, a, at + 1000); return n }
 const no = (s: State, w: RoleId, a: Act, m: RegExp) => { expect(() => go(s, w, a)).toThrow(RuleError); expect(() => go(s, w, a)).toThrow(m) }
 const agree = (s: State) => {
   for (const c of checks(s)) expect(Math.abs(c.books - c.work), c.name).toBeLessThanOrEqual(1); for (const e of s.journal) expect(e.lines.reduce((a, l) => a + l[1], 0)).toBe(0)
@@ -45,7 +46,7 @@ describe('one order, one path', () => {
   })
   it('gives credit only inside the limit, open orders included', () => {
     let s = S(); const mk = (customer: string, n: number) => { s = go(s, 'seller', { t: 'quoteNew', customer, phone: '0911001122', lines: [{ sku: 'MIX01', qty: n }], disc: 0 }); return s.quotes[0].id }, c = { ...order, pay: 'Credit', ref: undefined }
-    no(s, 'seller', c, /approved credit/); let id = mk('Sample Hardware Shop, Adama', 1); no(s, 'seller', { ...c, id }, /days late/); id = mk('Sample Hotel Project', 170); no(s, 'seller', { ...c, id }, /credit limit/); id = mk('Sample Hotel Project', 100); s = go(s, 'seller', { ...c, id }); expect(stage(s, s.orders[0])).toBe('pick')
+    no(s, 'seller', c, /registered customers/); let id = mk('Sample Hardware Shop, Adama', 1); no(s, 'seller', { ...c, id }, /days late/); id = mk('Sample Hotel Project', 170); no(s, 'seller', { ...c, id }, /credit limit/); id = mk('Sample Hotel Project', 100); s = go(s, 'seller', { ...c, id }); expect(stage(s, s.orders[0])).toBe('pick')
   })
   it('does not mix two tile lots without asking', () => {
     let s = S(); const id = 'SO 74', a = { t: 'pick', id, rows: [{ sku: 'TIL60', qty: 200, lot: 'T60 07' }, { sku: 'TIL60', qty: 60, lot: 'T60 09' }] }; no(s, 'store', { t: 'pick', id, rows: [{ sku: 'TIL60', qty: 10 }] }, /Choose the lot/); no(s, 'store', a, /differ in colour/); s = go(s, 'store', { ...a, mix: true }); expect(s.trips[0].mix).toBe(true); no(s, 'store', { t: 'pick', id, rows: rows(s, id) }, /loaded first/)
@@ -65,7 +66,7 @@ describe('inventory control', () => {
   it('writes shipments and transfers on the card', () => { let s = S(); const h = s.ships[0]; s = go(s, 'store', { t: 'shipCount', id: h.id, good: h.lines.map(l => l.qty), broken: h.lines.map(() => 0) }); agree(s); s = go(s, 'store', { t: 'moveSend', id: 'TR 311' }); agree(s) })
 })
 describe('margins and customers', () => {
-  it('compares each product with the target, now and after the next ship', () => { const s = S(), M = margins(s); expect(M).toHaveLength(17); for (const x of M) { expect(x.state === 'below', x.k.id).toBe(x.now < TARGET); expect((x.price - Math.max(x.k.cost, x.next?.cost || 0)) / x.price).toBeGreaterThanOrEqual(TARGET - 1e-9); const p = pieces(s, x.k.id); if (p) expect(p.parts.reduce((a, v) => a + v[1], 0), x.k.id).toBeCloseTo(p.unit, 4) } })
+  it('compares each product with the target, now and after the next ship', () => { const s = S(), M = margins(s); expect(M).toHaveLength(17); for (const x of M) { expect(x.state === 'below', x.k.id).toBe(x.now < 0.22); expect((x.price - Math.max(x.k.cost, x.next?.cost || 0)) / x.price).toBeGreaterThanOrEqual(0.22 - 1e-9); const p = pieces(s, x.k.id); if (p) expect(p.parts.reduce((a, v) => a + v[1], 0), x.k.id).toBeCloseTo(p.unit, 4) } })
   it('expects the cost that the count then gives', () => { const s = S(), h = s.ships[0], id = h.lines[0].sku, e = margins(s).find(x => x.k.id === id)!.next!.cost, n = go(s, 'store', { t: 'shipCount', id: h.id, good: h.lines.map(l => l.qty), broken: h.lines.map(() => 0) }); expect(sku(n, id).cost).toBe(e) })
   it('keeps one record for each customer', () => { const C = clients(S()); expect(new Set(C.map(c => c.name)).size).toBe(C.length); expect(C.find(c => c.name === 'Sample Builder Two')!.bought).toBeGreaterThan(0); expect(C.some(c => c.name === 'Walk in')).toBe(false) })
 })

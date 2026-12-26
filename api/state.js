@@ -1,3 +1,259 @@
+var START = {
+	disc: {
+		seller: 5,
+		showroom: 10,
+		md_trading: 25,
+		agent: 1,
+		sales_head: 3,
+		md_construction: 10,
+		ceo: 30
+	},
+	goals: {
+		trading: 75e6,
+		construction: 5e7,
+		fitness: 28e5,
+		margin: 22,
+		sr1: 15e4,
+		sr2: 15e4,
+		sr3: 15e4,
+		sr4: 15e4,
+		sr5: 15e4,
+		seller: 4,
+		homes: 6,
+		agent: 5,
+		members: 40,
+		desk: 60
+	},
+	add: {},
+	cut: {},
+	over: {}
+};
+var UP = {
+	seller: "showroom",
+	showroom: "md_trading",
+	md_trading: "ceo",
+	agent: "sales_head",
+	sales_head: "md_construction",
+	md_construction: "ceo"
+};
+var chain = (who) => {
+	const l = [];
+	for (let x = UP[who]; x; x = UP[x]) l.push(x);
+	return l;
+};
+var may = (c, who) => c.disc[who] ?? 0;
+function askWhom(c, by, disc) {
+	if (disc <= may(c, by)) return [];
+	const l = chain(by), i = l.findIndex((x) => may(c, x) >= disc);
+	return i < 0 ? l : l.slice(0, i + 1);
+}
+var below = (who) => Object.keys(UP).filter((x) => chain(x).includes(who));
+var today = (s, t) => dayKey(t) === s.day;
+var month = (s, t) => dayKey(t).slice(0, 7) === s.day.slice(0, 7);
+var shop = (loc, n) => ({
+	key: loc,
+	name: `Showroom ${n}, sales`,
+	by: "md_trading",
+	unit: "birr",
+	max: 5e7,
+	per: "a day",
+	div: "trading",
+	now: (s) => s.sales.filter((x) => x.loc === loc && x.status === "done" && today(s, x.at)).reduce((a, x) => a + x.total, 0)
+});
+var GOALS = [
+	{
+		key: "trading",
+		name: "Trading, money received",
+		by: "ceo",
+		unit: "birr",
+		max: 1e10,
+		per: "a month",
+		div: "trading",
+		now: (s) => monthMoney(s, "trading")
+	},
+	{
+		key: "construction",
+		name: "Construction, money received",
+		by: "ceo",
+		unit: "birr",
+		max: 1e10,
+		per: "a month",
+		div: "construction",
+		now: (s) => monthMoney(s, "construction")
+	},
+	{
+		key: "fitness",
+		name: "Fitness, money received",
+		by: "ceo",
+		unit: "birr",
+		max: 1e10,
+		per: "a month",
+		div: "fitness",
+		now: (s) => monthMoney(s, "fitness")
+	},
+	{
+		key: "margin",
+		name: "Margin of each product",
+		by: "md_trading",
+		unit: "%",
+		max: 80,
+		per: "of the price",
+		div: "trading"
+	},
+	shop("sr1", 1),
+	shop("sr2", 2),
+	shop("sr3", 3),
+	shop("sr4", 4),
+	shop("sr5", 5),
+	{
+		key: "seller",
+		name: "Showroom Sales, new proformas",
+		by: "showroom",
+		unit: "",
+		max: 200,
+		per: "a day",
+		div: "trading",
+		now: (s) => s.quotes.filter((q) => q.by === "seller" && today(s, q.at)).length
+	},
+	{
+		key: "homes",
+		name: "Homes reserved",
+		by: "md_construction",
+		unit: "",
+		max: 200,
+		per: "a month",
+		div: "construction",
+		now: (s) => s.units.filter((u) => u.pays[0] && month(s, u.pays[0].at)).length
+	},
+	{
+		key: "agent",
+		name: "Sales Agent, calls to buyers",
+		by: "sales_head",
+		unit: "",
+		max: 200,
+		per: "a day",
+		div: "construction",
+		now: (s) => s.calls.filter((c) => c.by === "agent" && today(s, c.at)).length
+	},
+	{
+		key: "members",
+		name: "New members",
+		by: "md_fitness",
+		unit: "",
+		max: 5e3,
+		per: "a month",
+		div: "fitness",
+		now: (s) => s.members.filter((m) => month(s, m.start)).length
+	},
+	{
+		key: "desk",
+		name: "Members checked in",
+		by: "sup_fitness",
+		unit: "",
+		max: 5e3,
+		per: "a day",
+		div: "fitness",
+		now: (s) => s.checkins.filter((c) => c.ok && today(s, c.at)).length
+	}
+];
+var setsGoal = (who, g) => who === g.by || who === "ceo" || who === HEAD[g.div] && g.by !== "ceo";
+var shared = {
+	trading: [
+		"/trading",
+		"/orders",
+		"/dispatch",
+		"/inventory",
+		"/stock",
+		"/imports",
+		"/sales"
+	],
+	construction: [
+		"/project",
+		"/site",
+		"/units",
+		"/sitestore",
+		"/attendance"
+	],
+	fitness: ["/members", "/spa"]
+};
+var PAGE_NAME = {
+	"/trading": "Trading today",
+	"/orders": "Orders",
+	"/dispatch": "Warehouse gate",
+	"/inventory": "Inventory",
+	"/stock": "Stock",
+	"/imports": "Imports",
+	"/sales": "Sales and cash",
+	"/project": "Project cost",
+	"/site": "Site",
+	"/units": "Apartments",
+	"/sitestore": "Site store",
+	"/attendance": "Attendance",
+	"/members": "Members",
+	"/spa": "Spa and classes",
+	"/accounts": "Accounts",
+	"/invoices": "Invoices",
+	"/bank": "Bank",
+	"/trail": "Paper trail",
+	"/finance": "Group finance",
+	"/payroll": "Payroll",
+	"/audit": "Activity record"
+};
+var offer = (id) => {
+	const d = role(id).div;
+	return d === "central" ? [
+		...shared.trading,
+		...shared.construction.slice(0, 3),
+		...shared.fitness,
+		"/finance",
+		"/accounts",
+		"/payroll",
+		"/invoices",
+		"/bank",
+		"/trail",
+		"/audit"
+	] : [
+		...shared[d],
+		"/accounts",
+		"/invoices",
+		"/bank",
+		"/trail"
+	];
+};
+var pagesOf = (s, id) => {
+	const r = role(id), cut = s.control.cut[id] || [];
+	return [...r.pages, ...(s.control.add[id] || []).filter((p) => !r.pages.includes(p))].filter((p) => !cut.includes(p));
+};
+var fixedPage = (id, p) => role(id).home === p;
+var setsAccess = (who, id) => who !== id && id !== "ceo" && (who === "ceo" || role(id).div !== "central" && who === HEAD[role(id).div]);
+var DOOR = [
+	[["/orders"], "quoteNew quoteLost quoteAgain orderNew orderPaid orderStop"],
+	[["/dispatch", "/orders"], "pick tripSend tripDone"],
+	[["/inventory"], "countAsk countDo countOk lotSet reorder"],
+	[["/imports"], "shipDoc shipMove shipCount poNew"],
+	[[
+		"/stock",
+		"/inventory",
+		"/floor"
+	], "moveNew adjust"],
+	[["/sales"], "saleNew cheque"],
+	[["/invoices"], "lineSet invSend saleBack"],
+	[["/bank"], "bankFee bankUnit bankSeen"],
+	[["/site"], "siteAsk report"],
+	[["/units", "/homes"], "hold release unitPay contract"],
+	[["/sitestore"], "siteOut siteCount"],
+	[["/attendance"], "mark crewAdd"],
+	[["/members"], "checkin renew join freeze"],
+	[["/spa", "/shift"], "book bookMove classJoin"],
+	[["/payroll"], "staffSet payOut"]
+];
+function doorShut(s, who, t) {
+	const d = DOOR.find((x) => x[1].split(" ").includes(t));
+	if (!d) return false;
+	const had = d[0].filter((p) => role(who).pages.includes(p)), now = pagesOf(s, who);
+	return had.length > 0 && !had.some((p) => now.includes(p));
+}
+var overOf = (c, type, id, over) => over ? c.over[`${type}:${id}`] ?? over : 0;
 var TRUCKS = [
 	{
 		id: "Pickup",
@@ -110,7 +366,6 @@ function sum(lines, disc) {
 		total: Math.round(net * 1.15)
 	};
 }
-var quoteBoss = (disc, by) => disc > 10 ? "md_trading" : disc > 5 && by !== "showroom" ? "showroom" : void 0;
 var expired = (s, q) => q.status === "sent" && q.until < s.now;
 var trips = (s, o) => s.trips.filter((t) => t.order === o.id);
 var inTrip = (t, id, st) => t.filter((x) => st.includes(x.status)).reduce((a, x) => a + x.lines.filter((l) => l.sku === id).reduce((b, l) => b + l.qty, 0), 0);
@@ -125,6 +380,7 @@ var forOrders = (s, id) => s.orders.filter((o) => o.status === "open").reduce((a
 var picked = (s, id, lot) => s.trips.filter((t) => t.status === "picked").reduce((a, t) => a + t.lines.filter((l) => l.sku === id && (!lot || l.lot === lot)).reduce((b, l) => b + l.qty, 0), 0);
 var roadGoods = (s) => s.trips.filter((t) => t.status === "road").reduce((a, t) => a + t.lines.reduce((b, l) => b + l.qty * sku(s, l.sku).cost, 0), 0);
 var creditOpen = (s, name) => s.orders.filter((o) => o.status === "open" && o.pay === "Credit" && o.customer === name).reduce((a, o) => a + o.total - o.billed, 0);
+var creditRoom = (s, c, skip) => c.limit - c.balance - creditOpen(s, c.name) - s.sales.filter((x) => x.status === "waiting" && x.id !== skip && x.customer === c.name && ["Credit", "Cheque"].includes(x.method)).reduce((a, x) => a + x.total, 0);
 var advances = (s) => s.orders.filter((o) => o.pay !== "Credit" && o.ok && o.status !== "stopped").reduce((a, o) => a + o.total - o.billed, 0);
 var onRoad = (s, truck) => truck !== "Customer car" && s.trips.some((t) => t.status === "road" && t.truck === truck);
 // src/rules.ts
@@ -172,7 +428,8 @@ var ROLES = [
 			...trading,
 			...construction,
 			...fitness,
-			"/trail"
+			"/trail",
+			"/control"
 		]
 	},
 	{
@@ -257,7 +514,8 @@ var ROLES = [
 			"/sales",
 			"/accounts",
 			"/invoices",
-			"/trail"
+			"/trail",
+			"/control"
 		]
 	},
 	{
@@ -347,7 +605,8 @@ var ROLES = [
 			"/sales",
 			"/stock",
 			"/approvals",
-			"/tasks"
+			"/tasks",
+			"/control"
 		]
 	},
 	{
@@ -445,7 +704,8 @@ var ROLES = [
 			"/tasks",
 			"/accounts",
 			"/invoices",
-			"/trail"
+			"/trail",
+			"/control"
 		]
 	},
 	{
@@ -596,7 +856,8 @@ var ROLES = [
 			"/homes",
 			"/units",
 			"/approvals",
-			"/tasks"
+			"/tasks",
+			"/control"
 		]
 	},
 	{
@@ -627,7 +888,8 @@ var ROLES = [
 			"/tasks",
 			"/accounts",
 			"/invoices",
-			"/trail"
+			"/trail",
+			"/control"
 		]
 	},
 	{
@@ -698,7 +960,8 @@ var ROLES = [
 			"/members",
 			"/spa",
 			"/approvals",
-			"/tasks"
+			"/tasks",
+			"/control"
 		]
 	},
 	{
@@ -818,6 +1081,19 @@ var USE = {
 	}
 };
 var keepsBooks = (who, div) => who === "finance" || who === "acct_" + div || who === "fin_" + div;
+var REQ_NAME = {
+	site_material: "Site materials",
+	purchase_order: "Import order",
+	payment_cert: "Contractor payment",
+	variation: "Change of work",
+	sale_discount: "Sale discount",
+	stock_adjust: "Stock correction",
+	unit_price: "Apartment price",
+	unit_contract: "Apartment contract",
+	gym_refund: "Member refund",
+	payroll: "Monthly payroll",
+	journal: "Journal entry"
+};
 var LIMITS = {
 	site_material: [
 		{
@@ -990,8 +1266,13 @@ var LIMITS = {
 		}
 	]
 };
-function buildRoute(type, amount, raiser) {
-	const s = LIMITS[type].filter((l) => (l.over === 0 || amount > l.over) && l.role !== raiser).map((l) => ({
+function buildRoute(type, amount, raiser, c = START, disc) {
+	const up = disc === void 0 ? [] : askWhom(c, raiser, disc), climb = up.map((r, i) => ({
+		role: r,
+		kind: i === up.length - 1 ? "approve" : "check",
+		over: 0
+	})), rest = LIMITS[type].filter((l) => !climb.length || l.over > 0 && !up.includes(l.role));
+	const s = [...climb, ...rest].filter((l) => (l.over === 0 || amount > overOf(c, type, l.role, l.over)) && l.role !== raiser).map((l) => ({
 		role: l.role,
 		kind: l.kind,
 		status: "waiting"
@@ -1281,6 +1562,10 @@ function clash(s, b) {
 	}
 	return "";
 }
+var monthMoney = (s, d, dir = "in") => {
+	const m = s.day.slice(0, 7);
+	return s.money.filter((x) => x.div === d && x.dir === dir && !x.own && dayKey(x.at).slice(0, 7) === m).reduce((a, x) => a + x.amount, 0);
+};
 var cashOf = (s, d) => s.cash[d] + s.money.filter((x) => x.div === d && x.ref !== "opening").reduce((a, x) => a + (x.dir === "in" ? x.amount : -x.amount), 0);
 var icBalance = (s) => s.interco.reduce((a, x) => a + x.sold - x.credit - x.paid, 0);
 var FIN = {
@@ -1712,7 +1997,7 @@ function raise(s, who, type, div, title, why, amount, data, lines) {
 		amount: Math.round(amount),
 		by: who,
 		at: s.now,
-		steps: buildRoute(type, amount, who),
+		steps: buildRoute(type, amount, who, s.control, data?.disc),
 		status: "waiting",
 		version: 1,
 		data,
@@ -1777,6 +2062,7 @@ function apply(s, q) {
 	} else if (q.type === "payment_cert") {
 		const c = s.certs.find((x) => x.id === d.cert);
 		c.status = "approved";
+		s.boq.find((b) => b.code === c.boq).committed += c.gross;
 	} else if (q.type === "variation") s.boq.find((b) => b.code === d.boq).variation += q.amount;
 	else if (q.type === "sale_discount") post(s, s.sales.find((v) => v.id === d.sale));
 	else if (q.type === "stock_adjust") {
@@ -1835,6 +2121,7 @@ function undo(s, q) {
 }
 function post(s, x) {
 	const k = sku(s, x.sku);
+	if (["Credit", "Cheque"].includes(x.method)) trust(s, x.customer, x.total, x.id);
 	need((k.stock[x.loc] || 0) >= x.qty, `${LOCS[x.loc]} no longer has ${x.qty} of ${k.name}.`);
 	const v = goods(s);
 	k.stock[x.loc] -= x.qty;
@@ -1869,6 +2156,13 @@ function post(s, x) {
 		ref: x.id,
 		cash: x.method === "Cash"
 	});
+}
+function trust(s, name, total, skip) {
+	const c = s.customers.find((x) => x.name === name);
+	need(c, "Credit and cheques are only for registered customers.");
+	need(c.late <= 30, `${c.name} is ${c.late} days late. No new credit.`);
+	const room = creditRoom(s, c, skip);
+	need(total <= room, `This passes the credit limit. Room left: ${birr(Math.max(0, room))}.`);
 }
 function member(s, name, plan, total, method, ref) {
 	const v = splitVat(total);
@@ -1929,6 +2223,52 @@ function closeLead(s, who, key, answer) {
 	log(s, who, `Answered ${l.id} from the website`, l.id);
 }
 var H = {
+	discSet(s, who, a) {
+		const id = a.role;
+		need(id === "ceo" ? who === "ceo" : below(who).includes(id), "Only a manager above this person can set the range.");
+		const top = id === "ceo" ? 30 : may(s.control, chain(id)[0]);
+		need(Number.isFinite(a.max) && a.max >= 0 && Number.isInteger(a.max * 2), "Write a discount in steps of a half percent.");
+		need(a.max <= top, `The range ends at ${top}%, the range of the person above.`);
+		const was = may(s.control, id);
+		s.control.disc[id] = a.max;
+		log(s, who, `Set the discount range of ${role(id).title} from ${was}% to ${a.max}%`, "Rules");
+		for (const x of below(id)) if (may(s.control, x) > a.max) {
+			s.control.disc[x] = a.max;
+			log(s, who, `The range of ${role(x).title} is now ${a.max}% as well`, "Rules");
+		}
+	},
+	goalSet(s, who, a) {
+		const g = GOALS.find((x) => x.key === a.key);
+		need(g, "Choose a target.");
+		need(setsGoal(who, g), `Only the ${role(g.by).title} or a manager above can set this target.`);
+		need(Number.isInteger(a.value) && a.value > 0 && a.value <= g.max, `Write a whole number between 1 and ${num(g.max)}.`);
+		const was = s.control.goals[g.key];
+		s.control.goals[g.key] = a.value;
+		log(s, who, `Set the target ${g.name} from ${num(was)} to ${num(a.value)}`, "Rules");
+	},
+	pageSet(s, who, a) {
+		const id = a.role, p = a.page;
+		need(id && setsAccess(who, id), "Only the head of the company or the Chief Executive Officer can change this.");
+		need(offer(id).includes(p), "This page cannot be given or taken.");
+		need(!fixedPage(id, p), "This is the main page of the job. It stays.");
+		const own = role(id).pages.includes(p), c = s.control, less = (l) => (l || []).filter((x) => x !== p);
+		if (own) c.cut[id] = a.on ? less(c.cut[id]) : [...less(c.cut[id]), p];
+		else c.add[id] = a.on ? [...less(c.add[id]), p] : less(c.add[id]);
+		log(s, who, `${a.on ? "Opened" : "Closed"} ${PAGE_NAME[p]} for the ${role(id).title}`, "Rules");
+	},
+	overSet(s, who, a) {
+		only(who, "ceo");
+		const L = typeof a.type === "string" && Object.keys(LIMITS).includes(a.type) ? LIMITS[a.type] : void 0, i = L?.findIndex((x) => x.role === a.role) ?? -1;
+		if (!L || i < 0 || !L[i].over) throw new RuleError("Choose a limit.");
+		posInt(a.over, "The amount");
+		need(a.over <= 1e9, "That amount is too large.");
+		const at = (x) => x?.over ? overOf(s.control, a.type, x.role, x.over) : 0, before = at(L[i - 1]), after = at(L[i + 1]);
+		need(a.over > before, `It must be above ${birr(before)}, the limit before it.`);
+		need(!after || a.over < after, `It must be below ${birr(after)}, the limit after it.`);
+		const was = at(L[i]);
+		s.control.over[`${a.type}:${a.role}`] = a.over;
+		log(s, who, `${REQ_NAME[a.type]}: the ${role(a.role).title} agrees above ${birr(a.over)}, before ${birr(was)}`, "Rules");
+	},
 	leadDone(s, who, a) {
 		closeLead(s, who, a.id, words(a.answer, 4, "Write what you agreed."));
 	},
@@ -1979,7 +2319,7 @@ var H = {
 		q.why = a.why.trim();
 		q.version++;
 		q.status = "waiting";
-		q.steps = buildRoute(q.type, q.amount, q.by);
+		q.steps = buildRoute(q.type, q.amount, q.by, s.control, q.data?.disc);
 		log(s, who, `Sent ${q.id} again as version ${q.version}`, q.id);
 	},
 	standin(s, who, a) {
@@ -2254,10 +2594,10 @@ var H = {
 		const loc = "sr1", k = sku(s, a.sku);
 		need(k, "Choose an item.");
 		posInt(a.qty, "Quantity");
-		need(a.disc >= 0 && a.disc <= 30, "The discount must be between 0 and 30%.");
+		need(Number.isFinite(a.disc) && a.disc >= 0 && a.disc <= may(s.control, "ceo"), `The discount must be between 0 and ${may(s.control, "ceo")}%.`);
 		need(available(s, loc, a.sku) >= a.qty, `Showroom 1 has ${num(available(s, loc, a.sku))} free. Ask the warehouse for a transfer.`);
 		if (a.method === "Cash") need(!closedToday(s, loc), "The cash is closed for today.");
-		const net = Math.round(k.price * a.qty * (1 - a.disc / 100)), total = Math.round(net * 1.15), c = s.customers.find((x) => x.name === a.customer);
+		const net = Math.round(k.price * a.qty * (1 - a.disc / 100)), total = Math.round(net * 1.15);
 		need([
 			"Cash",
 			"Telebirr",
@@ -2265,12 +2605,7 @@ var H = {
 			"Cheque",
 			"Credit"
 		].includes(a.method), "Choose how it was paid.");
-		if (a.method === "Cheque") need(c, "Cheques are only for registered customers.");
-		if (a.method === "Credit") {
-			need(c, "Credit is only for approved credit customers.");
-			need(c.late <= 30, `${c.name} is ${c.late} days late. No new credit.`);
-			need(c.balance + total <= c.limit, `This passes the credit limit. Room left: ${birr(Math.max(0, c.limit - c.balance))}.`);
-		}
+		if (["Credit", "Cheque"].includes(a.method)) trust(s, a.customer, total);
 		const x = {
 			id: id(s, "S"),
 			loc,
@@ -2285,7 +2620,10 @@ var H = {
 			status: "waiting"
 		};
 		s.sales.unshift(x);
-		if (a.disc > 5) raise(s, who, "sale_discount", "trading", `${a.disc}% discount on ${k.name}`, a.why || "The customer is buying in quantity.", k.price * a.qty - net, { sale: x.id }, [
+		if (a.disc > may(s.control, who)) raise(s, who, "sale_discount", "trading", `${a.disc}% discount on ${k.name}`, a.why || "The customer is buying in quantity.", k.price * a.qty - net, {
+			sale: x.id,
+			disc: a.disc
+		}, [
 			["Customer", x.customer],
 			["Quantity", `${num(a.qty)} ${k.unit}`],
 			["Price after discount", birr(net)],
@@ -2409,8 +2747,8 @@ var H = {
 		need(Number.isInteger(a.gross) && a.gross > 0, "Enter the measured amount.");
 		need((a.contractor || "").trim(), "Name the contractor.");
 		const b = s.boq.find((x) => x.code === a.boq);
-		const waiting = s.certs.filter((c) => c.boq === a.boq && c.status !== "paid").reduce((n, c) => n + c.gross, 0);
-		need(a.gross + b.actual + waiting <= budget(b), `This passes the budget for ${b.name}. Ask for a change of work first.`);
+		const waiting = s.certs.filter((c) => c.boq === a.boq && c.status === "waiting").reduce((n, c) => n + c.gross, 0);
+		need(a.gross + b.actual + b.committed + waiting <= budget(b), `This passes the budget for ${b.name}. Ask for a change of work first.`);
 		const k = id(s, "IPC");
 		const q = raise(s, who, "payment_cert", "construction", `${a.contractor.trim()}, ${k}`, a.why || "Measured on site and agreed.", a.gross, { cert: k }, certLines(a.gross));
 		s.certs.unshift({
@@ -2464,13 +2802,15 @@ var H = {
 			pays: []
 		});
 		log(s, who, `Held home ${u.id} for 48 hours`, u.id);
-		if (a.disc > 0) {
-			need(a.disc <= 10, "The largest request is 10%.");
-			raise(s, who, "unit_price", "construction", `${a.disc}% off home ${u.id}`, a.why || "Asked by the buyer.", u.price * a.disc / 100, {
-				unit: u.id,
-				disc: a.disc
-			}, [["Listed price", birr(u.price)], ["Price after discount", birr(u.price * (1 - a.disc / 100))]]);
-		}
+		const most = may(s.control, "md_construction"), d = a.disc ?? 0;
+		need(Number.isFinite(d) && d >= 0 && d <= most, `The largest request is ${most}%.`);
+		if (d > 0 && d <= may(s.control, who) && u.price * d / 100 <= overOf(s.control, "unit_price", "cfo", 3e5)) {
+			u.disc = d;
+			log(s, who, `Gave ${d}% on home ${u.id}`, u.id);
+		} else if (d > 0) raise(s, who, "unit_price", "construction", `${a.disc}% off home ${u.id}`, a.why || "Asked by the buyer.", u.price * a.disc / 100, {
+			unit: u.id,
+			disc: a.disc
+		}, [["Listed price", birr(u.price)], ["Price after discount", birr(u.price * (1 - a.disc / 100))]]);
 	},
 	release(s, who, a) {
 		only(who, "agent", "sales_head", "md_construction");
@@ -3544,12 +3884,12 @@ var H = {
 			need(l.qty <= 1e6, "That quantity is too large.");
 		}
 		const disc = a.disc ?? 0;
-		need(Number.isFinite(disc) && disc >= 0 && disc <= 25, "The discount must be between 0 and 25%.");
+		need(Number.isFinite(disc) && disc >= 0 && disc <= may(s.control, "ceo"), `The discount must be between 0 and ${may(s.control, "ceo")}%.`);
 		const lines = a.lines.map((l) => ({
 			sku: l.sku,
 			qty: l.qty,
 			price: sku(s, l.sku).price
-		})), k = id(s, "PF"), boss = quoteBoss(disc, who);
+		})), k = id(s, "PF"), boss = askWhom(s.control, who, disc).pop();
 		s.quotes.unshift({
 			id: k,
 			at: s.now,
@@ -3562,7 +3902,8 @@ var H = {
 			disc,
 			...sum(lines, disc),
 			until: s.now + 7 * DAY,
-			status: boss ? "boss" : "sent"
+			status: boss ? "boss" : "sent",
+			ask: boss
 		});
 		log(s, who, `Wrote proforma ${k} for ${customer}`, k);
 		if (a.lead) closeLead(s, who, a.lead, `Proforma ${k}`);
@@ -3570,17 +3911,17 @@ var H = {
 	quoteOk(s, who, a) {
 		const q = s.quotes.find((x) => x.id === a.id);
 		need(q?.status === "boss", "This proforma does not wait for a discount.");
-		only(who, quoteBoss(q.disc, q.by));
+		only(who, q.ask);
 		if (a.yes) {
 			q.status = "sent";
 			q.until = s.now + 7 * DAY;
 			log(s, who, `Agreed to ${q.disc}% discount`, q.id);
 		} else {
 			q.why = words(a.why, 4, "Write why.");
-			q.disc = 5;
-			Object.assign(q, sum(q.lines, 5));
+			q.disc = Math.min(q.disc, may(s.control, q.by));
+			Object.assign(q, sum(q.lines, q.disc));
 			q.status = "sent";
-			log(s, who, `Set the discount to 5%`, q.id);
+			log(s, who, `Set the discount to ${q.disc}%`, q.id);
 		}
 	},
 	quoteLost(s, who, a) {
@@ -3609,13 +3950,8 @@ var H = {
 		need(Number.isFinite(a.want) && dayKey(a.want) >= s.day && a.want < s.now + 15552e6, "Choose the day of delivery.");
 		need(["Bank transfer", "Credit"].includes(a.pay), "Choose how it is paid.");
 		let ref;
-		if (a.pay === "Credit") {
-			const c = s.customers.find((x) => x.name === q.customer);
-			need(c, "Credit is only for approved credit customers.");
-			need(c.late <= 30, `${c.name} is ${c.late} days late. No new credit.`);
-			const room = c.limit - c.balance - creditOpen(s, c.name);
-			need(q.total <= room, `This passes the credit limit. Room left: ${birr(Math.max(0, room))}.`);
-		} else {
+		if (a.pay === "Credit") trust(s, q.customer, q.total);
+		else {
 			ref = words(a.ref, 4, "Write the bank reference from the customer.").toUpperCase();
 			need(!s.orders.some((o) => o.ref === ref && o.status !== "stopped") && !s.money.some((m) => m.ref === ref), "This number was already used.");
 		}
@@ -3924,6 +4260,7 @@ function act(prev, who, a, now = Date.now()) {
 	const s = tick(JSON.parse(JSON.stringify(prev)), now);
 	const h = Object.prototype.hasOwnProperty.call(H, a.t) ? H[a.t] : void 0;
 	if (!h) throw new RuleError("Unknown action.");
+	need(!doorShut(s, who, a.t), "Your access to this work was taken away. Ask the head of your company.");
 	h(s, who, a);
 	return s;
 }
@@ -4657,7 +4994,8 @@ function seed(at = Date.now()) {
 		}
 	];
 	const s = {
-		v: 10,
+		v: 11,
+		control: structuredClone(START),
 		day,
 		now: at,
 		seq: 540,
@@ -6287,7 +6625,7 @@ function tradeWork(s, t0, at) {
 		doc: "RFQ 7",
 		tin: "0000000064"
 	});
-	Q("PF 63", "Sample School Project", "0911002302", 1, 8, "boss", [["TIL60", 320], ["WPR20", 14]]);
+	Q("PF 63", "Sample School Project", "0911002302", 1, 8, "boss", [["TIL60", 320], ["WPR20", 14]], { ask: "showroom" });
 	Q("PF 62", "Sample Cafe, Piassa", "0911002303", 9, 0, "lost", [["MIX01", 6], ["BAS01", 6]], { why: "Bought a cheaper brand in Merkato." });
 	O("SO 75", Q("PF 61", "Sample Clinic, Adama", "0911002304", 3, 0, "won", [
 		["PPR32", 150],
@@ -6563,6 +6901,103 @@ async function verify(jwk, text, value) {
 		return false;
 	}
 }
+// src/scope.ts
+var BOOKS = [
+	"/head",
+	"/fin",
+	"/desk",
+	"/entry",
+	"/accounts",
+	"/bank"
+];
+function scope(s, who) {
+	const me = role(who), P = pagesOf(s, who), see = (p) => P.includes(p), d = me.div;
+	s = {
+		...s,
+		leads: s.leads.filter((l) => LEAD[l.kind].see.includes(who)),
+		crew: see("/attendance") ? s.crew : ["central", "construction"].includes(d) ? s.crew.map((w) => ({
+			...w,
+			rate: 0
+		})) : [],
+		checkups: see("/coach") ? s.checkups : []
+	};
+	if (!(see("/payroll") || who === "finance" || Object.values(s.standin).includes(who))) s = {
+		...s,
+		staff: [],
+		payruns: s.payruns.map((p) => ({
+			...p,
+			rows: []
+		})),
+		reqs: s.reqs.filter((r) => r.type !== "payroll")
+	};
+	if (d === "central") return s;
+	const own = (l) => l.filter((x) => x.div === d), trade = d === "trading", build = d === "construction", gym = d === "fitness", books = BOOKS.some(see), none = {
+		trading: 0,
+		construction: 0,
+		fitness: 0
+	}, till = (x) => (TILLS[x.loc]?.div ?? "trading") === d;
+	return {
+		...s,
+		reqs: s.reqs.filter((r) => r.div === d || r.by === who || r.steps.some((x) => x.role === who)),
+		money: own(s.money),
+		journal: books ? own(s.journal) : [],
+		feed: books ? own(s.feed) : [],
+		papers: own(s.papers),
+		invoices: own(s.invoices),
+		calls: own(s.calls),
+		buys: own(s.buys),
+		log: s.log.filter((x) => role(x.role).div === d),
+		tasks: s.tasks.filter((t) => t.to === who || t.from === who || role(t.to).div === d),
+		closes: s.closes.filter(till),
+		slips: s.slips.filter(till),
+		drops: s.drops.filter(till),
+		cash: {
+			...none,
+			[d]: s.cash[d]
+		},
+		history: {
+			trading: [],
+			construction: [],
+			fitness: [],
+			[d]: s.history[d]
+		},
+		standin: s.standin,
+		skus: gym ? [] : s.skus,
+		moves: gym ? [] : trade ? s.moves : s.moves.filter((m) => m.to === "site" || m.reqId || m.boq),
+		interco: gym ? [] : s.interco,
+		...trade ? {} : {
+			ships: [],
+			sales: [],
+			customers: [],
+			cheques: [],
+			quotes: [],
+			orders: [],
+			trips: [],
+			lots: [],
+			card: [],
+			counts: []
+		},
+		...build ? {} : {
+			boq: [],
+			reports: [],
+			certs: [],
+			units: [],
+			plan: [],
+			issues: [],
+			safety: []
+		},
+		...gym ? {} : {
+			members: [],
+			bookings: [],
+			classes: [],
+			checkins: [],
+			supplies: [],
+			faults: [],
+			rounds: [],
+			coached: []
+		}
+	};
+}
 // server/api.ts
 var P = "dl-demo:";
 var KEEP = 172800;
@@ -6626,25 +7061,7 @@ async function bearer(req, kv) {
 	for (let i = 0; i < good.length; i++) d |= good.charCodeAt(i) ^ (sig.charCodeAt(i) || 0);
 	return d ? null : who;
 }
-function view(s, who) {
-	const see = (p) => role(who).pages.includes(p);
-	s = {
-		...s,
-		leads: s.leads.filter((l) => LEAD[l.kind].see.includes(who)),
-		crew: see("/attendance") ? s.crew : [],
-		checkups: see("/coach") ? s.checkups : []
-	};
-	if (see("/payroll") || who === "finance" || Object.values(s.standin).includes(who)) return s;
-	return {
-		...s,
-		staff: [],
-		payruns: s.payruns.map((p) => ({
-			...p,
-			rows: []
-		})),
-		reqs: s.reqs.filter((r) => r.type !== "payroll")
-	};
-}
+var view = scope;
 var PARTS = [
 	"lines",
 	"good",

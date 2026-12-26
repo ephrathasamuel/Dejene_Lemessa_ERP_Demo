@@ -1,3 +1,4 @@
+import { START } from './control'
 import { QUOTE_DAYS, sum, TRUCKS } from './flow'
 import type { Boq, Booking, Member, Move, Req, ReqType, RoleId, Sku, State, Unit } from './types'
 import { opening, post as book, payRow, shipPay, splitVat, testReg } from './books'
@@ -109,7 +110,7 @@ export function seed(at = Date.now()): State {
   ]
 
   const s: State = {
-    v: 10, day, now: at, seq: 540, reqs: [], leads: [
+    v: 11, control: structuredClone(START), day, now: at, seq: 540, reqs: [], leads: [
       { id: 'WEB 531', at: ago(1, 20), kind: 'quote', name: 'Sample Site Engineer', phone: '0911003301', note: 'For a house of two floors in Semit.', lines: [{ sku: 'PPR25', qty: 120 }, { sku: 'ELB25', qty: 60 }, { sku: 'WC01', qty: 3 }], status: 'new' },
       { id: 'WEB 529', at: ago(1, 18), kind: 'gym', name: 'Sample New Member', phone: '0911003303', plan: 'Quarterly', status: 'new' },
       { id: 'WEB 527', at: ago(1, 15), kind: 'home', name: 'Sample Family Buyer', phone: '0911003302', beds: 3, floor: 'high', visit: true, status: 'new' }], skus, moves: [], interco: [], ships: [], sales: [], customers: [], cheques: [], closes: [], boq, reports: [], certs: [],
@@ -285,7 +286,7 @@ function tradeWork(s: State, t0: number, at: number) {
   const Q = (id: string, customer: string, phone: string, d: number, disc: number, status: State['quotes'][0]['status'], L: [string, number][], extra: Partial<State['quotes'][0]> = {}) => { const lines = L.map(([sku, qty]) => ({ sku, qty, price: price(sku) })), q = { id, at: early(d, 10), by: 'seller' as const, customer, phone, disc, lines, ...sum(lines, disc), until: early(d, 10) + QUOTE_DAYS * DAY, status, ...extra }; s.quotes.push(q); return q }
   const O = (id: string, q: State['quotes'][0], d: number, place: string, want: number, pay: 'Bank transfer' | 'Credit', ok: boolean, got: 'all' | 'none', ref?: string) => { s.orders.push({ id, at: early(d, 14), by: 'seller', quote: q.id, customer: q.customer, phone: q.phone, place, want: early(-want, 17), pay, ref, ok: ok ? early(d, 15) : undefined, lines: q.lines.map(l => ({ ...l, got: got === 'all' ? l.qty : 0 })), disc: q.disc, total: q.total, billed: got === 'all' ? q.total : 0, status: got === 'all' ? 'done' : 'open' }) }
   Q('PF 64', 'Sample Guest House, Bole', '0911002301', 1, 4, 'sent', [['WC01', 12], ['BAS01', 12], ['SHW01', 12], ['TIL60', 90]], { doc: 'RFQ 7', tin: '0000000064' })
-  Q('PF 63', 'Sample School Project', '0911002302', 1, 8, 'boss', [['TIL60', 320], ['WPR20', 14]])
+  Q('PF 63', 'Sample School Project', '0911002302', 1, 8, 'boss', [['TIL60', 320], ['WPR20', 14]], { ask: 'showroom' })
   Q('PF 62', 'Sample Cafe, Piassa', '0911002303', 9, 0, 'lost', [['MIX01', 6], ['BAS01', 6]], { why: 'Bought a cheaper brand in Merkato.' })
   O('SO 75', Q('PF 61', 'Sample Clinic, Adama', '0911002304', 3, 0, 'won', [['PPR32', 150], ['ELB25', 400], ['MIX01', 10]]), 1, 'Adama, Kebele 04, clinic site', 2, 'Bank transfer', false, 'none', 'FT81204')
   O('SO 74', Q('PF 60', 'Sample Hotel Project', '0911002305', 4, 0, 'won', [['TIL60', 260], ['TIL30', 200], ['WC01', 18]], { doc: 'PO 118' }), 1, 'Bole, hotel site, gate 2', 1, 'Credit', true, 'none')
