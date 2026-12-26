@@ -20,6 +20,12 @@ Anyone with the link can change the shared copy, so protect the address or share
 * Nobody touches the page for 15 minutes: it warns, then signs out. To see another job, sign out and sign in as that person.
 * Light and dark mode, English and Amharic, and CSV downloads need no setup.
 
+## Public pages
+* `/catalogue`, `/apartments` and `/membership` need no account. Visitors search products and ask for a quotation, ask about a home, or register for the gym. Limits are in `src/web.ts`, pages in `src/public.tsx`, the staff list in `src/webdesk.tsx`.
+* Photos are in `public/photos`, all free samples. Replace a file under the same name to change it. Sources:
+  * rawpixel, CC0: images 5912508 (tap), 5925137 (shower), 5903477 (toilet), 6042971 (basin), 6043329 (tub), 6042774 (suite and tiles)
+  * Wikimedia Commons: Black and white facade (tower, CC0), Kurzhanteln 2 x 15 kg 2v2 (gym, CC0), Exercise equipment (classes, public domain)
+
 ## Where things are
 * Rules and limits `src/rules.ts`, actions `src/engine.ts`, books and payroll `src/books.ts`, sample data `src/seed.ts`
 * Amharic words `src/i18n/am.ts`, one line each: `English|Amharic`
