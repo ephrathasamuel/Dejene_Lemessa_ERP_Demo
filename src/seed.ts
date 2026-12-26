@@ -110,7 +110,7 @@ export function seed(at = Date.now()): State {
   ]
 
   const s: State = {
-    v: 11, control: structuredClone(START), day, now: at, seq: 540, reqs: [], leads: [
+    v: 12, control: structuredClone(START), day, now: at, seq: 540, reqs: [], receipts: [], backs: [], leads: [
       { id: 'WEB 531', at: ago(1, 20), kind: 'quote', name: 'Sample Site Engineer', phone: '0911003301', note: 'For a house of two floors in Semit.', lines: [{ sku: 'PPR25', qty: 120 }, { sku: 'ELB25', qty: 60 }, { sku: 'WC01', qty: 3 }], status: 'new' },
       { id: 'WEB 529', at: ago(1, 18), kind: 'gym', name: 'Sample New Member', phone: '0911003303', plan: 'Quarterly', status: 'new' },
       { id: 'WEB 527', at: ago(1, 15), kind: 'home', name: 'Sample Family Buyer', phone: '0911003302', beds: 3, floor: 'high', visit: true, status: 'new' }], skus, moves: [], interco: [], ships: [], sales: [], customers: [], cheques: [], closes: [], boq, reports: [], certs: [],
@@ -142,8 +142,8 @@ export function seed(at = Date.now()): State {
   for (const h of s.ships) { h.estimate = Math.round(landed(s, { ...h, rate: h.orderRate }).total); h.booked = (h.stage >= 1 ? shipPay(s, h, false).stock : 0) + (h.stage >= 6 ? shipPay(s, h, true).stock : 0) }
 
   s.customers = [
-    { id: 'K1', name: 'Sample Contractor One', limit: 3_000_000, balance: 1_840_000, late: 0 }, { id: 'K2', name: 'Sample Hotel Project', limit: 5_000_000, balance: 2_260_000, late: 0 },
-    { id: 'K3', name: 'Sample Hardware Shop, Adama', limit: 1_200_000, balance: 1_065_000, late: 41 }, { id: 'K4', name: 'Sample Builder Two', limit: 2_000_000, balance: 720_000, late: 12 },
+    { id: 'K1', name: 'Sample Contractor One', limit: 3_000_000, balance: 1_840_000, late: 0, phone: '0911002307', group: 'Project' }, { id: 'K2', name: 'Sample Hotel Project', limit: 5_000_000, balance: 2_260_000, late: 0, phone: '0911002305', group: 'Project' },
+    { id: 'K3', name: 'Sample Hardware Shop, Adama', limit: 1_200_000, balance: 1_065_000, late: 41, phone: '0911002309', group: 'Trade' }, { id: 'K4', name: 'Sample Builder Two', limit: 2_000_000, balance: 720_000, late: 12, phone: '0911002308', group: 'Project' },
   ]
   s.cheques = [
     { id: 'CQ 118', customer: 'Sample Contractor One', bank: 'Bank A', amount: 640_000, due: ago(0), status: 'held' }, { id: 'CQ 119', customer: 'Sample Hotel Project', bank: 'Bank B', amount: 1_150_000, due: t0 + 9 * DAY, status: 'held' },
@@ -158,8 +158,8 @@ export function seed(at = Date.now()): State {
   sale(4, 'sr3', 0.5, 'Sample Contractor One', 'UPVC50', 30, 4, 'Credit'); sale(5, 'sr4', 0.55, 'Walk in', 'ELB25', 300, 0, 'Cash'); sale(6, 'sr1', 0.7, 'Walk in', 'TIL60', 26, 3, 'Bank transfer'); sale(7, 'sr5', 0.8, 'Walk in', 'WPR20', 6, 0, 'Cash') }
   const yday = dayKey(t0 - DAY / 2)
   s.closes = [
-    { loc: 'sr1', day: yday, expected: 48_300, counted: 48_300, reason: '', by: 'seller' }, { loc: 'sr2', day: yday, expected: 36_750, counted: 35_250, reason: 'Change given twice, being checked', by: 'seller' },
-    { loc: 'sr3', day: yday, expected: 52_100, counted: 52_100, reason: '', by: 'seller' }, { loc: 'sr4', day: yday, expected: 91_400, counted: 91_400, reason: '', by: 'seller' }, { loc: 'sr5', day: yday, expected: 22_600, counted: 22_600, reason: '', by: 'seller' },
+    { loc: 'sr1', day: yday, expected: 48_300, counted: 48_300, reason: '', by: 'seller' }, { loc: 'sr2', day: yday, expected: 36_750, counted: 35_250, reason: 'Change given twice, being checked', by: 'seller2' },
+    { loc: 'sr3', day: yday, expected: 52_100, counted: 52_100, reason: '', by: 'seller3' }, { loc: 'sr4', day: yday, expected: 91_400, counted: 91_400, reason: '', by: 'seller4' }, { loc: 'sr5', day: yday, expected: 22_600, counted: 22_600, reason: '', by: 'seller5' },
   ]
 
   /* Transfers */
@@ -226,6 +226,8 @@ export function seed(at = Date.now()): State {
   s.feed = recent.map((p, i) => ({ id: 'BL ' + (71 + i), div: 'construction' as const, at: p.at, text: 'Transfer received', ref: p.ref, amount: p.amount, status: 'matched' as const, note: `Home ${p.u}` }))
   const lateU = units.find(u => unitOverdue(s, u) > 0)
   if (lateU) s.feed.unshift({ id: 'BL 80', div: 'construction', at: ago(1, 15), text: `Transfer from ${lateU.buyer!.split(' ')[0].toUpperCase()}`, ref: 'FT60412', amount: unitOverdue(s, lateU), status: 'open' })
+  const lateB = units.filter(u => unitOverdue(s, u) > 0)[1]
+  if (lateB) s.receipts.push({ id: 'HP 31', unit: lateB.id, at: ago(1, 16), amount: unitOverdue(s, lateB), method: 'Bank transfer', ref: 'FT60430', by: 'agent', status: 'sent' })
   s.feed.unshift({ id: 'BL 81', div: 'trading', at: ago(1, 16), text: 'Monthly bank charge', ref: 'CHG1224', amount: -1850, status: 'open' })
   tradeWork(s, t0, at)
   opening(s)

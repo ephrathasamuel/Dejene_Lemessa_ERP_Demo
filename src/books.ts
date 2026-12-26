@@ -9,7 +9,7 @@ export const ACC: Record<string, [string, Group]> = {
   1300: ['Building under construction', 'asset'], 1310: ['Advances to contractors', 'asset'], 1400: ['Owed by our own companies', 'asset'], 1500: ['Equipment and vehicles', 'asset'], 1600: ['VAT paid on purchases', 'asset'], 1610: ['Withholding tax paid at customs', 'asset'],
   2000: ['Suppliers', 'debt'], 2100: ['VAT collected', 'debt'], 2110: ['Payroll tax and pension to pay', 'debt'], 2120: ['Tax held back from suppliers', 'debt'], 2200: ['Buyer payments held', 'debt'], 2210: ['Memberships paid in advance', 'debt'], 2220: ['Customers paid before delivery', 'debt'], 2300: ['Held back from contractors', 'debt'], 2400: ['Owed to our own companies', 'debt'],
   3000: ["Owners' capital", 'owner'],
-  4000: ['Sales', 'income'], 4010: ['Sales to our own companies', 'income'], 4100: ['Membership income', 'income'], 4110: ['Spa income', 'income'],
+  4000: ['Sales', 'income'], 4010: ['Sales to our own companies', 'income'], 4100: ['Membership income', 'income'], 4110: ['Spa income', 'income'], 4200: ['Kept from cancelled homes', 'income'],
   5000: ['Cost of goods sold', 'cost'], 5010: ['Broken goods and cost differences', 'cost'], 5100: ['Salaries and employer pension', 'cost'], 5200: ['Rent, power and office costs', 'cost'], 5210: ['Transport and fuel', 'cost'], 5220: ['Repairs and cleaning', 'cost'], 5230: ['Advertising', 'cost'],
 }
 /* These follow daily work, so nobody can write to them by hand. */

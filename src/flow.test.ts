@@ -46,13 +46,13 @@ describe('one order, one path', () => {
   })
   it('gives credit only inside the limit, open orders included', () => {
     let s = S(); const mk = (customer: string, n: number) => { s = go(s, 'seller', { t: 'quoteNew', customer, phone: '0911001122', lines: [{ sku: 'MIX01', qty: n }], disc: 0 }); return s.quotes[0].id }, c = { ...order, pay: 'Credit', ref: undefined }
-    no(s, 'seller', c, /registered customers/); let id = mk('Sample Hardware Shop, Adama', 1); no(s, 'seller', { ...c, id }, /days late/); id = mk('Sample Hotel Project', 170); no(s, 'seller', { ...c, id }, /credit limit/); id = mk('Sample Hotel Project', 100); s = go(s, 'seller', { ...c, id }); expect(stage(s, s.orders[0])).toBe('pick')
+    no(s, 'seller', c, /registered customers/); let id = mk('Sample Hardware Shop, Adama', 1); no(s, 'seller', { ...c, id }, /days late/); id = mk('Sample Hotel Project', 190); no(s, 'seller', { ...c, id }, /credit limit/); id = mk('Sample Hotel Project', 100); s = go(s, 'seller', { ...c, id }); expect(stage(s, s.orders[0])).toBe('pick')
   })
   it('does not mix two tile lots without asking', () => {
     let s = S(); const id = 'SO 74', a = { t: 'pick', id, rows: [{ sku: 'TIL60', qty: 200, lot: 'T60 07' }, { sku: 'TIL60', qty: 60, lot: 'T60 09' }] }; no(s, 'store', { t: 'pick', id, rows: [{ sku: 'TIL60', qty: 10 }] }, /Choose the lot/); no(s, 'store', a, /differ in colour/); s = go(s, 'store', { ...a, mix: true }); expect(s.trips[0].mix).toBe(true); no(s, 'store', { t: 'pick', id, rows: rows(s, id) }, /loaded first/)
     s = go(s, 'dispatch', { t: 'tripSend', id: s.trips[0].id, truck: 'Truck 2', driver: 'Kassahun', checked: true }); expect(s.lots.find(l => l.lot === 'T60 09')!.qty).toBe(1700); expect(stage(s, s.orders.find(o => o.id === id)!)).toBe('pick'); agree(s)
   })
-  it('can be stopped before anything moves', () => { let s = go(S(), 'seller', { t: 'orderStop', id: 'SO 75', why: 'The clinic waits for its budget' }); expect(available(s, 'wh', 'PPR32')).toBeGreaterThan(available(S(), 'wh', 'PPR32')); no(s, 'fin_trading', { t: 'orderPaid', id: 'SO 75' }, /does not wait/); no(S(), 'seller', { t: 'orderStop', id: 'SO 73', why: 'No more needed' }, /already picked/); agree(s) })
+  it('can be stopped before anything moves', () => { let s = go(S(), 'seller', { t: 'orderStop', id: 'SO 75', why: 'The clinic waits for its budget' }); expect(available(s, 'wh', 'PPR32')).toBeGreaterThan(available(S(), 'wh', 'PPR32')); no(s, 'fin_trading', { t: 'orderPaid', id: 'SO 75' }, /does not wait/); no(S(), 'seller', { t: 'orderStop', id: 'SO 73', why: 'No more needed' }, /picked or on the road/); agree(s) })
   it('never sends picked goods to a showroom', () => { const s = S(); sku(s, 'WC01').stock.wh = 4; s.trips.push({ id: 'DN 1', order: 'SO 74', at, status: 'picked', lines: [{ sku: 'WC01', qty: 2 }] }); sku(s, 'HDPE63').stock.wh = 5000; no(s, 'store', { t: 'moveSend', id: 'TR 311' }, /Not enough/) })
 })
 describe('inventory control', () => {
@@ -70,4 +70,4 @@ describe('margins and customers', () => {
   it('expects the cost that the count then gives', () => { const s = S(), h = s.ships[0], id = h.lines[0].sku, e = margins(s).find(x => x.k.id === id)!.next!.cost, n = go(s, 'store', { t: 'shipCount', id: h.id, good: h.lines.map(l => l.qty), broken: h.lines.map(() => 0) }); expect(sku(n, id).cost).toBe(e) })
   it('keeps one record for each customer', () => { const C = clients(S()); expect(new Set(C.map(c => c.name)).size).toBe(C.length); expect(C.find(c => c.name === 'Sample Builder Two')!.bought).toBeGreaterThan(0); expect(C.some(c => c.name === 'Walk in')).toBe(false) })
 })
-it('has 42 jobs', () => { expect(ROLES).toHaveLength(42); expect(role('stock').home).toBe('/inventory') })
+it('has 50 jobs', () => { expect(ROLES).toHaveLength(50); expect(role('stock').home).toBe('/inventory') })

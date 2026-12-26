@@ -82,7 +82,7 @@ export async function handle(req: Request, kv: KV | null): Promise<Response> {
     for (let i = 0; i < 6; i++) {
       const { rev, s } = await load(kv, i > 1), now = Math.max(Date.now(), s.now)
       let next: State
-      if (a.t === 'reset') next = seed(Date.now())
+      if (a.t === 'reset') { if (who !== 'ceo') return json({ error: 'Only the Chief Executive Officer can start the data again for everybody.', rev, state: view(s, who) }, 403); next = seed(Date.now()) }
       else {
         if (a.t === 'decide' && a.cert) {
           const r = s.reqs.find(x => x.id === a.id), k = s.keys.find(x => x.serial === a.cert.serial)

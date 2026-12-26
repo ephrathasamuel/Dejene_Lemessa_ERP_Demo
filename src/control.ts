@@ -4,12 +4,12 @@ import { dayKey, HEAD, LIMITS, monthMoney, role, ROLES } from './rules'
 /* What the managers decide themselves: discount ranges, targets, who may open what, and from which amount the next person must agree. */
 export const DISC_TOP = 30 // nobody goes above this, sample
 export const START: Control = {
-  disc: { seller: 5, showroom: 10, md_trading: 25, agent: 1, sales_head: 3, md_construction: 10, ceo: DISC_TOP },
+  disc: { seller: 5, seller2: 5, seller3: 5, seller4: 5, seller5: 5, showroom: 10, showroom2: 10, showroom3: 10, showroom4: 10, showroom5: 10, md_trading: 25, agent: 1, sales_head: 3, md_construction: 10, ceo: DISC_TOP },
   goals: { trading: 75_000_000, construction: 50_000_000, fitness: 2_800_000, margin: 22, sr1: 150_000, sr2: 150_000, sr3: 150_000, sr4: 150_000, sr5: 150_000, seller: 4, homes: 6, agent: 5, members: 40, desk: 60 },
-  add: {}, cut: {}, over: {},
+  add: {}, cut: {}, over: {}, price: { Retail: 0, Trade: 4, Project: 6 },
 }
 /* Who a discount goes to when it is above the own range. */
-export const UP: Partial<Record<RoleId, RoleId>> = { seller: 'showroom', showroom: 'md_trading', md_trading: 'ceo', agent: 'sales_head', sales_head: 'md_construction', md_construction: 'ceo' }
+export const UP: Partial<Record<RoleId, RoleId>> = { seller: 'showroom', showroom: 'md_trading', seller2: 'showroom2', showroom2: 'md_trading', seller3: 'showroom3', showroom3: 'md_trading', seller4: 'showroom4', showroom4: 'md_trading', seller5: 'showroom5', showroom5: 'md_trading', md_trading: 'ceo', agent: 'sales_head', sales_head: 'md_construction', md_construction: 'ceo' }
 export const chain = (who: RoleId): RoleId[] => { const l: RoleId[] = []; for (let x = UP[who]; x; x = UP[x]) l.push(x); return l }
 export const may = (c: Control, who: RoleId) => c.disc[who] ?? 0
 /* Everybody who must agree: each manager on the way up, until one whose own range is wide enough. */
@@ -26,7 +26,7 @@ export const GOALS: Goal[] = [
   { key: 'fitness', name: 'Fitness, money received', by: 'ceo', unit: 'birr', max: 1e10, per: 'a month', div: 'fitness', now: s => monthMoney(s, 'fitness') },
   { key: 'margin', name: 'Margin of each product', by: 'md_trading', unit: '%', max: 80, per: 'of the price', div: 'trading' },
   shop('sr1', 1), shop('sr2', 2), shop('sr3', 3), shop('sr4', 4), shop('sr5', 5),
-  { key: 'seller', name: 'Showroom Sales, new proformas', by: 'showroom', unit: '', max: 200, per: 'a day', div: 'trading', now: s => s.quotes.filter(q => q.by === 'seller' && today(s, q.at)).length },
+  { key: 'seller', name: 'All showrooms, new proformas', by: 'md_trading', unit: '', max: 200, per: 'a day', div: 'trading', now: s => s.quotes.filter(q => q.by.startsWith('seller') && today(s, q.at)).length },
   { key: 'homes', name: 'Homes reserved', by: 'md_construction', unit: '', max: 200, per: 'a month', div: 'construction', now: s => s.units.filter(u => u.pays[0] && month(s, u.pays[0].at)).length },
   { key: 'agent', name: 'Sales Agent, calls to buyers', by: 'sales_head', unit: '', max: 200, per: 'a day', div: 'construction', now: s => s.calls.filter(c => c.by === 'agent' && today(s, c.at)).length },
   { key: 'members', name: 'New members', by: 'md_fitness', unit: '', max: 5000, per: 'a month', div: 'fitness', now: s => s.members.filter(m => month(s, m.start)).length },
@@ -47,9 +47,9 @@ export const setsAccess = (who: RoleId, id: RoleId) => who !== id && id !== 'ceo
 export const staffOf = (who: RoleId) => ROLES.filter(r => setsAccess(who, r.id))
 /* The work behind each page. When a page is taken away, its work is refused as well, also on the server. */
 const DOOR: [string[], string][] = [
-  [['/orders'], 'quoteNew quoteLost quoteAgain orderNew orderPaid orderStop'], [['/dispatch', '/orders'], 'pick tripSend tripDone'], [['/inventory'], 'countAsk countDo countOk lotSet reorder'], [['/imports'], 'shipDoc shipMove shipCount poNew'],
-  [['/stock', '/inventory', '/floor'], 'moveNew adjust'], [['/sales'], 'saleNew cheque'], [['/invoices'], 'lineSet invSend saleBack'], [['/bank'], 'bankFee bankUnit bankSeen'], [['/site'], 'siteAsk report'], [['/units', '/homes'], 'hold release unitPay contract'],
-  [['/sitestore'], 'siteOut siteCount'], [['/attendance'], 'mark crewAdd'], [['/members'], 'checkin renew join freeze'], [['/spa', '/shift'], 'book bookMove classJoin'], [['/payroll'], 'staffSet payOut'],
+  [['/orders'], 'quoteNew quoteLost quoteAgain orderNew orderPaid orderStop custNew'], [['/dispatch', '/orders'], 'pick tripSend tripDone backIn'], [['/inventory'], 'countAsk countDo countOk lotSet reorder skuNew'], [['/imports'], 'shipDoc shipMove shipCount poNew'],
+  [['/stock', '/inventory', '/floor'], 'moveNew adjust'], [['/sales'], 'saleNew cheque'], [['/invoices'], 'lineSet invSend saleBack'], [['/bank'], 'bankFee bankUnit bankSeen'], [['/site'], 'siteAsk report'], [['/units', '/homes'], 'hold release unitPay unitBack contract'],
+  [['/sitestore'], 'siteOut siteCount'], [['/attendance'], 'mark crewAdd'], [['/members'], 'checkin renew join freeze memberBack'], [['/spa', '/shift'], 'book bookMove classJoin'], [['/payroll'], 'staffSet payOut'],
 ]
 export function doorShut(s: State, who: RoleId, t: string) { const d = DOOR.find(x => x[1].split(' ').includes(t)); if (!d) return false; const had = d[0].filter(p => role(who).pages.includes(p)), now = pagesOf(s, who); return had.length > 0 && !had.some(p => now.includes(p)) }
 

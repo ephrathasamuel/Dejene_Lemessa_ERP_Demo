@@ -8,7 +8,7 @@ export const UNITS: Unit[] = ['central', 'trading', 'construction', 'fitness']
 export const PASS: Record<Unit, string> = { central: 'central2027', trading: 'trading2027', construction: 'golden2027', fitness: 'fitness2027' }
 export const USER: Record<RoleId, string> = {
   ceo: 'ceo', cfo: 'cfo', coo: 'coo', finance: 'finance', hr: 'hr',
-  md_trading: 'trading.director', importer: 'trading.import', stock: 'trading.stock', dispatch: 'trading.dispatch', store: 'trading.warehouse', seller: 'trading.showroom1',
+  md_trading: 'trading.director', importer: 'trading.import', stock: 'trading.stock', dispatch: 'trading.dispatch', store: 'trading.warehouse', seller: 'trading.showroom1', seller2: 'trading.showroom2', showroom2: 'trading.floor2', seller3: 'trading.showroom3', showroom3: 'trading.floor3', seller4: 'trading.showroom4', showroom4: 'trading.floor4', seller5: 'trading.showroom5', showroom5: 'trading.floor5',
   md_construction: 'build.director', pm: 'build.project', engineer: 'build.site', agent: 'build.homes',
   md_fitness: 'fitness.director', reception: 'fitness.desk',
   fin_trading: 'trading.finance', fin_construction: 'build.finance', fin_fitness: 'fitness.finance', book_trading: 'trading.books', book_construction: 'build.books', book_fitness: 'fitness.books',

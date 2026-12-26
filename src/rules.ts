@@ -1,7 +1,7 @@
 import { LEAD, waitingWeb } from './web'
 import { askWhom, overOf, START } from './control'
 import { DESK, figures, forOrders, roadGoods, stage } from './flow'
-import type { Boq, Control, Div, Member, Req, ReqType, Role, RoleId, Shipment, State, Step, Unit } from './types'
+import type { Boq, Control, Div, Member, Req, ReqType, Role, RoleId, Sale, Shipment, State, Step, Unit } from './types'
 
 export const HOUR = 3600e3
 export const DAY = 24 * HOUR
@@ -22,7 +22,7 @@ export const ROLES: Role[] = [
   { id: 'ceo', title: 'Chief Executive Officer', person: 'Selam T.', div: 'central', job: 'Sees all three divisions, signs the largest requests', home: '/central', pages: [...central, ...trading, ...construction, ...fitness, '/trail', '/control'] },
   { id: 'cfo', title: 'Chief Financial Officer', person: 'Henok A.', div: 'central', job: 'Money, limits and balances across the companies', home: '/central', pages: [...central, ...trading, ...construction, ...fitness, '/trail'] },
   { id: 'coo', title: 'Chief Operating Officer', person: 'Marta G.', div: 'central', job: 'Follows shipments, sites and daily operations', home: '/central', pages: ['/central', '/approvals', '/tasks', ...trading, ...construction, ...fitness, '/trail'] },
-  { id: 'finance', title: 'Group Finance Officer', person: 'Tigist N.', div: 'central', job: 'Compares the companies and settles what they owe each other', home: '/finance', pages: ['/finance', '/accounts', '/invoices', '/bank', '/approvals', '/tasks', '/trail'] },
+  { id: 'finance', title: 'Group Finance Officer', person: 'Tigist N.', div: 'central', job: 'Compares the companies and settles what they owe each other', home: '/finance', pages: ['/finance', '/accounts', '/payroll', '/invoices', '/bank', '/approvals', '/tasks', '/trail'] },
   { id: 'hr', title: 'HR and Payroll Officer', person: 'Saron M.', div: 'central', job: 'Staff list, overtime, absence and monthly pay', home: '/payroll', pages: ['/payroll', '/approvals', '/tasks'] },
   { id: 'md_trading', title: 'Managing Director, Trading', person: 'Yonas B.', div: 'trading', job: 'Imports, stock and showroom results', home: '/head', pages: ['/head', '/trading', '/orders', '/dispatch', '/inventory', '/approvals', '/tasks', '/stock', '/imports', '/sales', '/accounts', '/invoices', '/trail', '/control'] },
   { id: 'fin_trading', title: 'Finance Head, Trading', person: 'Elias T.', div: 'trading', job: 'Pays the bills, checks the cashiers and the bank', home: '/fin', pages: ['/fin', '/trading', '/orders', '/desk', '/accounts', '/invoices', '/bank', '/approvals', '/tasks', '/sales', '/stock', '/trail'] },
@@ -32,6 +32,14 @@ export const ROLES: Role[] = [
   { id: 'collector', title: 'Credit and Collection Officer', person: 'Fikirte H.', div: 'trading', job: 'Calls late customers and takes their payments', home: '/collect', pages: ['/collect', '/orders', '/sales', '/tasks'] },
   { id: 'showroom', title: 'Showroom Supervisor, Showroom 1', person: 'Robel A.', div: 'trading', job: 'Sales target, discounts, shelves and the team', home: '/floor', pages: ['/floor', '/orders', '/sales', '/stock', '/approvals', '/tasks', '/control'] },
   { id: 'seller', title: 'Showroom Sales, Showroom 1', person: 'Hana S.', div: 'trading', job: 'Writes proformas, sends orders to the warehouse and closes the cash', home: '/orders', pages: ['/orders', '/sales', '/stock', '/invoices', '/approvals', '/tasks'] },
+  { id: 'showroom2', title: 'Showroom Supervisor, Showroom 2', person: 'Biniam S.', div: 'trading', job: 'Sales target, discounts, shelves and cash to the bank', home: '/floor', pages: ['/floor', '/orders', '/sales', '/stock', '/approvals', '/tasks', '/control'] },
+  { id: 'seller2', title: 'Showroom Sales, Showroom 2', person: 'Rahel M.', div: 'trading', job: 'Counter sales, proformas and the drawer', home: '/orders', pages: ['/orders', '/sales', '/stock', '/invoices', '/approvals', '/tasks'] },
+  { id: 'showroom3', title: 'Showroom Supervisor, Showroom 3', person: 'Feven T.', div: 'trading', job: 'Sales target, discounts, shelves and cash to the bank', home: '/floor', pages: ['/floor', '/orders', '/sales', '/stock', '/approvals', '/tasks', '/control'] },
+  { id: 'seller3', title: 'Showroom Sales, Showroom 3', person: 'Abel G.', div: 'trading', job: 'Counter sales, proformas and the drawer', home: '/orders', pages: ['/orders', '/sales', '/stock', '/invoices', '/approvals', '/tasks'] },
+  { id: 'showroom4', title: 'Showroom Supervisor, Showroom 4', person: 'Dereje A.', div: 'trading', job: 'Sales target, discounts, shelves and cash to the bank', home: '/floor', pages: ['/floor', '/orders', '/sales', '/stock', '/approvals', '/tasks', '/control'] },
+  { id: 'seller4', title: 'Showroom Sales, Showroom 4', person: 'Lidya B.', div: 'trading', job: 'Counter sales, proformas and the drawer', home: '/orders', pages: ['/orders', '/sales', '/stock', '/invoices', '/approvals', '/tasks'] },
+  { id: 'showroom5', title: 'Showroom Supervisor, Showroom 5', person: 'Marta W.', div: 'trading', job: 'Sales target, discounts, shelves and cash to the bank', home: '/floor', pages: ['/floor', '/orders', '/sales', '/stock', '/approvals', '/tasks', '/control'] },
+  { id: 'seller5', title: 'Showroom Sales, Showroom 5', person: 'Yohannes D.', div: 'trading', job: 'Counter sales, proformas and the drawer', home: '/orders', pages: ['/orders', '/sales', '/stock', '/invoices', '/approvals', '/tasks'] },
   { id: 'store', title: 'Warehouse Keeper', person: 'Abebe M.', div: 'trading', job: 'Receives, picks and protects the goods', home: '/dispatch', pages: ['/dispatch', '/orders', '/stock', '/inventory', '/imports', '/approvals', '/tasks'] },
   { id: 'stock', title: 'Inventory Controller', person: 'Liya G.', div: 'trading', job: 'Figures, stock cards, tile lots, counts and what to order', home: '/inventory', pages: ['/inventory', '/orders', '/stock', '/imports', '/tasks'] },
   { id: 'dispatch', title: 'Dispatch Officer', person: 'Henok F.', div: 'trading', job: 'Loads the trucks, sends them out and brings back the signed slip', home: '/dispatch', pages: ['/dispatch', '/orders', '/stock', '/tasks'] },
@@ -62,6 +70,9 @@ export const ROLES: Role[] = [
   { id: 'bath', title: 'Moroccan Bath Specialist', person: 'Rediet A.', div: 'fitness', job: 'Baths of the day and the products used', home: '/room', pages: ['/room', '/tasks'] },
   { id: 'attendant', title: 'Gym and Spa Attendant', person: 'Mulugeta Y.', div: 'fitness', job: 'Rounds, towels, sauna and steam', home: '/rounds', pages: ['/rounds', '/tasks'] },
 ]
+/* The same job stands in five showrooms. base() is the job, locOf() is the place. */
+export const base = (id: RoleId | null | undefined) => (id || '').replace(/^(seller|showroom)[2-5]$/, '$1') as RoleId
+export const locOf = (id: RoleId | null | undefined) => 'sr' + ((id || '').match(/^(?:seller|showroom)([2-5])$/)?.[1] || '1')
 export const role = (id: RoleId) => ROLES.find(r => r.id === id)!
 export const EXECS: RoleId[] = ['ceo', 'cfo', 'coo', 'md_trading', 'md_construction', 'md_fitness']
 
@@ -86,7 +97,7 @@ export const keepsBooks = (who: RoleId, div: string) => who === 'finance' || who
 
 export const REQ_NAME: Record<ReqType, string> = {
   site_material: 'Site materials', purchase_order: 'Import order', payment_cert: 'Contractor payment', variation: 'Change of work',
-  sale_discount: 'Sale discount', stock_adjust: 'Stock correction', unit_price: 'Apartment price', unit_contract: 'Apartment contract', gym_refund: 'Member refund', payroll: 'Monthly payroll', journal: 'Journal entry',
+  sale_discount: 'Sale discount', stock_adjust: 'Stock correction', unit_price: 'Apartment price', unit_contract: 'Apartment contract', unit_refund: 'Refund to a home buyer', gym_refund: 'Member refund', payroll: 'Monthly payroll', journal: 'Journal entry',
 }
 
 /* Sample limits in birr. The client sets the real ones. Each step is added when the amount is above its floor. */
@@ -99,6 +110,7 @@ export const LIMITS: Record<ReqType, { role: RoleId; kind: Step['kind']; over: n
   stock_adjust: [{ role: 'md_trading', kind: 'approve', over: 0 }, { role: 'cfo', kind: 'approve', over: 300_000 }],
   unit_price: [{ role: 'md_construction', kind: 'approve', over: 0 }, { role: 'cfo', kind: 'approve', over: 300_000 }],
   unit_contract: [{ role: 'fin_construction', kind: 'check', over: 0 }, { role: 'md_construction', kind: 'approve', over: 0 }],
+  unit_refund: [{ role: 'fin_construction', kind: 'check', over: 0 }, { role: 'md_construction', kind: 'approve', over: 0 }, { role: 'cfo', kind: 'approve', over: 500_000 }, { role: 'ceo', kind: 'sign', over: 5_000_000 }],
   payroll: [{ role: 'finance', kind: 'check', over: 0 }, { role: 'cfo', kind: 'approve', over: 0 }, { role: 'ceo', kind: 'sign', over: 1_500_000 }],
   journal: [{ role: 'cfo', kind: 'approve', over: 0 }, { role: 'ceo', kind: 'sign', over: 5_000_000 }],
   gym_refund: [{ role: 'sup_fitness', kind: 'check', over: 0 }, { role: 'md_fitness', kind: 'approve', over: 0 }, { role: 'cfo', kind: 'approve', over: 50_000 }],
@@ -133,11 +145,18 @@ export function fingerprint(r: Pick<Req, 'id' | 'type' | 'amount' | 'version' | 
 /* ---------- Trading ---------- */
 export const STAGES = ['Order approved', 'Paid at bank', 'On the sea', 'Djibouti', 'Dry port', 'Customs', 'Released', 'At warehouse', 'In stock']
 export const sku = (s: State, id: string) => s.skus.find(x => x.id === id)!
+/* A counter sale can hold several items. The money of each line follows its share of the price. */
+export const items = (x: Sale): { sku: string; qty: number }[] => x.lines ?? [{ sku: x.sku, qty: x.qty }]
+export function saleNets(s: State, x: Sale) { const L = items(x).map(l => ({ ...l, v: l.qty * ((l as { price?: number }).price ?? sku(s, l.sku).price) })), t = L.reduce((a, l) => a + l.v, 0) || 1; return L.map(l => ({ sku: l.sku, qty: l.qty, net: x.net * l.v / t })) }
+export const saleText = (s: State, x: Sale) => { const L = items(x); return `${num(L[0].qty)} ${sku(s, L[0].sku).name}${L.length > 1 ? ` and ${L.length - 1} more` : ''}` }
+/* Price groups: a registered customer sees the price of the own group. Everybody else pays the list price. */
+export const GROUPS = ['Retail', 'Trade', 'Project']
+export const priceFor = (s: State, customer: string, id: string) => { const g = s.customers.find(c => c.name === customer)?.group; return Math.round(sku(s, id).price * (1 - (s.control.price[g || 'Retail'] || 0) / 100)) }
 export function reserved(s: State, loc: string, id: string) {
   let n = 0
   if (loc === 'wh') for (const m of s.moves) if (m.status === 'approved') for (const l of m.lines) if (l.sku === id) n += l.qty
   if (loc === 'wh') n += forOrders(s, id)
-  for (const x of s.sales) if (x.status === 'waiting' && x.loc === loc && x.sku === id) n += x.qty
+  for (const x of s.sales) if (x.status === 'waiting' && x.loc === loc) for (const l of items(x)) if (l.sku === id) n += l.qty
   return n
 }
 export const available = (s: State, loc: string, id: string) => Math.max(0, (sku(s, id).stock[loc] || 0) - reserved(s, loc, id))
@@ -164,7 +183,7 @@ export function landed(s: State, sh: Shipment) {
   return { rows: out, goods, freight, ins, local, duty: sum(x => x.duty), surtax: sum(x => x.surtax), vat: sum(x => x.vat), wht: sum(x => x.wht), total: sum(x => x.cost) }
 }
 /* Three kinds of drawer: a showroom keeps today's cash sales, the gym today's cash payments, the site office a fixed sum. */
-export const TILL: Partial<Record<RoleId, string>> = { cashier: 'sr1', seller: 'sr1', cashier_construction: 'office', cashier_fitness: 'gym' }
+export const TILL: Partial<Record<RoleId, string>> = { cashier: 'sr1', seller: 'sr1', seller2: 'sr2', seller3: 'sr3', seller4: 'sr4', seller5: 'sr5', cashier_construction: 'office', cashier_fitness: 'gym' }
 export const TILLS: Record<string, { name: string; div: Div }> = { ...Object.fromEntries(SHOWROOMS.map(l => [l, { name: LOCS[l], div: 'trading' as Div }])), office: { name: 'Site office', div: 'construction' }, gym: { name: 'No.1 Fitness', div: 'fitness' } }
 export const FLOAT = 40_000
 export const slipsToday = (s: State, loc: string) => s.slips.filter(x => x.loc === loc && dayKey(x.at) === s.day).reduce((a, x) => a + x.amount, 0)
@@ -295,7 +314,7 @@ export function todos(s: State, who: RoleId): Todo[] {
   /* Trading: each order stands on one desk at a time */
   for (const q of s.quotes) {
     if (q.status === 'boss' && q.ask === who) add(q.id, `Discount for ${q.customer}`, `${q.disc}% on ${birr(q.total)}`, `/orders?id=${encodeURIComponent(q.id)}`, 'Decide')
-    if (who === 'seller' && q.status === 'sent') add(q.id, `Ask ${q.customer} for the answer`, q.until < s.now ? 'The proforma has ended' : `The proforma ends on ${date(q.until)}`, `/orders?id=${encodeURIComponent(q.id)}`, 'Open', q.until < s.now)
+    if (who === q.by && q.status === 'sent') add(q.id, `Ask ${q.customer} for the answer`, q.until < s.now ? 'The proforma has ended' : `The proforma ends on ${date(q.until)}`, `/orders?id=${encodeURIComponent(q.id)}`, 'Open', q.until < s.now)
   }
   for (const x of s.orders) if (DESK[stage(s, x)] === who) { const g = stage(s, x), late = x.want < s.now - DAY / 2; add(x.id, `${{ money: 'Look for the money of', pick: 'Pick the goods for', load: 'Load the goods for', road: 'Bring the signed slip from', done: '', stopped: '' }[g]} ${x.customer}`, `${x.id}, wanted on ${date(x.want)}`, `/orders?id=${encodeURIComponent(x.id)}`, { money: 'Open', pick: 'Pick', load: 'Load', road: 'Record', done: '', stopped: '' }[g], late) }
   if (who === 'store') for (const c of s.counts) if (c.status === 'asked') add(c.id, `Count ${c.rows.length} ${c.rows.length === 1 ? 'item' : 'items'} on the shelf`, 'Asked by the Inventory Controller', '/inventory?tab=counts', 'Count')
@@ -304,16 +323,18 @@ export function todos(s: State, who: RoleId): Todo[] {
     const f = figures(s), d = f.filter(x => x.due).length, o = f.filter(x => x.order && !s.tasks.some(t => t.status !== 'closed' && t.from === 'stock' && t.title === `Order ${x.k.name}`)).length, l = s.lots.filter(x => x.qty && !x.shade).length
     if (o) add('order', `${o} ${o === 1 ? 'item needs' : 'items need'} a new order`, 'Free and coming stock will not last', '/inventory?tab=order', 'Open'); if (d) add('due', `${d} ${d === 1 ? 'item is' : 'items are'} due for a count`, 'Important items every 30 days', '/inventory?tab=counts', 'Ask'); if (l) add('lot', `Write the colour mark of ${l} ${l === 1 ? 'lot' : 'lots'}`, 'It is printed on the box', '/inventory?tab=lots', 'Write')
   }
-  if (who === 'importer') for (const h of s.ships) if (h.stage < 7 && h.eta < s.now) add(h.id, `Shipment ${h.id} is late`, `Now at: ${STAGES[h.stage]}`, `/imports?id=${encodeURIComponent(h.id)}`, 'Open', true)
-  if (who === 'seller') {
-    for (const m of s.moves) if (m.status === 'dispatched' && m.to === 'sr1') add(m.id, `Confirm delivery ${m.id}`, names(m.lines), '/stock?tab=moves', 'Confirm')
-    if (new Date(s.now).getHours() >= 17 && !s.closes.some(c => c.loc === 'sr1' && c.day === s.day)) add('close', 'Close the cash for today', 'Count the drawer', '/sales?tab=closing', 'Open')
+  if (who === 'importer') for (const h of s.ships) if (h.stage < 7 && h.eta < s.now && !h.ask) add(h.id, `Shipment ${h.id} is late`, `Now at: ${STAGES[h.stage]}`, `/imports?id=${encodeURIComponent(h.id)}`, 'Open', true)
+  if (base(who) === 'seller') {
+    for (const m of s.moves) if (m.status === 'dispatched' && m.to === locOf(who)) add(m.id, `Confirm delivery ${m.id}`, names(m.lines), '/stock?tab=moves', 'Confirm')
+    if (new Date(s.now).getHours() >= 17 && !s.closes.some(c => c.loc === locOf(who) && c.day === s.day)) add('close', 'Close the cash for today', 'Count the drawer', '/sales?tab=closing', 'Open')
   }
   if (who === 'pm') { const n = s.reports.filter(r => r.status === 'submitted').length; if (n) add('rep', `Verify ${n} daily ${n === 1 ? 'report' : 'reports'}`, 'Progress counts after you check it', '/project?tab=reports', 'Verify') }
   if (who === 'engineer') {
     for (const m of s.moves) if (m.status === 'dispatched' && m.to === 'site') add(m.id, `Confirm delivery ${m.id}`, names(m.lines), '/site', 'Confirm')
     if (!s.reports.some(r => dayKey(r.at) === s.day)) add('day', 'Send the daily report', 'Nothing sent today yet', '/site?do=report', 'Write')
   }
+  if (who === 'agent') for (const x of s.receipts) if (x.status === 'no' && s.now - x.at < 7 * DAY && !s.receipts.some(y => y.unit === x.unit && y.at > x.at)) add(x.id, `Payment for home ${x.unit} was not found`, x.why || '', '/units?id=' + x.unit, 'Open', true)
+  if (who === 'md_trading') { const n = s.skus.filter(k => !k.price).length; if (n) add('price', `Set the price of ${n} new ${n === 1 ? 'item' : 'items'}`, 'They cannot be sold before', '/trading?tab=prices', 'Set') }
   if (who === 'agent') { const l = s.units.filter(u => unitOverdue(s, u) > 0).length; if (l) add('late', `Call ${l} late ${l === 1 ? 'buyer' : 'buyers'}`, `${br(buyerOverdue(s))} in total`, '/units?f=late', 'Show', true) }
   const d = role(who).div as Div
   for (const p of s.papers) if (okNext(p) === who) add(p.id, `${p.party}, ${p.what}`, `A bill of ${birr(toPay(p))} needs your yes`, `/trail?id=${encodeURIComponent(p.id)}`, 'Decide')
@@ -324,15 +345,17 @@ export function todos(s: State, who: RoleId): Todo[] {
     const f = s.feed.filter(x => x.status === 'open' && x.div === d).length; if (f) add('bank', `Match ${f} bank ${f === 1 ? 'line' : 'lines'}`, 'No record fits yet', '/bank', 'Match')
     const df = s.closes.filter(x => x.counted !== x.expected && !x.seen && TILLS[x.loc].div === d).length, q = s.buys.filter(x => x.status === 'quoted' && x.div === d).length; if (df) add('diff', `Settle ${df} cash ${df === 1 ? 'difference' : 'differences'}`, 'The drawer did not agree', '/fin', 'Settle', true)
     if (q) add('buys', `Choose the supplier for ${q} ${q === 1 ? 'purchase' : 'purchases'}`, 'Three offers each', '/fin?tab=buys', 'Decide')
+    if (d === 'construction') { const w = s.receipts.filter(x => x.status === 'sent'); if (w.length) add('homes', `Look for ${w.length} buyer ${w.length === 1 ? 'payment' : 'payments'}`, `${birr(w.reduce((a, x) => a + x.amount, 0))} written down by the agent`, '/fin?tab=homes', 'Look') }
+    if (d === 'trading') { for (const h of s.ships) if (h.ask) add('ship' + h.id, `Pay for shipment ${h.id}`, h.stage ? 'Customs and local costs' : 'Supplier, freight and insurance', '/fin?tab=ships', 'Open'); const b = s.orders.filter(x => x.back && !x.back.paid), g = s.backs.filter(x => x.status === 'in'); if (b.length) add('refund', `Pay back ${b.length} stopped ${b.length === 1 ? 'order' : 'orders'}`, birr(b.reduce((a, x) => a + x.back!.amount, 0)), '/fin?tab=back', 'Open', true); if (g.length) add('credit', `Credit ${g.length} ${g.length === 1 ? 'return' : 'returns'}`, 'The keeper accepted the goods', '/fin?tab=back', 'Open') }
     if (d === 'construction') { const k = s.certs.filter(x => x.status === 'approved').length; if (s.float < FLOAT / 2) add('float', 'Fill the office cash again', `${birr(s.float)} left`, '/fin', 'Fill'); if (k) add('cert', `Pay ${k} contractor ${k === 1 ? 'certificate' : 'certificates'}`, 'Approved and ready', '/fin?tab=certs', 'Pay') }
     if (d === 'trading') { const k = s.cheques.filter(x => x.status === 'deposited').length; if (k) add('chq', `Ask the bank about ${k} ${k === 1 ? 'cheque' : 'cheques'}`, 'Cleared or bounced', '/sales?tab=cheques', 'Open') }
   }
   if (who === 'acct_' + d) { const n = s.papers.filter(x => x.status === 'entered' && x.div === d).length; if (n) add('papers', `Check ${n} ${n === 1 ? 'paper' : 'papers'}`, 'Typed by the bookkeeper', '/desk', 'Check') }
   if (who === BOOK[d]) { const r = s.papers.filter(x => x.status === 'returned' && x.div === d).length, l = s.slips.filter(x => !x.filed && TILLS[x.loc].div === d).length; if (r) add('back', `Correct ${r} ${r === 1 ? 'paper' : 'papers'}`, 'Sent back by the accountant', '/entry', 'Correct it', true); if (l) add('file', `File ${l} cash ${l === 1 ? 'receipt' : 'receipts'}`, 'From the cashier', '/entry', 'File') }
-  if (TILL[who] && who !== 'seller') { const l = TILL[who]!, c = closedToday(s, l); if (who === 'cashier_fitness') { const n = s.bookings.filter(b => b.ready && b.status === 'arrived').length; if (n) add('take', `Take ${n} spa ${n === 1 ? 'payment' : 'payments'}`, 'The treatment is finished', '/till', 'Open') } if (!c && new Date(s.now).getHours() >= 17) add('close', 'Close the cash for today', 'Count the drawer', '/till', 'Open') }
+  if (TILL[who] && base(who) !== 'seller') { const l = TILL[who]!, c = closedToday(s, l); if (who === 'cashier_fitness') { const n = s.bookings.filter(b => b.ready && b.status === 'arrived').length; if (n) add('take', `Take ${n} spa ${n === 1 ? 'payment' : 'payments'}`, 'The treatment is finished', '/till', 'Open') } if (!c && new Date(s.now).getHours() >= 17) add('close', 'Close the cash for today', 'Count the drawer', '/till', 'Open') }
   if (who === 'collector') { const l = s.customers.filter(c => c.late > 0 && !called(s, c.id)).length; if (l) add('call', `Call ${l} late ${l === 1 ? 'customer' : 'customers'}`, `${br(tradeOverdue(s))} in total`, '/collect', 'Call', true) }
   if (who === 'sales_head') { const l = s.units.filter(u => unitOverdue(s, u) > 0 && !called(s, u.id)).length; if (l) add('call', `${l} late ${l === 1 ? 'buyer was' : 'buyers were'} not called this week`, `${br(buyerOverdue(s))} in total`, '/homes', 'Call', true) }
-  if (who === 'showroom') { for (const m of s.moves) if (m.status === 'dispatched' && m.to === 'sr1') add(m.id, `Count delivery ${m.id}`, names(m.lines), '/floor', 'Count'); const l = lowHere(s).length; if (l) add('low', `${l} ${l === 1 ? 'item is' : 'items are'} low in the showroom`, 'Ask the warehouse', '/floor', 'Ask') }
+  if (base(who) === 'showroom') { const shut = who !== 'showroom' && closedToday(s, locOf(who)); if (shut && shut.counted > 0 && !s.drops.some(x => x.loc === locOf(who) && dayKey(x.at) === s.day)) add('bank', 'Take the cash to the bank', birr(shut.counted), '/floor', 'Record'); for (const m of s.moves) if (m.status === 'dispatched' && m.to === locOf(who)) add(m.id, `Count delivery ${m.id}`, names(m.lines), '/floor', 'Count'); const l = lowHere(s, locOf(who)).length; if (l) add('low', `${l} ${l === 1 ? 'item is' : 'items are'} low in the showroom`, 'Ask the warehouse', '/floor', 'Ask') }
   if (who === BUYER[d]) { const to = who === 'purchaser' ? '/buy' : '/shift?tab=buys', a = s.buys.filter(x => x.status === 'asked' && x.div === d).length, b = s.buys.filter(x => x.status === 'agreed' && x.div === d).length; if (b) add('buy', `Buy ${b} agreed ${b === 1 ? 'item' : 'items'}`, 'The offer is chosen', to, 'Buy'); if (a) add('offers', `Collect offers for ${a} ${a === 1 ? 'item' : 'items'}`, 'Three offers each', to, 'Open') }
   if (who === 'qs') { const n = s.boq.filter(b => unbilled(s, b) > 100_000).length; if (n) add('meas', `Measure ${n} budget ${n === 1 ? 'line' : 'lines'}`, 'Finished work is not billed yet', '/measure', 'Measure') }
   if (who === 'foreman') { const n = s.plan.filter(p => !p.result).length; if (s.safety.length < SAFETY.length) add('safe', 'Finish the safety check', `${s.safety.length} of ${SAFETY.length} done`, '/crewplan', 'Open'); if (n) add('plan', `Report ${n} ${n === 1 ? 'team' : 'teams'}`, 'At the end of the day', '/crewplan', 'Report') }
@@ -357,7 +380,7 @@ export const BUYER: Record<string, RoleId> = { construction: 'purchaser', fitnes
 /* The rooms of each company. Sign in and the team list of the head use the same order. */
 export const DEPTS: Record<Div | 'central', [string, RoleId[]][]> = {
   central: [['Executives', ['ceo', 'cfo', 'coo']], ['Group office', ['finance', 'hr']]],
-  trading: [['Management', ['md_trading']], ['Money', ['fin_trading', 'acct_trading', 'book_trading', 'cashier', 'collector']], ['Showrooms', ['showroom', 'seller']], ['Warehouse and imports', ['stock', 'store', 'dispatch', 'importer']]],
+  trading: [['Management', ['md_trading']], ['Money', ['fin_trading', 'acct_trading', 'book_trading', 'cashier', 'collector']], ['Showrooms', ['showroom', 'seller', 'showroom2', 'seller2', 'showroom3', 'seller3', 'showroom4', 'seller4', 'showroom5', 'seller5']], ['Warehouse and imports', ['stock', 'store', 'dispatch', 'importer']]],
   construction: [['Management', ['md_construction']], ['Money', ['fin_construction', 'acct_construction', 'book_construction', 'cashier_construction']], ['Tower project', ['pm', 'engineer', 'qs', 'foreman']], ['Site supplies and people', ['purchaser', 'site_store', 'timekeeper']], ['Golden Palace homes', ['sales_head', 'agent']]],
   fitness: [['Management', ['md_fitness']], ['Money', ['fin_fitness', 'acct_fitness', 'book_fitness', 'cashier_fitness']], ['Front desk and floor', ['sup_fitness', 'reception', 'attendant']], ['Training and spa', ['trainer', 'therapist', 'bath']]],
 }
@@ -365,7 +388,7 @@ export const DEPTS: Record<Div | 'central', [string, RoleId[]][]> = {
 export function bossOf(id: RoleId): RoleId | null {
   const d = role(id).div; if (id === 'ceo') return null; if (d === 'central') return id === 'cfo' || id === 'coo' ? 'ceo' : 'cfo'; if (id === HEAD[d]) return 'ceo'
   if (id === 'collector' || id === ACCT[d] || id === BOOK[d] || id === 'cashier' || id.startsWith('cashier_')) return FIN[d]
-  if (id === 'seller') return 'showroom'; if (id === 'store' || id === 'dispatch') return 'stock'; if (id === 'agent') return 'sales_head'; if (['engineer', 'qs', 'foreman', 'purchaser', 'site_store', 'timekeeper'].includes(id)) return 'pm'
+  if (base(id) === 'seller') return id.replace('seller', 'showroom') as RoleId; if (id === 'store' || id === 'dispatch') return 'stock'; if (id === 'agent') return 'sales_head'; if (['engineer', 'qs', 'foreman', 'purchaser', 'site_store', 'timekeeper'].includes(id)) return 'pm'
   if (['reception', 'attendant', 'trainer', 'therapist', 'bath'].includes(id)) return 'sup_fitness'; return HEAD[d]
 }
 /* Sample limits: a larger bill also needs the head of the company, a very large one the CFO. */

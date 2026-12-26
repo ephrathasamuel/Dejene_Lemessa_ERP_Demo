@@ -1,4 +1,4 @@
-import { available, bossOf, DAY, dayKey, landed, sku } from './rules'
+import { available, bossOf, DAY, dayKey, landed, saleNets, sku } from './rules'
 import type { Order, QLine, Quote, RoleId, Shipment, Sku, State, Trip } from './types'
 
 /* From the first proforma to the signed slip, and every figure of the warehouse.
@@ -12,8 +12,11 @@ export const WH: Record<string, { bin: string; box: number; kg: number }> = {
   ELB25: { bin: 'B 01', box: 100, kg: 0.02 }, TEE25: { bin: 'B 02', box: 80, kg: 0.03 }, WC01: { bin: 'C 01', box: 1, kg: 38 }, BAS01: { bin: 'C 02', box: 1, kg: 24 }, BTH01: { bin: 'C 04', box: 1, kg: 32 }, SUI01: { bin: 'C 05', box: 1, kg: 110 },
   MIX01: { bin: 'B 06', box: 10, kg: 1.6 }, SHW01: { bin: 'B 07', box: 5, kg: 3.2 }, TIL60: { bin: 'D 01', box: 1.44, kg: 21 }, TIL30: { bin: 'D 03', box: 1.26, kg: 17 }, WPR20: { bin: 'E 01', box: 1, kg: 20 },
 }
-export const kgOf = (l: { sku: string; qty: number }[]) => Math.round(l.reduce((a, x) => a + x.qty * (WH[x.sku]?.kg || 0), 0))
-export const boxes = (id: string, n: number) => Math.ceil(n / (WH[id]?.box || 1) - 1e-9)
+/* Items added later carry their own place, box and weight. */
+export const whOf = (s: State, id: string) => { const k = s.skus.find(x => x.id === id); return WH[id] ?? { bin: k?.bin || '', box: k?.box || 1, kg: k?.kg || 0 } }
+export const kgOf = (s: State, l: { sku: string; qty: number }[]) => Math.round(l.reduce((a, x) => a + x.qty * whOf(s, x.sku).kg, 0))
+export const boxes = (s: State, id: string, n: number) => Math.ceil(n / whOf(s, id).box - 1e-9)
+export const RETURN_DAYS = 14, KEEP_MAX = 5 // sample settings: days to bring goods back, and the most of a home price that is kept after a cancellation
 
 /* ---------- Proforma ---------- */
 export function sum(lines: QLine[], disc: number) { const net = Math.round(lines.reduce((a, l) => a + l.qty * l.price, 0) * (1 - disc / 100)); return { net, total: Math.round(net * 1.15) } }
@@ -56,7 +59,7 @@ export const roadGoods = (s: State) => s.trips.filter(t => t.status === 'road').
 export const creditOpen = (s: State, name: string) => s.orders.filter(o => o.status === 'open' && o.pay === 'Credit' && o.customer === name).reduce((a, o) => a + o.total - o.billed, 0)
 /* What a customer may still owe us: the limit less the debt, the open orders and the counter sales that wait for a discount. */
 export const creditRoom = (s: State, c: State['customers'][0], skip?: string) => c.limit - c.balance - creditOpen(s, c.name) - s.sales.filter(x => x.status === 'waiting' && x.id !== skip && x.customer === c.name && ['Credit', 'Cheque'].includes(x.method)).reduce((a, x) => a + x.total, 0)
-export const advances = (s: State) => s.orders.filter(o => o.pay !== 'Credit' && o.ok && o.status !== 'stopped').reduce((a, o) => a + o.total - o.billed, 0)
+export const advances = (s: State) => s.orders.filter(o => o.pay !== 'Credit' && o.ok && (o.status !== 'stopped' || (o.back && !o.back.paid))).reduce((a, o) => a + o.total - o.billed, 0)
 export const onRoad = (s: State, truck: string) => truck !== OWN && s.trips.some(t => t.status === 'road' && t.truck === truck)
 export const lotsOf = (s: State, id: string) => s.lots.filter(l => l.sku === id && l.qty > 0)
 /* The first lot that can fill the whole line alone. Tiles of two lots can differ in colour and size. */
@@ -72,7 +75,7 @@ export function figures(s: State): Fig[] {
     const hand = k.stock.wh, free = available(s, 'wh', k.id), c = coming(s, k.id), come = c.reduce((a, x) => a + x.qty, 0), use = useDay(s, k.id), point = Math.round(k.min + use * LEAD), last = s.card.find(x => x.sku === k.id && x.qty < 0)?.at
     const road = s.moves.filter(m => m.status === 'dispatched').reduce((a, m) => a + m.lines.filter(l => l.sku === k.id).reduce((b, l) => b + l.qty, 0), 0) + s.trips.filter(t => t.status === 'road').reduce((a, t) => a + t.lines.filter(l => l.sku === k.id).reduce((b, l) => b + l.qty, 0), 0)
     const lack = free + come < point
-    return { k, hand, kept: hand - free, free, rooms: Object.entries(k.stock).reduce((a, [l, n]) => a + (l === 'wh' ? 0 : n), 0), road, come, next: c[0], use, days: use ? Math.floor(free / use) : Infinity, point, order: lack ? Math.ceil(point + use * 30 - free - come) : 0, bin: WH[k.id]?.bin || '', boxes: boxes(k.id, hand), kg: Math.round(hand * (WH[k.id]?.kg || 0)), value: hand * k.cost, cls: 'C' as Fig['cls'], last, slow: hand > 0 && (!last || last < s.now - FAR * DAY), counted: s.counted[k.id], due: false, state: (!free ? 'out' : free < k.min ? 'low' : lack ? 'order' : 'ok') as Fig['state'] }
+    return { k, hand, kept: hand - free, free, rooms: Object.entries(k.stock).reduce((a, [l, n]) => a + (l === 'wh' ? 0 : n), 0), road, come, next: c[0], use, days: use ? Math.floor(free / use) : Infinity, point, order: lack ? Math.ceil(point + use * 30 - free - come) : 0, bin: whOf(s, k.id).bin, boxes: boxes(s, k.id, hand), kg: Math.round(hand * whOf(s, k.id).kg), value: hand * k.cost, cls: 'C' as Fig['cls'], last, slow: hand > 0 && (!last || last < s.now - FAR * DAY), counted: s.counted[k.id], due: false, state: (!free ? 'out' : free < k.min ? 'low' : lack ? 'order' : 'ok') as Fig['state'] }
   })
   /* A items carry the first 80% of the money that moves, B the next 15%. */
   const all = f.reduce((a, x) => a + x.use * x.k.cost, 0) || 1; let run = 0
@@ -90,16 +93,16 @@ export function service(s: State) {
   return { trips: done.length, full: full.length, time: time.length, rows: rows.length, right: rows.filter(r => r.sys === r.got).length }
 }
 export const mine = (s: State, who: RoleId, o: Order) => { const d = DESK[stage(s, o)]; return d === who }
-export const leads = (who: RoleId) => who === 'showroom' || who === 'md_trading' || bossOf(who) === null
+export const leads = (who: RoleId) => who.startsWith('showroom') || who === 'md_trading' || bossOf(who) === null
 
 /* ---------- Margin: which products still earn enough after freight, duty and exchange rate ---------- */
 export interface Margin { k: Sku; now: number; next?: { ship: string; unit: number; cost: number; share: number; at: number }; price: number; sold: number; profit: number; state: 'good' | 'soon' | 'below' }
 export function margins(s: State): Margin[] {
   const TARGET = s.control.goals.margin / 100
   const sold: Record<string, [number, number]> = {}, add = (id: string, net: number, cost: number) => { const x = (sold[id] ||= [0, 0]); x[0] += net; x[1] += net - cost }
-  for (const x of s.sales) if (x.status === 'done') add(x.sku, x.net, x.qty * sku(s, x.sku).cost)
-  for (const t of s.trips) if (t.status === 'done' && t.gotAt! > s.now - 30 * DAY) { const o = s.orders.find(x => x.id === t.order)!; for (const l of t.lines) { const p = o.lines.find(x => x.sku === l.sku)!.price; add(l.sku, l.got! * p * (1 - o.disc / 100), l.got! * sku(s, l.sku).cost) } }
-  return s.skus.map(k => {
+  for (const x of s.sales) if (x.status === 'done') for (const l of saleNets(s, x)) add(l.sku, l.net, l.qty * sku(s, l.sku).cost)
+  for (const t of s.trips) if (t.status === 'done' && t.gotAt! > s.now - 30 * DAY) { const o = s.orders.find(x => x.id === t.order)!; for (const l of t.lines) { const p = o.lines.find(x => x.sku === l.sku)!.price; add(l.sku, (l.got! - (l.back || 0)) * p * (1 - o.disc / 100), (l.got! - (l.back || 0)) * sku(s, l.sku).cost) } }
+  return s.skus.filter(k => k.price > 0).map(k => {
     const now = (k.price - k.cost) / k.price, h = s.ships.filter(x => x.stage < 8 && x.lines.some(l => l.sku === k.id)).sort((a, b) => a.eta - b.eta)[0]; let next: Margin['next']
     if (h) { const r = landed(s, h).rows.find(x => x.k.id === k.id)!, have = Object.values(k.stock).reduce((a, b) => a + b, 0), cost = Math.round((have * k.cost + r.cost) / (have + r.l.qty)); next = { ship: h.id, unit: Math.round(r.unit), cost, share: (k.price - cost) / k.price, at: Math.max(h.eta, s.now) } }
     return { k, now, next, price: Math.ceil(Math.max(k.cost, next?.cost || 0) / (1 - TARGET) / 10) * 10, sold: Math.round(sold[k.id]?.[0] || 0), profit: Math.round(sold[k.id]?.[1] || 0), state: (now < TARGET ? 'below' : next && next.share < TARGET ? 'soon' : 'good') as Margin['state'] }
@@ -117,6 +120,6 @@ export function clients(s: State): Client[] {
   const names = [...new Set([...s.customers.map(c => c.name), ...s.quotes.map(q => q.customer), ...s.sales.filter(x => x.customer !== 'Walk in').map(x => x.customer)])]
   return names.map(name => {
     const orders = s.orders.filter(o => o.customer === name), quotes = s.quotes.filter(q => q.customer === name), shop = s.sales.filter(x => x.customer === name && x.status === 'done' && x.at > s.now - 30 * DAY), end = quotes.filter(q => q.status === 'won' || q.status === 'lost')
-    return { name, phone: quotes[0]?.phone || '', tin: quotes.find(q => q.tin)?.tin, credit: s.customers.find(c => c.name === name), orders, quotes, bought: orders.filter(o => o.at > s.now - 30 * DAY).reduce((a, o) => a + o.billed, 0) + shop.reduce((a, x) => a + x.total, 0), open: orders.filter(o => o.status === 'open').reduce((a, o) => a + o.total - o.billed, 0), last: Math.max(0, ...orders.map(o => o.at), ...quotes.map(q => q.at), ...shop.map(x => x.at)), won: end.filter(q => q.status === 'won').length, asked: end.length }
+    const card = s.customers.find(c => c.name === name); return { name, phone: card?.phone || quotes[0]?.phone || '', tin: card?.tin || quotes.find(q => q.tin)?.tin, credit: card, orders, quotes, bought: orders.filter(o => o.at > s.now - 30 * DAY).reduce((a, o) => a + o.billed, 0) + shop.reduce((a, x) => a + x.total, 0) - s.backs.filter(b => b.customer === name && b.status === 'credited').reduce((a, b) => a + b.total, 0), open: orders.filter(o => o.status === 'open').reduce((a, o) => a + o.total - o.billed, 0), last: Math.max(0, ...orders.map(o => o.at), ...quotes.map(q => q.at), ...shop.map(x => x.at)), won: end.filter(q => q.status === 'won').length, asked: end.length }
   }).sort((a, b) => b.bought + b.open - a.bought - a.open)
 }

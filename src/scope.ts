@@ -12,7 +12,7 @@ export function scope(s: State, who: RoleId): State {
   if (d === 'central') return s
   const own = <T extends { div: string }>(l: T[]) => l.filter(x => x.div === d), trade = d === 'trading', build = d === 'construction', gym = d === 'fitness', books = BOOKS.some(see), none = { trading: 0, construction: 0, fitness: 0 }, till = (x: { loc: string }) => (TILLS[x.loc]?.div ?? 'trading') === d
   return { ...s, reqs: s.reqs.filter(r => r.div === d || r.by === who || r.steps.some(x => x.role === who)), money: own(s.money), journal: books ? own(s.journal) : [], feed: books ? own(s.feed) : [], papers: own(s.papers), invoices: own(s.invoices), calls: own(s.calls), buys: own(s.buys),
-    log: s.log.filter(x => role(x.role).div === d), tasks: s.tasks.filter(t => t.to === who || t.from === who || role(t.to).div === d), closes: s.closes.filter(till), slips: s.slips.filter(till), drops: s.drops.filter(till),
+    log: s.log.filter(x => role(x.role).div === d), receipts: build ? s.receipts : [], backs: trade ? s.backs : [], tasks: s.tasks.filter(t => t.to === who || t.from === who || role(t.to).div === d), closes: s.closes.filter(till), slips: s.slips.filter(till), drops: s.drops.filter(till),
     cash: { ...none, [d]: s.cash[d as Div] }, history: { ...{ trading: [], construction: [], fitness: [] }, [d]: s.history[d as Div] }, standin: s.standin,
     skus: gym ? [] : s.skus, moves: gym ? [] : trade ? s.moves : s.moves.filter(m => m.to === 'site' || m.reqId || m.boq), interco: gym ? [] : s.interco,
     ...(trade ? {} : { ships: [], sales: [], customers: [], cheques: [], quotes: [], orders: [], trips: [], lots: [], card: [], counts: [] }),

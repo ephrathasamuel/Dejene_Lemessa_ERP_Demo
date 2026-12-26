@@ -46,7 +46,7 @@ function NewEntry({ onClose }: { onClose: () => void }) {
 }
 
 /* ---------- Payroll ---------- */
-const PS: Record<PayRun['status'], ['info' | 'good' | 'warn' | 'bad', string]> = { waiting: ['info', 'Waiting for approval'], approved: ['warn', 'Ready to pay'], paid: ['good', 'Paid'], stopped: ['bad', 'Stopped'] }
+const PS: Record<PayRun['status'], ['info' | 'good' | 'warn' | 'bad', string]> = { waiting: ['info', 'Waiting for approval'], approved: ['warn', 'Ready to pay'], paid: ['good', 'Paid'], stopped: ['bad', 'Stopped'], returned: ['warn', 'Sent back to HR'] }
 const month = (m: string) => new Date(m + '-15T12:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 export function Payroll() {
   const { s, who, run } = useApp(), [d, setD] = useState('all'), [tab, setTab] = useState('months'), [ed, setEd] = useState<Staff | null>(null), [open, setOpen] = useState<string | null>(null)
