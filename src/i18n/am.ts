@@ -3222,12 +3222,51 @@ Sample Clinic|ናሙና ክሊኒክ
 Sample School Project|ናሙና የትምህርት ቤት ፕሮጀክት
 Sample Villa Owner|ናሙና የቪላ ባለቤት
 Sample Cafe|ናሙና ካፌ
+Margin target|የትርፍ ድርሻ ግብ
+A product should keep 22% of its price after its true cost. This is a sample. You set the real target.|አንድ ዕቃ ትክክለኛ ወጪው ከተቀነሰ በኋላ ከዋጋው 22% ማስቀረት አለበት። ይህ ናሙና ነው። ትክክለኛውን ግብ እርስዎ ይወስናሉ።
+Customer and supplier records|የደንበኛና የአቅራቢ መዝገቦች
+Worked out from the sample orders, payments and shipments in this demonstration. No real customer or supplier is shown.|በዚህ ማሳያ ካሉ የናሙና ትዕዛዞች፣ ክፍያዎችና ጭነቶች የተሰላ። እውነተኛ ደንበኛ ወይም አቅራቢ አልታየም።
+# received.|# ገብቷል።
+Renewed. # received.|ታድሷል። # ገብቷል።
+Add to Evening spin|ወደ የማታ ብስክሌት ጨምር
+Add to Strength basics|ወደ የጥንካሬ መሠረት ጨምር
+Add to Taekwondo, juniors|ወደ ቴኳንዶ፣ ታዳጊዎች ጨምር
+Customer order #|የደንበኛ ትዕዛዝ #
+Customers paid before delivery|ዕቃ ሳይረከቡ የከፈሉ ደንበኞች
+Dispatch officer|የጭነት ኃላፊ
+Inventory controller|የክምችት ተቆጣጣሪ
+Hammam #.|ሐማም #።
+Member name or phone|የአባል ስም ወይም ስልክ
+New engine|አዲስ ሞተር
+delivery truck|የጭነት መኪና
+Receipt for an advance #|የቅድመ ክፍያ ደረሰኝ #
+# is done|# ተጠናቋል
+Welcome in|እንኳን ደህና መጡ
+blocked|ታግዷል
+# days late, blocked|# ቀን ዘግይቷል፣ ታግዷል
+Materials, deliveries and the daily report.|ዕቃዎች፣ ርክክቦችና የዕለት ሪፖርት።
+deliveries and the daily report.|ርክክቦችና የዕለት ሪፖርት።
+done|ተጠናቋል
+items|ዕቃዎች
+Taekwondo|ቴኳንዶ
+juniors|ታዳጊዎች
+short #|# ጎድሏል
+west side|ምዕራብ በኩል
+All reports are verified.|ሁሉም ሪፖርቶች ተረጋግጠዋል።
+Construction and Real Estate.|ኮንስትራክሽንና ሪል እስቴት።
+Fitness and Spa.|ፊትነስና ስፓ።
+# short|# ጎድሏል
+floor|ወለል
+# of # agreed|ከ#2 #1 ተስማምተዋል
+it|እሱ
+# m|# ሜትር
 `
 export const D: Record<string, string> = {}
 for (const l of TEXT.split('\n')) { const i = l.indexOf('|'); if (i > 0) D[l.slice(0, i)] = l.slice(i + 1) }
 
 type F = (m: string[], t: (x: string) => string) => string
 export const R: [RegExp, F][] = [
+  [/^([A-Z][^;.]+); (.+)$/, (m, t) => `${t(m[1])}፤ ${t(m[2])}`],
   [/^Ask (.+) for the answer$/, (m, t) => `${t(m[1])}ን መልስ ጠይቅ`],
   [/^Look for the money of (.+)$/, (m, t) => `የ${t(m[1])}ን ገንዘብ ፈልግ`],
   [/^Pick the goods for (.+)$/, (m, t) => `ለ${t(m[1])} ዕቃዎቹን አዘጋጅ`],
@@ -3367,6 +3406,7 @@ export const R: [RegExp, F][] = [
   [/^New member (.+)$/, m => `አዲስ አባል ${m[1]}`],
   [/^Held home (\S+) for (\d+) hours$/, m => `ቤት ${m[1]}ን ለ${m[2]} ሰዓት ያዘ`],
   [/^Recorded (Br .+) for home (\S+), (.+)$/, (m, t) => `ለቤት ${m[2]} ${t(m[1])} መዘገበ፣ ${m[3]}`],
+  [/^Recorded (.+), (Br [\d.,KMB]+)$/, (m, t) => `${t(m[1])}፣ ${t(m[2])} መዘገበ`],
   [/^Paid salaries for (.+)$/, m => `የ${m[1]} ደመወዝ ከፈለ`],
   [/^Construction paid Trading (.+)$/, (m, t) => `ግንባታ ለንግድ ${t(m[1])} ከፈለ`],
   [/^Verified daily report (.+)$/, m => `የዕለት ሪፖርት ${m[1]}ን አረጋገጠ`],
