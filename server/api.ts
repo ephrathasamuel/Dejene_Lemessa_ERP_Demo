@@ -7,6 +7,7 @@ import { OTHER, wrongUnit, check } from '../src/auth'
 import { verify } from '../src/cert-core'
 import type { RoleId, State } from '../src/types'
 import { scope } from '../src/scope'
+import { mayFile, sniff } from '../src/files'
 import { enquire, WebError } from '../src/web'
 
 export interface KV { get(k: string): Promise<string | null>; add(k: string, v: string): Promise<boolean>; set(k: string, v: string): Promise<void>; del(k: string): Promise<void> }
@@ -49,17 +50,37 @@ function clean(a: any) {
   if (!a || typeof a !== 'object' || Array.isArray(a) || typeof a.t !== 'string') return false
   return Object.entries(a).every(([k, v]) => v === null || typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v.length <= (k === 'sig' ? 8000 : 600)) || (PARTS.includes(k) && typeof v === 'object'))
 }
+/* A photo or PDF. The content has its own record and a name nobody can guess, the list only points to it. */
+const BLOB = P + 'file:'
+async function store(kv: KV, who: RoleId, f: any): Promise<Response> {
+  if (typeof f?.data !== 'string' || typeof f.ref !== 'string' || typeof f.name !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(f.data)) return json({ error: 'Not readable.' }, 400)
+  const b = Uint8Array.from(atob(f.data), c => c.charCodeAt(0)), type = sniff(b); if (!type) return json({ error: 'Only photos and PDF files.' }, 415)
+  const key = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); let put = false
+  for (let i = 0; i < 6; i++) {
+    const { rev, s } = await load(kv, i > 1), now = Math.max(Date.now(), s.now); let next: State
+    try { next = act(tick(s, now), who, { t: 'fileAdd', ref: f.ref, name: f.name, type, size: b.length, key }, now) } catch (e) { if (put) await kv.del(BLOB + key); return json({ error: e instanceof RuleError ? e.message : 'That step is not possible.', rev, state: view(s, who) }, 409) }
+    if (!put) { await kv.add(BLOB + key, f.data); put = true }
+    if (await save(kv, rev + 1, next)) return json({ rev: rev + 1, state: view(next, who) })
+    await wait(60 + Math.random() * 160)
+  }
+  await kv.del(BLOB + key); return json({ error: 'Many people are saving at once. Try again.' }, 503)
+}
 export async function handle(req: Request, kv: KV | null): Promise<Response> {
   if (!kv) return json({ off: true }, 501)
   try {
     if (req.method === 'GET') {
       const who = await bearer(req, kv); if (!who) return json({ error: 'Please sign in again.' }, 401)
+      const key = new URL(req.url).searchParams.get('file')
+      if (key) {
+        const { s } = await load(kv), f = s.files.find(x => x.key === key); if (!f || !mayFile(s, who, f.ref)) return json({ error: 'This file is not here.' }, 404)
+        const data = await kv.get(BLOB + key); return data ? json({ type: f.type, data }) : json({ error: 'This file is not here any more.' }, 404)
+      }
       const have = Number(new URL(req.url).searchParams.get('rev')) || 0
       if (have && Number(await kv.get(P + 'rev')) === have) return json({ rev: have })
       const x = await load(kv); return json({ rev: x.rev, state: view(x.s, who) })
     }
     if (req.method !== 'POST') return json({ error: 'Not allowed.' }, 405)
-    const text = await req.text(); if (text.length > 24_000) return json({ error: 'That is too large.' }, 413)
+    const text = await req.text(); if (text.length > (text.startsWith('{"file":') ? 900_000 : 24_000)) return json({ error: 'That is too large.' }, 413)
     let b: any; try { b = JSON.parse(text) } catch { return json({ error: 'Not readable.' }, 400) }
     if (b?.login) {
       const id = check(b.login.user, b.login.pass); if (!id) { await wait(400); return json({ error: 'The user name or password is not right.' }, 403) }
@@ -77,8 +98,9 @@ export async function handle(req: Request, kv: KV | null): Promise<Response> {
       return json({ error: 'Many people are writing at once. Try again.' }, 503)
     }
     /* Who is acting comes from the signed pass, never from the message. */
-    const who = await bearer(req, kv), a = b?.action; if (!who) return json({ error: 'Please sign in again.' }, 401)
-    if (!clean(a)) return json({ error: 'Not a valid step.' }, 400)
+    const who = await bearer(req, kv), a = b?.action; let gone = ''; if (!who) return json({ error: 'Please sign in again.' }, 401)
+    if (b?.file) return await store(kv, who, b.file)
+    if (!clean(a) || a.t === 'fileAdd') return json({ error: 'Not a valid step.' }, 400)
     for (let i = 0; i < 6; i++) {
       const { rev, s } = await load(kv, i > 1), now = Math.max(Date.now(), s.now)
       let next: State
@@ -88,9 +110,10 @@ export async function handle(req: Request, kv: KV | null): Promise<Response> {
           const r = s.reqs.find(x => x.id === a.id), k = s.keys.find(x => x.serial === a.cert.serial)
           if (!r || !k || !await verify(k.jwk, signText(r), String(a.cert.value))) return json({ error: 'The signature does not match this request. Open it again and sign.', rev, state: view(s, who) }, 409)
         }
+        if (a.t === 'fileDel') gone = s.files.find(x => x.id === a.id)?.key || ''
         try { next = act(tick(s, now), who, a, now) } catch (e) { return json({ error: e instanceof RuleError ? e.message : 'That step is not possible.', rev, state: view(s, who) }, 409) }
       }
-      if (await save(kv, rev + 1, next)) return json({ rev: rev + 1, state: view(next, who) })
+      if (await save(kv, rev + 1, next)) { if (gone) await kv.del(BLOB + gone); return json({ rev: rev + 1, state: view(next, who) }) }
       await wait(60 + Math.random() * 160)
     }
     return json({ error: 'Many people are saving at once. Try again.' }, 503)

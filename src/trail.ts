@@ -7,7 +7,7 @@ export interface Stop { role: RoleId; text: string; at?: number; state: 'done' |
 export interface Doc { id: string; div: Req['div']; kind: string; title: string; amount: number; at: number; stops: Stop[]; now?: Stop }
 type Raw = [role: RoleId, done: string, todo: string, ok: boolean, at?: number]
 const REFUND = 'Refund'
-const REQ: Partial<Record<Req['type'], string>> = { payment_cert: 'Contractor payment', site_material: 'Site materials', purchase_order: 'Import order', payroll: 'Salaries', journal: 'Book entry', unit_contract: 'Home contract', unit_refund: REFUND, gym_refund: REFUND, variation: 'Change of work' }
+const REQ: Partial<Record<Req['type'], string>> = { payment_cert: 'Contractor payment', site_material: 'Site materials', purchase_order: 'Import order', payroll: 'Salaries', journal: 'Book entry', asset_out: 'Equipment leaves', unit_contract: 'Home contract', unit_refund: REFUND, gym_refund: REFUND, variation: 'Change of work' }
 
 function line(s: State, ref: string, raw: Raw[], over = false): Stop[] {
   let open = false

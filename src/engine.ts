@@ -1,8 +1,12 @@
+import { gear, here, KINDS, ofDiv, ranFor, ready, unlabelled, wearNow, worth } from './assets'
+import { isEan } from './codes'
+import { filesOf, MAX, mayFile, PER, DAILY, settled, TYPES } from './files'
+import { balance, count, decider, KINDS as LEAVES, live, maySay, meIn, next, okDay, person, sickUsed } from './leave'
 import { LEAD } from './web'
 import { askWhom, below, chain, DISC_TOP, doorShut, fixedPage, GOALS, may, offer, overOf, PAGE_NAME, setsAccess, setsGoal } from './control'
 import { KEEP_MAX, RETURN_DAYS, COUNT_MAX, creditRoom, expired, kgOf, onRoad, OWN, owed, picked, QUOTE_DAYS, sum, TRUCKS } from './flow'
 import type { Div, QLine, Req, ReqType, RoleId, State } from './types'
-import { ACC, bal, earnedNow, invoice, LOCKED, payRow, paySum, post as book, shipPay, splitVat, testReg } from './books'
+import { ACC, bal, earnedNow, invoice, LOCKED, payRow, payStaff, paySum, post as book, shipPay, splitVat, testReg } from './books'
 import { base, GROUPS, items, locOf, priceFor, saleText, LIMITS, REQ_NAME, BUYER, BUY_HEAD, BUY_MAX, FLOAT, HEAD, mayPay, okNext, BOOK, FIN, ROUND_OK, SAFETY, TILL, TILLS, keepsBooks, PAPER_ACC, SLIP_ACC, SLIP_MAX, TEAMS, toPay, USE, wage, withheld, goods, cashOf, icBalance, available, birr, boqLeft, br, budget, buildRoute, canDecide, certLines, certPay, clash, closedToday, current, DAY, dayKey, expectedCash, fingerprint, HOUR, landed, LOCS, mState, netPrice, num, PAY_METHODS, PLANS, role, schedule, SERVICES, SHOWROOMS, siteP, sku, STAGES, unitPaid } from './rules'
 
 export class RuleError extends Error {}
@@ -65,10 +69,16 @@ function apply(s: State, q: Req) {
   } else if (q.type === 'journal') {
     book(s, d.div, q.id, q.title, d.lines)
     for (const [a, n] of d.lines as [string, number][]) if (a === '1000' || a === '1010') s.money.push({ at: s.now, div: d.div, dir: n > 0 ? 'in' : 'out', amount: Math.abs(n), text: q.title, ref: q.id, cash: a === '1000' })
+  } else if (q.type === 'asset_out') {
+    const a = s.assets.find(x => x.id === d.asset)!, vat = Math.round(d.price * 0.15), total = d.price + vat
+    book(s, a.div, q.id, d.price ? `${a.name} sold to ${d.to}` : `${a.name} taken off the list`, [[1010, total], [2100, -vat], [1510, a.worn], [1500, -a.cost], [4300, worth(a) - d.price]])
+    if (total) { s.money.push({ at: s.now, div: a.div, dir: 'in', amount: total, text: `Sold ${a.name}`, ref: q.id }); invoice(s, a.div, 'invoice', d.to, a.name, total, vat, q.id) }
+    a.status = 'out'; a.out = { at: s.now, price: d.price, to: d.to }
   }
 }
 function undo(s: State, q: Req) {
   if (q.type === 'sale_discount') s.sales.find(v => v.id === q.data.sale)!.status = 'cancelled'
+  if (q.type === 'asset_out') s.assets.find(x => x.id === q.data.asset)!.status = 'use'
   if (q.type === 'payroll') s.payruns.find(p => p.id === q.data.run)!.status = 'stopped'
   if (q.type === 'payment_cert') { const c = s.certs.find(x => x.id === q.data.cert); if (c) s.certs = s.certs.filter(x => x !== c) }
 }
@@ -121,7 +131,7 @@ const poLines = (s: State, L: { sku: string; qty: number }[], amt: number): [str
 /* A request that was sent back is really changed: new numbers, checked by the same rules, counted again. */
 function mend(s: State, q: Req, f: any) {
   const d = q.data, goodsOf = () => { const L = f.lines; need(Array.isArray(L) && L.length > 0 && L.length <= 40 && new Set(L.map((l: any) => l?.sku)).size === L.length, 'Write each item once.'); return L.map((l: any) => { need(s.skus.some(k => k.id === l?.sku), 'Choose an item.'); posInt(l.qty, 'Quantity'); return { sku: l.sku as string, qty: l.qty as number } }) }
-  if (q.type === 'payroll') { const p = s.payruns.find(x => x.id === d.run)!; p.rows = s.staff.map(payRow); p.status = 'waiting'; Object.assign(q, payLines(p.rows)); return }
+  if (q.type === 'payroll') { const p = s.payruns.find(x => x.id === d.run)!; p.rows = payStaff(s, p.month, p.id); p.status = 'waiting'; Object.assign(q, payLines(p.rows)); return }
   if (q.type === 'site_material' && f.lines) { const L = goodsOf(), amt = L.reduce((n: number, l: { sku: string; qty: number }) => n + l.qty * siteP(s, l.sku), 0), b = s.boq.find(x => x.code === d.boq)!; need(amt <= boqLeft(s, b), `${b.name} has ${br(boqLeft(s, b))} left in the budget. Ask for a change of work first.`); d.lines = L; q.amount = Math.round(amt); q.lines = siteLines(s, L, d.boq, amt); return }
   if (q.type === 'purchase_order' && f.lines) { const L = goodsOf(), amt = L.reduce((n: number, l: { sku: string; qty: number }) => n + l.qty * sku(s, l.sku).usd * 164, 0); d.lines = L; q.amount = Math.round(amt); q.lines = poLines(s, L, amt); return }
   if (f.disc !== undefined && (q.type === 'sale_discount' || q.type === 'unit_price')) {
@@ -412,7 +422,7 @@ const H: Record<string, (s: State, who: RoleId, a: any) => void> = {
   staffSet(s, who, a) { only(who, 'hr'); const e = s.staff.find(x => x.id === a.id)!; need(e, 'Not found.'); need(!s.payruns.some(p => p.month === s.day.slice(0, 7) && !['stopped', 'returned'].includes(p.status)), 'This month is already prepared.'); need(Number.isInteger(a.absent) && a.absent >= 0 && a.absent <= 26, 'Absent days must be between 0 and 26.'); need(Number.isFinite(a.overtime) && a.overtime >= 0 && a.overtime <= 80, 'Overtime must be between 0 and 80 hours.'); e.absent = a.absent; e.overtime = a.overtime; log(s, who, `Changed absence or overtime for ${e.id}`, e.id) },
   payNew(s, who) {
     only(who, 'hr'); const month = s.day.slice(0, 7); need(!s.payruns.some(p => p.month === month && p.status !== 'stopped'), 'This month is already prepared.')
-    const rows = s.staff.map(payRow), t = payLines(rows), k = id(s, 'PR'), q = raise(s, who, 'payroll', 'trading', `Payroll for ${s.staff.length} people`, 'Absence and overtime are checked.', t.amount, { run: k, month }, t.lines)
+    const rows = payStaff(s, month), t = payLines(rows), k = id(s, 'PR'), q = raise(s, who, 'payroll', 'trading', `Payroll for ${s.staff.length} people`, 'Absence and overtime are checked.', t.amount, { run: k, month }, t.lines)
     s.payruns.unshift({ id: k, month, status: 'waiting', rows, reqId: q.id, at: s.now })
   },
   payOut(s, who, a) {
@@ -681,6 +691,57 @@ const H: Record<string, (s: State, who: RoleId, a: any) => void> = {
   faultNew(s, who, a) { only(who, 'attendant', 'trainer', 'reception', 'therapist', 'bath', 'sup_fitness'); const what = words(a.what, 4, 'Write what is wrong.'), place = words(a.place, 3, 'Write where it is.'), k = id(s, 'FT'); s.faults.unshift({ id: k, at: s.now, what, place, by: who }); log(s, who, `Reported: ${what}`, k) },
   faultFix(s, who, a) { only(who, 'sup_fitness'); const f = s.faults.find(x => x.id === a.id)!; need(f && !f.fixed, 'This one is already solved.'); f.how = words(a.how, 4, 'Write how it was solved.'); f.fixed = s.now; log(s, who, `Solved: ${f.what}`, f.id) },
 towels(s, who, a) { only(who, 'attendant'); posInt(a.qty, 'Quantity'); need(a.qty <= 300, 'That is too much.'); const x = s.supplies.find(v => v.id === 'towel')!; x.left += a.qty; log(s, who, `Added ${num(a.qty)} clean towels`, x.id) },
+  /* ---------- Equipment ---------- */
+  assetNew(s, who, a) {
+    const p = s.papers.find(x => x.id === a.bill)!; books(who, p?.div); need(p.acc === '1500' && unlabelled(s).includes(p), 'This bill already has its labels.'); need(ready(p), 'This large bill is not agreed yet.')
+    const n = a.pieces ?? 1, name = words(a.name, 3, 'Write what it is.'), place = words(a.place, 3, 'Write where it stands.'), keeper = words(a.keeper, 3, 'Write who looks after it.'); need(Number.isInteger(n) && n > 0 && n <= 40, 'Between 1 and 40 pieces.'); need(typeof a.kind === 'string' && Object.keys(KINDS).includes(a.kind), 'Choose the kind.'); need(Number.isInteger(a.life) && a.life >= 12 && a.life <= 480, 'It stays between 1 and 40 years.')
+    const one = Math.floor(p.net / n); let first = ''
+    for (let i = 0; i < n; i++) { const k = id(s, 'FA'); first ||= k; s.assets.push({ id: k, div: p.div, name: n > 1 ? `${name}, number ${i + 1}` : name, kind: a.kind, place, keeper, bought: p.at, cost: i ? one : p.net - one * (n - 1), life: a.life, worn: 0, status: 'use', seen: s.now, seenBy: who, bill: p.id }) }
+    log(s, who, `Gave ${n} ${n === 1 ? 'label' : 'labels'} for ${name}`, first)
+  },
+  /* Once a month and once per company. */
+  depRun(s, who, a) {
+    books(who, a.div); const d = a.div as Div, month = s.day.slice(0, 7); need(!ranFor(s, d), 'The wear of this month is already written.'); const L = ofDiv(s, d), total = L.reduce((n, x) => n + wearNow(x, s.now), 0); need(total > 0, 'Nothing loses value this month.')
+    for (const x of L) x.worn += wearNow(x, s.now); s.deps.unshift({ div: d, month, amount: total, at: s.now, by: who }); const k = id(s, 'WE'); book(s, d, k, `Wear of equipment, ${month}`, [[5300, total], [1510, -total]]); log(s, who, `Wrote the wear of ${month}, ${birr(total)}`, k)
+  },
+  assetSet(s, who, a) {
+    const x = s.assets.find(v => v.id === a.id)!; need(x && gear(who, x.div), 'Only the people who keep the books of this company can do this.'); need(x.status === 'use' || x.status === 'repair', 'This one is leaving or already gone.'); need(['use', 'repair'].includes(a.status), 'Choose the state.')
+    const place = words(a.place, 3, 'Write where it stands.'), keeper = words(a.keeper, 3, 'Write who looks after it.'), note = a.status === 'repair' ? words(a.note, 4, 'Write what is broken.') : String(a.note || '').trim().slice(0, 120), was = x.place
+    Object.assign(x, { place, keeper, status: a.status, note: note || undefined }); log(s, who, place !== was ? `Moved ${x.name} from ${was} to ${place}` : `Changed the card of ${x.name}`, x.id)
+  },
+  assetSeen(s, who, a) { const x = s.assets.find(v => v.id === a.id)!; need(x && gear(who, x.div), 'Only the people who keep the books of this company can do this.'); need(here(x), 'This one already left the company.'); x.seen = s.now; x.seenBy = who; log(s, who, `Saw ${x.name} at ${x.place}`, x.id) },
+  assetOut(s, who, a) {
+    const x = s.assets.find(v => v.id === a.id)!; need(x && (who === FIN[x.div] || who === 'acct_' + x.div), 'Only the accountant or finance head of this company can do this.'); need(x.status === 'use' || x.status === 'repair', 'This one is leaving or already gone.'); const sold = a.how === 'sold'; need(sold || a.how === 'gone', 'Choose how it leaves.')
+    const price = sold ? a.price : 0, to = sold ? words(a.to, 3, 'Write who buys it.') : '', why = words(a.why, 5, 'Write why it leaves.'); if (sold) { posInt(price, 'The price'); need(price <= 500_000_000, 'That amount is too large.') }
+    x.status = 'asked'; raise(s, who, 'asset_out', x.div, sold ? `Sell ${x.name}` : `Take ${x.name} off the list`, why, Math.max(price, worth(x)), { asset: x.id, price, to }, [['Equipment', `${x.id}, ${x.name}`], ['Paid when it was bought', birr(x.cost)], ['Worth in the books', birr(worth(x))], ...(sold ? [['Buyer', to], ['Price before VAT', birr(price)], [price >= worth(x) ? 'Gain' : 'Loss', birr(Math.abs(price - worth(x)))]] as [string, string][] : [['Loss', birr(worth(x))]] as [string, string][])])
+  },
+  /* ---------- Days off ---------- */
+  leaveAsk(s, who, a) {
+    const p = a.who ? person(s, a.who)! : meIn(s, who)!; need(p, 'Choose a person.'); need(p.role === who || who === 'hr', 'You can ask only for yourself.'); const K = typeof a.kind === 'string' && Object.keys(LEAVES).includes(a.kind) ? LEAVES[a.kind] : undefined; if (!K) throw new RuleError('Choose the kind of leave.')
+    need(okDay(a.from) && okDay(a.to) && a.from <= a.to, 'The last day comes after the first day.'); const early = a.kind === 'sick' ? -30 : who === 'hr' ? -30 : 0; need(a.from >= next(s.day, early), a.kind === 'sick' ? 'Sick days can be written up to 30 days back.' : 'Choose a day from today on.'); need(a.from <= next(s.day, 365) && a.to <= next(a.from, 200), 'That is too far away.')
+    const n = count(a.kind, a.from, a.to); need(n > 0, 'These days are free anyway.'); if (K.max) need(n <= K.max, `${K.name}: at most ${K.max} days ${K.per}.`)
+    const hit = s.leaves.find(l => l.who === p.id && live(l) && l.from <= a.to && l.to >= a.from); need(!hit, `These days cross ${hit?.id}, which is already written.`)
+    if (a.kind === 'annual') { const b = balance(s, p); need(b.all > 0, 'Annual leave begins after one year of work.'); need(n <= b.left, `Only ${Math.max(0, b.left)} days of annual leave are left.`) }
+    if (a.kind === 'sick') need(sickUsed(s, p.id, a.to) + n <= K.max, 'More than 180 sick days in 12 months. Speak with HR.')
+    const note = String(a.note || '').trim().slice(0, 120); need(!['family', 'unpaid'].includes(a.kind) || note.length > 3, 'Write a short reason.')
+    const l: State['leaves'][0] = { id: id(s, 'LV'), who: p.id, kind: a.kind, from: a.from, to: a.to, days: n, note, at: s.now, by: who, status: 'waiting' }; s.leaves.unshift(l)
+    /* Nobody stands above the Chief Executive Officer, so these days are only written down. */
+    if (!decider(p)) Object.assign(l, { status: 'yes', done: s.now, doneBy: who }); log(s, who, `Asked for ${n} ${n === 1 ? 'day' : 'days'} off${p.role === who ? '' : ` for ${p.name}`}`, l.id)
+  },
+  leaveSay(s, who, a) {
+    const l = s.leaves.find(x => x.id === a.id)!; need(l, 'Not found.'); need(l.status === 'waiting', 'This was already answered.'); need(maySay(s, l, who), 'This does not wait for you.'); const p = person(s, l.who)!, answer = a.yes ? String(a.note || '').trim().slice(0, 120) : words(a.note, 4, 'Write why, so the person can plan again.')
+    Object.assign(l, { status: a.yes ? 'yes' : 'no', done: s.now, doneBy: who, answer: answer || undefined }); log(s, who, `${a.yes ? 'Agreed to' : 'Said no to'} the days off of ${p.name}`, l.id)
+  },
+  leaveBack(s, who, a) { const l = s.leaves.find(x => x.id === a.id)!; need(l, 'Not found.'); need(person(s, l.who)?.role === who || who === 'hr', 'Only the person or HR can take this back.'); need(l.status === 'waiting' || (l.status === 'yes' && l.from > s.day), 'These days already began.'); l.status = 'gone'; log(s, who, `Took back ${l.id}`, l.id) },
+  /* ---------- Papers and photos ---------- */
+  fileAdd(s, who, a) {
+    need(typeof a.ref === 'string' && mayFile(s, who, a.ref), 'You cannot add a file here.'); const name = String(a.name || '').replace(/[\\/<>:"|?*\u0000-\u001f]/g, ' ').trim().slice(0, 80); need(name, 'The file needs a name.'); need(Object.keys(TYPES).includes(a.type), 'Only photos and PDF files.'); need(Number.isInteger(a.size) && a.size > 0 && a.size <= MAX, `This file is too large. At most ${Math.round(MAX / 1000)} KB.`); need(/^[0-9a-f]{32}$/.test(a.key) && !s.files.some(f => f.key === a.key), 'Try again.')
+    need(filesOf(s, a.ref).length < PER, `At most ${PER} files on one paper.`); need(s.files.length < DAILY, 'The demonstration keeps no more files today.')
+    s.files.unshift({ id: id(s, 'FL'), key: a.key, ref: a.ref, name, type: a.type, size: a.size, at: s.now, by: who }); log(s, who, `Added a file to ${a.ref}`, a.ref)
+  },
+  fileDel(s, who, a) { const f = s.files.find(x => x.id === a.id)!; need(f, 'Not found.'); need(f.by === who, 'Only the person who added it can remove it.'); need(!settled(s, f.ref), 'Somebody already agreed. The files stay with the paper.'); s.files = s.files.filter(x => x !== f); log(s, who, `Removed a file from ${f.ref}`, f.ref) },
+  /* ---------- The code of the factory on the box ---------- */
+  eanSet(s, who, a) { only(who, 'stock', 'store'); const k = s.skus.find(x => x.id === a.sku)!; need(k, 'Choose an item.'); const e = String(a.ean || '').trim(), v = /^\d{12}$/.test(e) ? '0' + e : e; if (!v) { k.ean = undefined; log(s, who, `Removed the box code of ${k.name}`, k.id); return } need(isEan(v), 'These numbers are not a complete box code. Scan it again.'); const o = s.skus.find(x => x.ean === v && x !== k); need(!o, `This code already belongs to ${o?.name}.`); k.ean = v; log(s, who, `Learned the box code of ${k.name}`, k.id) },
 }
 
 /* Holds that passed 48 hours free the home again. */

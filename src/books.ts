@@ -1,19 +1,22 @@
 import type { Div, Entry, Invoice, PayRow, Staff, State } from './types'
+import { here, ofDiv, unlabelled, worth } from './assets'
 import { advances } from './flow'
+import { offPay } from './leave'
+import { wearYear } from './seed-parts'
 import { cashOf, deferred, fingerprint, goods, icBalance, landed, unitPaid, VAT } from './rules'
 
 /* ---------- Accounts ---------- */
 export type Group = 'asset' | 'debt' | 'owner' | 'income' | 'cost'
 export const ACC: Record<string, [string, Group]> = {
   1000: ['Cash in hand', 'asset'], 1010: ['Bank and Telebirr', 'asset'], 1100: ['Customers owe us', 'asset'], 1200: ['Goods in stock', 'asset'], 1210: ['Goods on the way from suppliers', 'asset'],
-  1300: ['Building under construction', 'asset'], 1310: ['Advances to contractors', 'asset'], 1400: ['Owed by our own companies', 'asset'], 1500: ['Equipment and vehicles', 'asset'], 1600: ['VAT paid on purchases', 'asset'], 1610: ['Withholding tax paid at customs', 'asset'],
+  1300: ['Building under construction', 'asset'], 1310: ['Advances to contractors', 'asset'], 1400: ['Owed by our own companies', 'asset'], 1500: ['Equipment and vehicles', 'asset'], 1510: ['Wear of equipment so far', 'asset'], 1600: ['VAT paid on purchases', 'asset'], 1610: ['Withholding tax paid at customs', 'asset'],
   2000: ['Suppliers', 'debt'], 2100: ['VAT collected', 'debt'], 2110: ['Payroll tax and pension to pay', 'debt'], 2120: ['Tax held back from suppliers', 'debt'], 2200: ['Buyer payments held', 'debt'], 2210: ['Memberships paid in advance', 'debt'], 2220: ['Customers paid before delivery', 'debt'], 2300: ['Held back from contractors', 'debt'], 2400: ['Owed to our own companies', 'debt'],
   3000: ["Owners' capital", 'owner'],
-  4000: ['Sales', 'income'], 4010: ['Sales to our own companies', 'income'], 4100: ['Membership income', 'income'], 4110: ['Spa income', 'income'], 4200: ['Kept from cancelled homes', 'income'],
-  5000: ['Cost of goods sold', 'cost'], 5010: ['Broken goods and cost differences', 'cost'], 5100: ['Salaries and employer pension', 'cost'], 5200: ['Rent, power and office costs', 'cost'], 5210: ['Transport and fuel', 'cost'], 5220: ['Repairs and cleaning', 'cost'], 5230: ['Advertising', 'cost'],
+  4000: ['Sales', 'income'], 4010: ['Sales to our own companies', 'income'], 4100: ['Membership income', 'income'], 4110: ['Spa income', 'income'], 4200: ['Kept from cancelled homes', 'income'], 4300: ['Gain or loss on sold equipment', 'income'],
+  5000: ['Cost of goods sold', 'cost'], 5010: ['Broken goods and cost differences', 'cost'], 5100: ['Salaries and employer pension', 'cost'], 5200: ['Rent, power and office costs', 'cost'], 5210: ['Transport and fuel', 'cost'], 5220: ['Repairs and cleaning', 'cost'], 5230: ['Advertising', 'cost'], 5300: ['Wear of equipment', 'cost'],
 }
 /* These follow daily work, so nobody can write to them by hand. */
-export const LOCKED = ['1100', '1200', '1210', '1300', '1400', '2110', '2200', '2210', '2220', '2400']
+export const LOCKED = ['1100', '1200', '1210', '1300', '1400', '1500', '1510', '2110', '2200', '2210', '2220', '2400', '4300', '5300']
 
 export function post(s: State, div: Div, ref: string, text: string, lines: [number | string, number][]) {
   const l = lines.map(([a, n]) => [String(a), Math.round(n)] as [string, number]).filter(x => x[1] !== 0)
@@ -38,6 +41,7 @@ export function checks(s: State): Check[] {
     { name: 'Goods in stock', books: T[1200] || 0, work: goods(s) }, { name: 'Customers owe us', books: T[1100] || 0, work: s.customers.reduce((a, c) => a + c.balance, 0) },
     { name: 'Customers paid before delivery', books: -(T[2220] || 0), work: advances(s) },
     { name: 'Building cost', books: C[1300] || 0, work: s.boq.reduce((a, b) => a + b.actual, 0) }, { name: 'Buyer payments held', books: -(C[2200] || 0), work: s.units.reduce((a, u) => a + unitPaid(u), 0) },
+    { name: 'Equipment after wear', books: [T, C, F].reduce((a, b) => a + (b[1500] || 0) + (b[1510] || 0), 0), work: s.assets.filter(here).reduce((a, x) => a + worth(x), 0) + unlabelled(s).reduce((a, p) => a + p.net, 0) },
     { name: 'Owed between our companies', books: T[1400] || 0, work: icBalance(s) }, { name: 'The same debt in Construction', books: -(C[2400] || 0), work: s.interco.reduce((a, x) => a + x.bought - x.paid, 0) },
   ]
 }
@@ -66,6 +70,8 @@ export function payRow(e: Staff): PayRow {
   const overtime = Math.round(e.basic / 208 * 1.5 * e.overtime), absent = Math.round(e.basic / 26 * e.absent), taxable = Math.max(0, e.basic - absent + overtime), tax = incomeTax(taxable), base = Math.max(0, e.basic - absent), pension = Math.round(base * 0.07)
   return { id: e.id, name: e.name, job: e.job, div: e.div, basic: e.basic, transport: e.transport, overtime, absent, taxable, tax, pension, employer: Math.round(base * 0.11), net: taxable + e.transport - tax - pension }
 }
+/* Days without pay from the leave list are added to the absence that HR writes down. */
+export const payStaff = (s: State, month: string, skip?: string): PayRow[] => s.staff.map(e => { const off = Math.min(26 - e.absent, offPay(s, e.id, month, skip)); return off > 0 ? { ...payRow({ ...e, absent: e.absent + off }), off } : payRow(e) })
 export const paySum = (rows: PayRow[]) => rows.reduce((a, r) => ({ gross: a.gross + r.taxable + r.transport, tax: a.tax + r.tax, pension: a.pension + r.pension, employer: a.employer + r.employer, net: a.net + r.net }), { gross: 0, tax: 0, pension: 0, employer: 0, net: 0 })
 
 /* ---------- Invoices ---------- */
@@ -80,9 +86,10 @@ export function invoice(s: State, div: Div, kind: Invoice['kind'], to: string, w
 /* ---------- Opening balances ---------- */
 export function opening(s: State) {
   const at = s.now, entry = (div: Div, l: [string, number][]) => { const x = l.map(([a, n]) => [a, Math.round(n)] as [string, number]); x.push(['3000', -x.reduce((a, b) => a + b[1], 0)]); s.journal.push({ id: 'JE ' + ++s.seq, at, div, ref: 'Opening', text: 'Balances brought in this morning', lines: x.filter(z => z[1]) } as Entry) }
+  const gearOf = (d: Div): [string, number][] => [['1500', ofDiv(s, d).reduce((a, x) => a + x.cost, 0)], ['1510', -ofDiv(s, d).reduce((a, x) => a + x.worn, 0)], ['5300', wearYear(s, d)]]
   const sum = (d: Div) => s.history[d].reduce((a, b) => a + b, 0) + s.money.filter(m => m.div === d && m.dir === 'in').reduce((a, m) => a + m.amount, 0)
   const sales = sum('trading') / 1.15, gym = sum('fitness') / 1.15, X = s.interco.reduce((a, x) => a + x.sold - x.credit, 0), Xc = s.interco.reduce((a, x) => a + x.cost, 0), boq = s.boq.reduce((a, b) => a + b.actual, 0)
-  entry('trading', [['1000', 420_000], ['1010', cashOf(s, 'trading') - 420_000], ['1100', s.customers.reduce((a, c) => a + c.balance, 0)], ['1200', goods(s)], ['1210', s.ships.reduce((a, h) => a + h.booked, 0)], ['1400', X], ['1500', 21_400_000], ['1600', 2_180_000], ['1610', 940_000], ['2220', -advances(s)], ['2000', -9_400_000], ['2100', -3_260_000], ['4000', -sales], ['4010', -X], ['5000', sales * 0.74 + Xc], ['5010', 612_000], ['5100', 5_850_000], ['5200', 11_300_000]])
-  entry('construction', [['1000', s.float], ['1010', cashOf(s, 'construction') - s.float], ['1300', boq], ['1310', 48_500_000], ['1500', 63_800_000], ['2000', -31_200_000], ['2200', -s.units.reduce((a, u) => a + unitPaid(u), 0)], ['2300', -21_700_000], ['2400', -X], ['5100', 4_120_000], ['5200', 2_480_000]])
-  entry('fitness', [['1000', 64_000], ['1010', cashOf(s, 'fitness') - 64_000], ['1500', 38_600_000], ['1600', 96_000], ['2000', -610_000], ['2100', -292_000], ['2210', -deferred(s)], ['4100', -gym * 0.76], ['4110', -gym * 0.24], ['5100', 3_340_000], ['5200', 4_950_000]])
+  entry('trading', [['1000', 420_000], ['1010', cashOf(s, 'trading') - 420_000], ['1100', s.customers.reduce((a, c) => a + c.balance, 0)], ['1200', goods(s)], ['1210', s.ships.reduce((a, h) => a + h.booked, 0)], ['1400', X], ...gearOf('trading'), ['1600', 2_180_000], ['1610', 940_000], ['2220', -advances(s)], ['2000', -9_400_000], ['2100', -3_260_000], ['4000', -sales], ['4010', -X], ['5000', sales * 0.74 + Xc], ['5010', 612_000], ['5100', 5_850_000], ['5200', 11_300_000]])
+  entry('construction', [['1000', s.float], ['1010', cashOf(s, 'construction') - s.float], ['1300', boq], ['1310', 48_500_000], ...gearOf('construction'), ['2000', -31_200_000], ['2200', -s.units.reduce((a, u) => a + unitPaid(u), 0)], ['2300', -21_700_000], ['2400', -X], ['5100', 4_120_000], ['5200', 2_480_000]])
+  entry('fitness', [['1000', 64_000], ['1010', cashOf(s, 'fitness') - 64_000], ...gearOf('fitness'), ['1600', 96_000], ['2000', -610_000], ['2100', -292_000], ['2210', -deferred(s)], ['4100', -gym * 0.76], ['4110', -gym * 0.24], ['5100', 3_340_000], ['5200', 4_950_000]])
 }

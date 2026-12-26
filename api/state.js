@@ -1,3 +1,233 @@
+// src/leave.ts
+var KINDS$1 = {
+	annual: {
+		name: "Annual leave",
+		max: 0,
+		per: "",
+		work: true,
+		note: "16 working days after the first year, one more for every two further years."
+	},
+	sick: {
+		name: "Sick leave",
+		max: 180,
+		per: "in 12 months",
+		work: false,
+		note: "The first 30 days with full pay, the next 60 with half, the rest without. A doctor paper is needed."
+	},
+	maternity: {
+		name: "Maternity leave",
+		max: 120,
+		per: "each time",
+		work: true,
+		note: "120 working days with full pay, 30 before the birth and 90 after."
+	},
+	paternity: {
+		name: "Paternity leave",
+		max: 3,
+		per: "each time",
+		work: false,
+		note: "Three days in a row with full pay."
+	},
+	family: {
+		name: "Marriage or death in the family",
+		max: 3,
+		per: "each time",
+		work: true,
+		note: "Three working days with full pay."
+	},
+	unpaid: {
+		name: "Leave without pay",
+		max: 5,
+		per: "each time",
+		work: true,
+		note: "Up to five days, taken off the pay of the month."
+	}
+};
+var HOLIDAYS = [
+	"2027-01-07",
+	"2027-01-19",
+	"2027-03-02",
+	"2027-04-30",
+	"2027-05-01",
+	"2027-05-05"
+];
+var at = (day) => (/* @__PURE__ */ new Date(day + "T12:00:00")).getTime();
+var okDay = (d) => typeof d === "string" && /^20\d\d-\d\d-\d\d$/.test(d) && dayKey(at(d)) === d;
+var next = (day, n = 1) => dayKey(at(day) + n * DAY);
+var working = (day) => new Date(at(day)).getDay() !== 0 && !HOLIDAYS.includes(day);
+function days(from, to) {
+	const l = [];
+	for (let d = from; d <= to && l.length < 400; d = next(d)) l.push(d);
+	return l;
+}
+var count = (kind, from, to) => {
+	const l = days(from, to);
+	return KINDS$1[kind]?.work ? l.filter(working).length : l.length;
+};
+var person = (s, id) => s.people.find((p) => p.id === id);
+var meIn = (s, who) => s.people.find((p) => p.role === who);
+var decider = (p) => p.role ? bossOf(p.role) : HEAD[p.div];
+var live = (l) => l.status === "waiting" || l.status === "yes";
+var maySay = (s, l, who) => {
+	const p = person(s, l.who), b = p && decider(p);
+	return !!b && l.status === "waiting" && p.role !== who && (b === who || s.standin[b] === who);
+};
+var years = (p, now) => {
+	const a = new Date(p.from), b = new Date(now);
+	let y = b.getFullYear() - a.getFullYear();
+	if (b.getMonth() < a.getMonth() || b.getMonth() === a.getMonth() && b.getDate() < a.getDate()) y--;
+	return y;
+};
+var earned = (p, now) => {
+	const y = years(p, now);
+	return y < 1 ? 0 : 16 + Math.floor((y - 1) / 2);
+};
+function balance(s, p) {
+	const mine = s.leaves.filter((l) => l.who === p.id && l.kind === "annual"), n = (x) => mine.filter((l) => l.status === x).reduce((a, l) => a + l.days, 0), all = earned(p, s.now), took = p.used + n("yes"), wait = n("waiting");
+	return {
+		all,
+		took,
+		wait,
+		left: all - took - wait
+	};
+}
+var sickDays = (s, id) => s.leaves.filter((l) => l.who === id && l.kind === "sick" && l.status === "yes").flatMap((l) => days(l.from, l.to)).sort();
+var sickUsed = (s, id, to) => sickDays(s, id).filter((d) => d <= to && d > next(to, -365)).length;
+function unpaidDays(s, id, to) {
+	const plain = s.leaves.filter((l) => l.who === id && l.kind === "unpaid" && l.status === "yes").flatMap((l) => days(l.from, l.to)).filter((d) => d <= to && working(d)).length, S = sickDays(s, id);
+	return plain + S.filter((d) => d <= to && working(d)).reduce((a, d) => {
+		const n = S.filter((x) => x <= d && x > next(d, -365)).length;
+		return a + (n <= 30 ? 0 : n <= 90 ? .5 : 1);
+	}, 0);
+}
+function offPay(s, id, month, skip) {
+	const end = dayKey(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0, 12).getTime()), had = s.payruns.filter((r) => r.status !== "stopped" && r.id !== skip).reduce((a, r) => a + (r.rows.find((x) => x.id === id)?.off || 0), 0);
+	return Math.max(0, unpaidDays(s, id, end) - had);
+}
+var above = (p, who) => {
+	for (let b = decider(p); b; b = bossOf(b)) if (b === who) return true;
+	return false;
+};
+var full = (s, p, who) => {
+	const b = decider(p);
+	return p.role === who || who === "hr" || b === who || !!b && s.standin[b] === who;
+};
+function seen(s, who) {
+	const people = s.people.filter((p) => full(s, p, who) || above(p, who)), ok = new Map(people.map((p) => [p.id, full(s, p, who)]));
+	return {
+		people: people.map((p) => ok.get(p.id) ? p : {
+			...p,
+			used: 0
+		}),
+		leaves: s.leaves.filter((l) => ok.has(l.who) && (ok.get(l.who) || l.status === "yes")).map((l) => ok.get(l.who) ? l : {
+			...l,
+			kind: "away",
+			note: "",
+			answer: void 0
+		})
+	};
+}
+// src/web.ts
+var LEAD = {
+	quote: {
+		name: "Quotation request",
+		to: "/orders?tab=web",
+		desk: ["seller", "showroom"],
+		see: [
+			"seller",
+			"showroom",
+			"md_trading",
+			"ceo",
+			"coo"
+		]
+	},
+	home: {
+		name: "Home enquiry",
+		to: "/units?web=1",
+		desk: ["agent", "sales_head"],
+		see: [
+			"agent",
+			"sales_head",
+			"md_construction",
+			"ceo",
+			"coo"
+		]
+	},
+	gym: {
+		name: "Gym registration",
+		to: "/members?web=1",
+		desk: ["reception"],
+		see: [
+			"reception",
+			"sup_fitness",
+			"md_fitness",
+			"ceo",
+			"coo"
+		]
+	}
+};
+var FLOORS = [
+	["any", "Any floor"],
+	["low", "Floors 11 to 16"],
+	["mid", "Floors 17 to 22"],
+	["high", "Floors 23 to 27"]
+];
+var DAY_MAX = 60;
+var PHONE_MAX = 3;
+var WebError = class extends Error {};
+var need$1 = (ok, msg) => {
+	if (!ok) throw new WebError(msg);
+};
+var txt = (v, n) => String(typeof v === "string" ? v : "").replace(/\s+/g, " ").trim().slice(0, n);
+function enquire(old, a, now) {
+	need$1(a && typeof a === "object" && !a.website, "This could not be sent.");
+	const kind = a.kind;
+	need$1(typeof kind === "string" && Object.keys(LEAD).includes(kind), "This could not be sent.");
+	const name = txt(a.name, 80), phone = txt(a.phone, 20).replace(/\s/g, "").replace(/^\+251/, "0");
+	need$1(name.length >= 3, "Write your full name.");
+	need$1(/^0[79]\d{8}$/.test(phone), "Write a phone number with ten digits.");
+	const day = old.leads.filter((l) => dayKey(l.at) === dayKey(now));
+	need$1(day.length < DAY_MAX, "Many requests came today. Please call us.");
+	need$1(day.filter((l) => l.phone === phone).length < PHONE_MAX, "We already have your requests from today. We will call you.");
+	const s = structuredClone(old), l = {
+		id: `WEB ${++s.seq}`,
+		at: now,
+		kind,
+		name,
+		phone,
+		note: txt(a.note, 300) || void 0,
+		status: "new"
+	};
+	if (kind === "quote") {
+		need$1(Array.isArray(a.lines) && a.lines.length > 0 && a.lines.length <= 30, "Choose at least one product.");
+		need$1(new Set(a.lines.map((x) => x?.sku)).size === a.lines.length, "Write each product once.");
+		l.lines = a.lines.map((x) => {
+			need$1(s.skus.some((k) => k.id === x?.sku), "Choose a product from the list.");
+			need$1(Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 1e5, "Write a quantity between 1 and 100,000.");
+			return {
+				sku: x.sku,
+				qty: x.qty
+			};
+		});
+	}
+	if (kind === "home") {
+		need$1([
+			1,
+			2,
+			3
+		].includes(a.beds), "Choose the number of bedrooms.");
+		need$1(FLOORS.some((f) => f[0] === a.floor), "Choose a floor.");
+		l.beds = a.beds;
+		l.floor = a.floor;
+		l.visit = !!a.visit;
+	}
+	if (kind === "gym") {
+		need$1(typeof a.plan === "string" && Object.keys(PLANS).includes(a.plan), "Choose a plan.");
+		l.plan = a.plan;
+	}
+	s.leads.unshift(l);
+	return s;
+}
 var START = {
 	disc: {
 		seller: 5,
@@ -218,7 +448,8 @@ var PAGE_NAME = {
 	"/trail": "Paper trail",
 	"/finance": "Group finance",
 	"/payroll": "Payroll",
-	"/audit": "Activity record"
+	"/audit": "Activity record",
+	"/assets": "Equipment"
 };
 var offer = (id) => {
 	const d = role(id).div;
@@ -232,13 +463,15 @@ var offer = (id) => {
 		"/invoices",
 		"/bank",
 		"/trail",
-		"/audit"
+		"/audit",
+		"/assets"
 	] : [
 		...shared[d],
 		"/accounts",
 		"/invoices",
 		"/bank",
-		"/trail"
+		"/trail",
+		"/assets"
 	];
 };
 var pagesOf = (s, id) => {
@@ -266,7 +499,8 @@ var DOOR = [
 	[["/attendance"], "mark crewAdd"],
 	[["/members"], "checkin renew join freeze memberBack"],
 	[["/spa", "/shift"], "book bookMove classJoin"],
-	[["/payroll"], "staffSet payOut"]
+	[["/payroll"], "staffSet payOut"],
+	[["/assets"], "assetNew depRun assetSet assetSeen assetOut"]
 ];
 function doorShut(s, who, t) {
 	const d = DOOR.find((x) => x[1].split(" ").includes(t));
@@ -1178,6 +1412,15 @@ var ROLES = [
 		pages: ["/rounds", "/tasks"]
 	}
 ];
+for (const r of ROLES) {
+	r.pages = [...r.pages, "/leave"];
+	if ([
+		"ceo",
+		"cfo",
+		"coo",
+		"finance"
+	].includes(r.id) || /^(md|fin|acct)_/.test(r.id)) r.pages.push("/assets");
+}
 var base = (id) => (id || "").replace(/^(seller|showroom)[2-5]$/, "$1");
 var locOf = (id) => "sr" + ((id || "").match(/^(?:seller|showroom)([2-5])$/)?.[1] || "1");
 var role = (id) => ROLES.find((r) => r.id === id);
@@ -1257,7 +1500,8 @@ var REQ_NAME = {
 	unit_refund: "Refund to a home buyer",
 	gym_refund: "Member refund",
 	payroll: "Monthly payroll",
-	journal: "Journal entry"
+	journal: "Journal entry",
+	asset_out: "Equipment leaves"
 };
 var LIMITS = {
 	site_material: [
@@ -1451,14 +1695,27 @@ var LIMITS = {
 			kind: "approve",
 			over: 5e4
 		}
-	]
+	],
+	asset_out: [{
+		role: "md_trading",
+		kind: "approve",
+		over: 0
+	}, {
+		role: "cfo",
+		kind: "approve",
+		over: 3e5
+	}]
 };
+var limitsOf = (type, d) => type === "asset_out" ? LIMITS[type].map((l) => l.role === "md_trading" ? {
+	...l,
+	role: HEAD[d] || l.role
+} : l) : LIMITS[type];
 function buildRoute(type, amount, raiser, c = START, disc) {
 	const up = disc === void 0 ? [] : askWhom(c, raiser, disc), climb = up.map((r, i) => ({
 		role: r,
 		kind: i === up.length - 1 ? "approve" : "check",
 		over: 0
-	})), rest = LIMITS[type].filter((l) => !climb.length || l.over > 0 && !up.includes(l.role));
+	})), rest = limitsOf(type, role(raiser).div).filter((l) => !climb.length || l.over > 0 && !up.includes(l.role));
 	const s = [...climb, ...rest].filter((l) => (l.over === 0 || amount > overOf(c, type, l.role, l.over)) && l.role !== raiser).map((l) => ({
 		role: l.role,
 		kind: l.kind,
@@ -1793,10 +2050,41 @@ var HEAD = {
 	construction: "md_construction",
 	fitness: "md_fitness"
 };
+var ACCT = {
+	trading: "acct_trading",
+	construction: "acct_construction",
+	fitness: "acct_fitness"
+};
 var BUYER = {
 	construction: "purchaser",
 	fitness: "sup_fitness"
 };
+function bossOf(id) {
+	const d = role(id).div;
+	if (id === "ceo") return null;
+	if (d === "central") return id === "cfo" || id === "coo" ? "ceo" : "cfo";
+	if (id === HEAD[d]) return "ceo";
+	if (id === "collector" || id === ACCT[d] || id === BOOK[d] || id === "cashier" || id.startsWith("cashier_")) return FIN[d];
+	if (base(id) === "seller") return id.replace("seller", "showroom");
+	if (id === "store" || id === "dispatch") return "stock";
+	if (id === "agent") return "sales_head";
+	if ([
+		"engineer",
+		"qs",
+		"foreman",
+		"purchaser",
+		"site_store",
+		"timekeeper"
+	].includes(id)) return "pm";
+	if ([
+		"reception",
+		"attendant",
+		"trainer",
+		"therapist",
+		"bath"
+	].includes(id)) return "sup_fitness";
+	return HEAD[d];
+}
 var BUY_MAX = 5e5;
 var payRoute = (p) => [...toPay(p) > 2e5 ? [HEAD[p.div]] : [], ...toPay(p) > 2e6 ? ["cfo"] : []];
 var mayPay = (p) => p.status === "posted" && payRoute(p).every((r) => p.ok?.includes(r));
@@ -1828,107 +2116,482 @@ var br = (n) => {
 	const a = Math.abs(n);
 	return (n < 0 ? "minus " : "") + "Br " + (a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : 1) + "M" : a >= 1e4 ? Math.round(a / 1e3) + "K" : num(a));
 };
-// src/web.ts
-var LEAD = {
-	quote: {
-		name: "Quotation request",
-		to: "/orders?tab=web",
-		desk: ["seller", "showroom"],
-		see: [
-			"seller",
-			"showroom",
-			"md_trading",
-			"ceo",
-			"coo"
-		]
-	},
-	home: {
-		name: "Home enquiry",
-		to: "/units?web=1",
-		desk: ["agent", "sales_head"],
-		see: [
-			"agent",
-			"sales_head",
-			"md_construction",
-			"ceo",
-			"coo"
-		]
-	},
-	gym: {
-		name: "Gym registration",
-		to: "/members?web=1",
-		desk: ["reception"],
-		see: [
-			"reception",
-			"sup_fitness",
-			"md_fitness",
-			"ceo",
-			"coo"
-		]
-	}
+// src/assets.ts
+var KINDS = {
+	vehicle: ["Vehicles", 120],
+	machine: ["Machines", 96],
+	gym: ["Gym and spa equipment", 84],
+	fit: ["Showroom and interior", 120],
+	office: ["Computers and office", 48]
 };
-var FLOORS = [
-	["any", "Any floor"],
-	["low", "Floors 11 to 16"],
-	["mid", "Floors 17 to 22"],
-	["high", "Floors 23 to 27"]
-];
-var DAY_MAX = 60;
-var PHONE_MAX = 3;
-var WebError = class extends Error {};
-var need$1 = (ok, msg) => {
-	if (!ok) throw new WebError(msg);
+var monthOf = (t) => {
+	const d = new Date(t);
+	return d.getFullYear() * 12 + d.getMonth();
 };
-var txt = (v, n) => String(typeof v === "string" ? v : "").replace(/\s+/g, " ").trim().slice(0, n);
-function enquire(old, a, now) {
-	need$1(a && typeof a === "object" && !a.website, "This could not be sent.");
-	const kind = a.kind;
-	need$1(typeof kind === "string" && Object.keys(LEAD).includes(kind), "This could not be sent.");
-	const name = txt(a.name, 80), phone = txt(a.phone, 20).replace(/\s/g, "").replace(/^\+251/, "0");
-	need$1(name.length >= 3, "Write your full name.");
-	need$1(/^0[79]\d{8}$/.test(phone), "Write a phone number with ten digits.");
-	const day = old.leads.filter((l) => dayKey(l.at) === dayKey(now));
-	need$1(day.length < DAY_MAX, "Many requests came today. Please call us.");
-	need$1(day.filter((l) => l.phone === phone).length < PHONE_MAX, "We already have your requests from today. We will call you.");
-	const s = structuredClone(old), l = {
-		id: `WEB ${++s.seq}`,
-		at: now,
-		kind,
-		name,
-		phone,
-		note: txt(a.note, 300) || void 0,
-		status: "new"
-	};
-	if (kind === "quote") {
-		need$1(Array.isArray(a.lines) && a.lines.length > 0 && a.lines.length <= 30, "Choose at least one product.");
-		need$1(new Set(a.lines.map((x) => x?.sku)).size === a.lines.length, "Write each product once.");
-		l.lines = a.lines.map((x) => {
-			need$1(s.skus.some((k) => k.id === x?.sku), "Choose a product from the list.");
-			need$1(Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 1e5, "Write a quantity between 1 and 100,000.");
-			return {
-				sku: x.sku,
-				qty: x.qty
-			};
-		});
-	}
-	if (kind === "home") {
-		need$1([
-			1,
-			2,
-			3
-		].includes(a.beds), "Choose the number of bedrooms.");
-		need$1(FLOORS.some((f) => f[0] === a.floor), "Choose a floor.");
-		l.beds = a.beds;
-		l.floor = a.floor;
-		l.visit = !!a.visit;
-	}
-	if (kind === "gym") {
-		need$1(typeof a.plan === "string" && Object.keys(PLANS).includes(a.plan), "Choose a plan.");
-		l.plan = a.plan;
-	}
-	s.leads.unshift(l);
-	return s;
+var monthly = (a) => Math.round(a.cost / a.life);
+var worth = (a) => a.cost - a.worn;
+var here = (a) => a.status !== "out";
+var wearNow = (a, now) => here(a) && monthOf(a.bought) < monthOf(now) ? Math.min(monthly(a), worth(a)) : 0;
+var ofDiv = (s, d) => s.assets.filter((a) => a.div === d);
+var ranFor = (s, d, month = s.day.slice(0, 7)) => s.deps.find((x) => x.div === d && x.month === month);
+var unlabelled = (s, d) => s.papers.filter((p) => p.acc === "1500" && (p.status === "posted" || p.status === "paid") && (!d || p.div === d) && !s.assets.some((a) => a.bill === p.id));
+var ready = (p) => p.status === "paid" || mayPay(p);
+var gear = (who, d) => keepsBooks(who, d) || HEAD[d] === who;
+// src/codes.ts
+var P$1 = "212222,222122,222221,121223,121322,131222,122213,122312,132212,221213,221312,231212,112232,122132,122231,113222,123122,123221,223211,221132,221231,213212,223112,312131,311222,321122,321221,312212,322112,322211,212123,212321,232121,111323,131123,131321,112313,132113,132311,211313,231113,231311,112133,112331,132131,113123,113321,133121,313121,211331,231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411,142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,124112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,114113,114311,411113,411311,113141,114131,311141,411131,211412,211214,211232".split(",");
+new Map(P$1.map((p, i) => [p, i]));
+[
+	"3211",
+	"2221",
+	"2122",
+	"1411",
+	"1132",
+	"1231",
+	"1114",
+	"1312",
+	"1213",
+	"3112"
+].map((x) => [...x].reverse().join(""));
+var eanSum = (d) => String((10 - [...d.slice(0, 12)].reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0) % 10) % 10);
+var isEan = (x) => /^\d{13}$/.test(x) && eanSum(x) === x[12];
+// src/files.ts
+var TYPES = {
+	"image/jpeg": "Photo",
+	"image/png": "Photo",
+	"image/webp": "Photo",
+	"application/pdf": "PDF"
+};
+var MAX = 64e4;
+function sniff(b) {
+	const at = (i, ...x) => x.every((v, j) => b[i + j] === v);
+	if (at(0, 255, 216, 255)) return "image/jpeg";
+	if (at(0, 137, 80, 78, 71, 13, 10, 26, 10)) return "image/png";
+	if (at(0, 82, 73, 70, 70) && at(8, 87, 69, 66, 80)) return "image/webp";
+	if (at(0, 37, 80, 68, 70, 45)) return "application/pdf";
+	return null;
 }
+function mayFile(s, who, ref) {
+	const me = role(who), P = pagesOf(s, who), see = (...p) => p.some((x) => P.includes(x)), co = (d) => me.div === "central" || me.div === d, has = (l) => l.find((x) => x.id === ref);
+	const r = has(s.reqs);
+	if (r) return r.by === who || r.steps.some((x) => x.role === who || s.standin[x.role] === who) || r.type !== "payroll" && co(r.div) && see("/approvals", "/trail");
+	const p = has(s.papers);
+	if (p) return p.by === who || co(p.div) && see("/fin", "/desk", "/entry", "/trail");
+	const b = has(s.buys);
+	if (b) return b.by === who || co(b.div) && see("/fin", "/buy", "/trail") || co(b.div) && b.div === "fitness" && see("/shift");
+	const c = has(s.slips);
+	if (c) return co(c.loc === "office" ? "construction" : c.loc === "gym" ? "fitness" : "trading") && see("/till", "/entry", "/trail");
+	if (has(s.orders)) return co("trading") && see("/orders", "/dispatch");
+	if (has(s.ships)) return co("trading") && (see("/imports") || who === FIN.trading);
+	if (has(s.units)) return co("construction") && see("/units", "/homes");
+	const a = has(s.assets);
+	if (a) return co(a.div) && see("/assets");
+	const l = has(s.leaves);
+	if (l) {
+		const m = person(s, l.who);
+		return l.kind !== "away" && !!m && full(s, m, who);
+	}
+	return false;
+}
+var filesOf = (s, ref) => s.files.filter((f) => f.ref === ref);
+var settled = (s, ref) => !!s.reqs.find((r) => r.id === ref)?.steps.some((x) => x.status === "done") || !!s.leaves.some((l) => l.id === ref && l.status !== "waiting");
+// src/seed-parts.ts
+function seedAssets(s, t0) {
+	const L = [
+		[
+			"trading",
+			"vehicle",
+			"Truck 1, 4 tonnes",
+			"Main warehouse",
+			"Girma T.",
+			34,
+			68e5
+		],
+		[
+			"trading",
+			"vehicle",
+			"Truck 2, 10 tonnes",
+			"Main warehouse",
+			"Kassahun B.",
+			21,
+			114e5
+		],
+		[
+			"trading",
+			"vehicle",
+			"Pickup",
+			"Main warehouse",
+			"Dawit M.",
+			46,
+			43e5
+		],
+		[
+			"trading",
+			"machine",
+			"Forklift, 3 tonnes",
+			"Main warehouse",
+			"Abebe M.",
+			27,
+			365e4
+		],
+		[
+			"trading",
+			"machine",
+			"Pipe cutting machine",
+			"Main warehouse",
+			"Abebe M.",
+			61,
+			54e4,
+			214
+		],
+		[
+			"trading",
+			"fit",
+			"Shelves and display bathroom",
+			"Showroom 1",
+			"Robel A.",
+			30,
+			145e4
+		],
+		[
+			"trading",
+			"fit",
+			"Shelves and display bathroom",
+			"Showroom 4",
+			"Dereje A.",
+			14,
+			128e4
+		],
+		[
+			"trading",
+			"office",
+			"Six computers and printers",
+			"Showrooms",
+			"Elias T.",
+			19,
+			51e4
+		],
+		[
+			"trading",
+			"office",
+			"Old cash printer",
+			"Showroom 1",
+			"Nardos W.",
+			60,
+			24e3
+		],
+		[
+			"construction",
+			"machine",
+			"Tower crane, 50 m",
+			"Tower site",
+			"Samuel W.",
+			23,
+			46e6
+		],
+		[
+			"construction",
+			"machine",
+			"Site lift, two cabins",
+			"Tower site",
+			"Samuel W.",
+			20,
+			145e5
+		],
+		[
+			"construction",
+			"machine",
+			"Concrete pump",
+			"Tower site",
+			"Tesfaye G.",
+			29,
+			128e5
+		],
+		[
+			"construction",
+			"machine",
+			"Generator, 250 kVA",
+			"Site yard",
+			"Tadesse H.",
+			38,
+			52e5
+		],
+		[
+			"construction",
+			"machine",
+			"Steel bending machine",
+			"Site yard",
+			"Tesfaye G.",
+			44,
+			86e4,
+			201
+		],
+		[
+			"construction",
+			"vehicle",
+			"Site pickup",
+			"Tower site",
+			"Samuel W.",
+			31,
+			41e5
+		],
+		[
+			"construction",
+			"office",
+			"Survey instrument",
+			"Site office",
+			"Yared K.",
+			16,
+			74e4
+		],
+		[
+			"fitness",
+			"gym",
+			"Treadmills, twelve",
+			"Gym floor",
+			"Kaleab T.",
+			17,
+			96e5
+		],
+		[
+			"fitness",
+			"gym",
+			"Strength machines, eighteen",
+			"Gym floor",
+			"Kaleab T.",
+			17,
+			134e5
+		],
+		[
+			"fitness",
+			"gym",
+			"Sauna and steam room",
+			"Spa",
+			"Senait M.",
+			26,
+			87e5
+		],
+		[
+			"fitness",
+			"gym",
+			"Moroccan bath, stone tables",
+			"Spa",
+			"Rediet A.",
+			26,
+			59e5
+		],
+		[
+			"fitness",
+			"gym",
+			"Spinning bikes, fifteen",
+			"Class room",
+			"Natnael G.",
+			11,
+			435e4
+		],
+		[
+			"fitness",
+			"fit",
+			"Reception and changing rooms",
+			"Ground floor",
+			"Meron A.",
+			26,
+			62e5
+		],
+		[
+			"fitness",
+			"office",
+			"Entrance gate and computers",
+			"Reception",
+			"Meron A.",
+			9,
+			92e4
+		]
+	];
+	const now = new Date(s.now), month = dayKey(new Date(now.getFullYear(), now.getMonth() - 1, 15).getTime()).slice(0, 7), sum = {
+		trading: 0,
+		construction: 0,
+		fitness: 0
+	};
+	s.assets = L.map(([div, kind, name, place, keeper, old, cost, ago], i) => {
+		const bought = new Date(now.getFullYear(), now.getMonth() - old, 5 + i % 20, 10).getTime(), a = {
+			id: "FA " + (101 + i),
+			div,
+			kind,
+			name,
+			place,
+			keeper,
+			bought,
+			cost,
+			life: KINDS[kind][1],
+			worn: 0,
+			status: i === 17 ? "repair" : "use",
+			seen: t0 - (ago || 12 + i * 5) * DAY,
+			seenBy: {
+				trading: "acct_trading",
+				construction: "acct_construction",
+				fitness: "acct_fitness"
+			}[div]
+		};
+		const m = monthly(a), before = Math.max(0, monthOf(s.now) - monthOf(bought) - 1);
+		a.worn = Math.min(cost, m * before);
+		if (i === 17) a.note = "One cable is broken, the part is ordered.";
+		if (m * (before - 1) < cost && before > 0) sum[div] += Math.min(m, cost - m * (before - 1));
+		return a;
+	});
+	s.deps = [
+		"trading",
+		"construction",
+		"fitness"
+	].map((div) => ({
+		div,
+		month,
+		amount: sum[div],
+		at: new Date(now.getFullYear(), now.getMonth(), 0, 16).getTime(),
+		by: {
+			trading: "acct_trading",
+			construction: "acct_construction",
+			fitness: "acct_fitness"
+		}[div]
+	}));
+}
+var wearYear = (s, d) => s.assets.filter((a) => a.div === d).reduce((n, a) => n + Math.min(a.worn, monthly(a) * Math.min(5, Math.max(0, monthOf(s.now) - monthOf(a.bought) - 1))), 0);
+var JOB = {
+	importer: ["Import officer", 0],
+	store: ["Warehouse keeper", 0],
+	stock: ["Inventory controller", 0],
+	dispatch: ["Dispatch officer", 0],
+	cashier: ["Cashier", 0],
+	fin_trading: ["Finance head", 0],
+	acct_trading: ["Accountant", 0],
+	book_trading: ["Bookkeeper", 0],
+	collector: ["Collection officer", 0],
+	seller: ["Showroom sales", 0],
+	seller2: ["Showroom sales", 1],
+	seller3: ["Showroom sales", 2],
+	seller4: ["Showroom sales", 3],
+	seller5: ["Showroom sales", 4],
+	showroom: ["Showroom supervisor", 0],
+	showroom2: ["Showroom supervisor", 1],
+	showroom3: ["Showroom supervisor", 2],
+	showroom4: ["Showroom supervisor", 3],
+	showroom5: ["Showroom supervisor", 4],
+	pm: ["Project manager", 0],
+	engineer: ["Site engineer", 0],
+	fin_construction: ["Finance head", 0],
+	acct_construction: ["Accountant", 0],
+	book_construction: ["Bookkeeper", 0],
+	cashier_construction: ["Cashier", 0],
+	qs: ["Quantity surveyor", 0],
+	foreman: ["Foreman", 0],
+	purchaser: ["Purchaser", 0],
+	timekeeper: ["Timekeeper", 0],
+	sales_head: ["Sales manager", 0],
+	site_store: ["Site store keeper", 0],
+	agent: ["Sales agent", 0],
+	sup_fitness: ["Gym supervisor", 0],
+	fin_fitness: ["Finance head", 0],
+	acct_fitness: ["Accountant", 0],
+	book_fitness: ["Bookkeeper", 0],
+	cashier_fitness: ["Cashier", 0],
+	attendant: ["Attendant", 0],
+	reception: ["Reception", 0],
+	trainer: ["Trainer", 0],
+	therapist: ["Therapist", 0],
+	bath: ["Therapist", 1]
+};
+function seedLeave(s, at) {
+	const back = (y, d) => {
+		const x = new Date(at);
+		return new Date(x.getFullYear() - y, x.getMonth(), x.getDate() - d, 9).getTime();
+	};
+	const link = /* @__PURE__ */ new Map();
+	for (const r of ROLES) {
+		const j = JOB[r.id];
+		if (!j) continue;
+		const e = s.staff.filter((x) => x.div === r.div && x.job === j[0])[j[1]];
+		e.name = r.person;
+		link.set(e.id, r.id);
+	}
+	s.staff.find((e) => e.job === "Cleaner").name = "Genet Worku";
+	s.people = [...s.staff.map((e, i) => ({
+		id: e.id,
+		role: link.get(e.id),
+		name: e.name,
+		job: e.job,
+		div: e.div,
+		from: i % 9 === 8 ? back(0, 150) : back(1 + i * 5 % 9, 20 + i * 37 % 300),
+		used: i % 9 === 8 ? 0 : i * 3 % 11
+	})), ...ROLES.filter((r) => !JOB[r.id]).map((r, i) => ({
+		id: "P" + (1 + i),
+		role: r.id,
+		name: r.person,
+		job: r.title,
+		div: r.div,
+		from: back(3 + i, 60 + i * 20),
+		used: 2 + i
+	}))];
+	const by = (r) => s.people.find((p) => p.role === r), plain = (job, n = 0) => s.people.filter((p) => p.job === job && !p.role)[n];
+	const D = (n) => {
+		let d = next(s.day, n);
+		while (!working(d)) d = next(d);
+		return d;
+	}, end = (from, work) => {
+		let d = from;
+		while (count("annual", from, d) < work) d = next(d);
+		return d;
+	};
+	let n = 60;
+	const add = (who, kind, from, to, status, note, asked, extra = {}) => s.leaves.unshift({
+		id: "LV " + ++n,
+		who: who.id,
+		kind,
+		from,
+		to,
+		days: count(kind, from, to),
+		note,
+		at: at - asked * DAY,
+		by: who.role || "hr",
+		status,
+		...status === "yes" || status === "no" ? {
+			done: at - (asked - 1) * DAY,
+			doneBy: who.div === "trading" ? "md_trading" : who.div === "construction" ? "md_construction" : "md_fitness"
+		} : {},
+		...extra
+	});
+	const guard = plain("Site guard"), loader = plain("Loader"), driver = plain("Driver", 1), clean = plain("Cleaner");
+	for (const p of [
+		guard,
+		loader,
+		driver,
+		clean,
+		by("seller"),
+		by("engineer"),
+		by("cashier_fitness"),
+		by("reception"),
+		by("seller3")
+	]) if (at - p.from < 31968e6) p.from = back(2, 40);
+	add(guard, "sick", next(s.day, -44), next(s.day, 6), "yes", "Operation, the doctor paper is with HR.", 43);
+	add(clean, "maternity", next(s.day, -30), end(next(s.day, -30), 120), "yes", "", 50);
+	const m = s.day.slice(0, 8) + "02", from = working(m) ? m : next(m);
+	add(driver, "unpaid", from, end(from, 3), "yes", "Family matter in Jimma.", 28);
+	add(loader, "annual", next(s.day, -3), end(next(s.day, -3), 6), "yes", "", 12);
+	add(by("seller3"), "annual", D(2), end(D(2), 4), "yes", "", 6, { doneBy: "showroom3" });
+	add(by("seller"), "annual", D(12), end(D(12), 5), "waiting", "Christmas with my family in Gondar.", 1);
+	add(by("engineer"), "family", D(5), end(D(5), 3), "waiting", "My wedding.", 1);
+	add(by("cashier_fitness"), "annual", D(9), end(D(9), 3), "waiting", "", 2);
+	add(by("reception"), "annual", D(4), end(D(4), 2), "no", "", 5, {
+		doneBy: "sup_fitness",
+		answer: "Two people are already away in that week."
+	});
+}
+var EAN = {
+	PPR25: "2000000000251",
+	UPVC110: "2000000001104",
+	MIX01: "2000000003016",
+	SHW01: "2000000004013",
+	WC01: "2000000005010",
+	BAS01: "2000000006017"
+};
 // src/books.ts
 var ACC = {
 	1e3: ["Cash in hand", "asset"],
@@ -1940,6 +2603,7 @@ var ACC = {
 	1310: ["Advances to contractors", "asset"],
 	1400: ["Owed by our own companies", "asset"],
 	1500: ["Equipment and vehicles", "asset"],
+	1510: ["Wear of equipment so far", "asset"],
 	1600: ["VAT paid on purchases", "asset"],
 	1610: ["Withholding tax paid at customs", "asset"],
 	2e3: ["Suppliers", "debt"],
@@ -1957,13 +2621,15 @@ var ACC = {
 	4100: ["Membership income", "income"],
 	4110: ["Spa income", "income"],
 	4200: ["Kept from cancelled homes", "income"],
+	4300: ["Gain or loss on sold equipment", "income"],
 	5e3: ["Cost of goods sold", "cost"],
 	5010: ["Broken goods and cost differences", "cost"],
 	5100: ["Salaries and employer pension", "cost"],
 	5200: ["Rent, power and office costs", "cost"],
 	5210: ["Transport and fuel", "cost"],
 	5220: ["Repairs and cleaning", "cost"],
-	5230: ["Advertising", "cost"]
+	5230: ["Advertising", "cost"],
+	5300: ["Wear of equipment", "cost"]
 };
 var LOCKED = [
 	"1100",
@@ -1971,11 +2637,15 @@ var LOCKED = [
 	"1210",
 	"1300",
 	"1400",
+	"1500",
+	"1510",
 	"2110",
 	"2200",
 	"2210",
 	"2220",
-	"2400"
+	"2400",
+	"4300",
+	"5300"
 ];
 function post$1(s, div, ref, text, lines) {
 	const l = lines.map(([a, n]) => [String(a), Math.round(n)]).filter((x) => x[1] !== 0);
@@ -2051,6 +2721,16 @@ function payRow(e) {
 		net: taxable + e.transport - tax - pension
 	};
 }
+var payStaff = (s, month, skip) => s.staff.map((e) => {
+	const off = Math.min(26 - e.absent, offPay(s, e.id, month, skip));
+	return off > 0 ? {
+		...payRow({
+			...e,
+			absent: e.absent + off
+		}),
+		off
+	} : payRow(e);
+});
 var paySum = (rows) => rows.reduce((a, r) => ({
 	gross: a.gross + r.taxable + r.transport,
 	tax: a.tax + r.tax,
@@ -2107,6 +2787,11 @@ function opening(s) {
 			lines: x.filter((z) => z[1])
 		});
 	};
+	const gearOf = (d) => [
+		["1500", ofDiv(s, d).reduce((a, x) => a + x.cost, 0)],
+		["1510", -ofDiv(s, d).reduce((a, x) => a + x.worn, 0)],
+		["5300", wearYear(s, d)]
+	];
 	const sum = (d) => s.history[d].reduce((a, b) => a + b, 0) + s.money.filter((m) => m.div === d && m.dir === "in").reduce((a, m) => a + m.amount, 0);
 	const sales = sum("trading") / 1.15, gym = sum("fitness") / 1.15, X = s.interco.reduce((a, x) => a + x.sold - x.credit, 0), Xc = s.interco.reduce((a, x) => a + x.cost, 0), boq = s.boq.reduce((a, b) => a + b.actual, 0);
 	entry("trading", [
@@ -2116,7 +2801,7 @@ function opening(s) {
 		["1200", goods(s)],
 		["1210", s.ships.reduce((a, h) => a + h.booked, 0)],
 		["1400", X],
-		["1500", 214e5],
+		...gearOf("trading"),
 		["1600", 218e4],
 		["1610", 94e4],
 		["2220", -advances(s)],
@@ -2134,7 +2819,7 @@ function opening(s) {
 		["1010", cashOf(s, "construction") - s.float],
 		["1300", boq],
 		["1310", 485e5],
-		["1500", 638e5],
+		...gearOf("construction"),
 		["2000", -312e5],
 		["2200", -s.units.reduce((a, u) => a + unitPaid(u), 0)],
 		["2300", -217e5],
@@ -2145,7 +2830,7 @@ function opening(s) {
 	entry("fitness", [
 		["1000", 64e3],
 		["1010", cashOf(s, "fitness") - 64e3],
-		["1500", 386e5],
+		...gearOf("fitness"),
 		["1600", 96e3],
 		["2000", -61e4],
 		["2100", -292e3],
@@ -2346,10 +3031,37 @@ function apply(s, q) {
 			ref: q.id,
 			cash: a === "1000"
 		});
+	} else if (q.type === "asset_out") {
+		const a = s.assets.find((x) => x.id === d.asset), vat = Math.round(d.price * .15), total = d.price + vat;
+		post$1(s, a.div, q.id, d.price ? `${a.name} sold to ${d.to}` : `${a.name} taken off the list`, [
+			[1010, total],
+			[2100, -vat],
+			[1510, a.worn],
+			[1500, -a.cost],
+			[4300, worth(a) - d.price]
+		]);
+		if (total) {
+			s.money.push({
+				at: s.now,
+				div: a.div,
+				dir: "in",
+				amount: total,
+				text: `Sold ${a.name}`,
+				ref: q.id
+			});
+			invoice(s, a.div, "invoice", d.to, a.name, total, vat, q.id);
+		}
+		a.status = "out";
+		a.out = {
+			at: s.now,
+			price: d.price,
+			to: d.to
+		};
 	}
 }
 function undo(s, q) {
 	if (q.type === "sale_discount") s.sales.find((v) => v.id === q.data.sale).status = "cancelled";
+	if (q.type === "asset_out") s.assets.find((x) => x.id === q.data.asset).status = "use";
 	if (q.type === "payroll") s.payruns.find((p) => p.id === q.data.run).status = "stopped";
 	if (q.type === "payment_cert") {
 		const c = s.certs.find((x) => x.id === q.data.cert);
@@ -2494,7 +3206,7 @@ function mend(s, q, f) {
 	};
 	if (q.type === "payroll") {
 		const p = s.payruns.find((x) => x.id === d.run);
-		p.rows = s.staff.map(payRow);
+		p.rows = payStaff(s, p.month, p.id);
 		p.status = "waiting";
 		Object.assign(q, payLines(p.rows));
 		return;
@@ -3528,7 +4240,7 @@ var H = {
 		only(who, "hr");
 		const month = s.day.slice(0, 7);
 		need(!s.payruns.some((p) => p.month === month && p.status !== "stopped"), "This month is already prepared.");
-		const rows = s.staff.map(payRow), t = payLines(rows), k = id(s, "PR"), q = raise(s, who, "payroll", "trading", `Payroll for ${s.staff.length} people`, "Absence and overtime are checked.", t.amount, {
+		const rows = payStaff(s, month), t = payLines(rows), k = id(s, "PR"), q = raise(s, who, "payroll", "trading", `Payroll for ${s.staff.length} people`, "Absence and overtime are checked.", t.amount, {
 			run: k,
 			month
 		}, t.lines);
@@ -4973,6 +5685,216 @@ var H = {
 		const x = s.supplies.find((v) => v.id === "towel");
 		x.left += a.qty;
 		log(s, who, `Added ${num(a.qty)} clean towels`, x.id);
+	},
+	assetNew(s, who, a) {
+		const p = s.papers.find((x) => x.id === a.bill);
+		books(who, p?.div);
+		need(p.acc === "1500" && unlabelled(s).includes(p), "This bill already has its labels.");
+		need(ready(p), "This large bill is not agreed yet.");
+		const n = a.pieces ?? 1, name = words(a.name, 3, "Write what it is."), place = words(a.place, 3, "Write where it stands."), keeper = words(a.keeper, 3, "Write who looks after it.");
+		need(Number.isInteger(n) && n > 0 && n <= 40, "Between 1 and 40 pieces.");
+		need(typeof a.kind === "string" && Object.keys(KINDS).includes(a.kind), "Choose the kind.");
+		need(Number.isInteger(a.life) && a.life >= 12 && a.life <= 480, "It stays between 1 and 40 years.");
+		const one = Math.floor(p.net / n);
+		let first = "";
+		for (let i = 0; i < n; i++) {
+			const k = id(s, "FA");
+			first ||= k;
+			s.assets.push({
+				id: k,
+				div: p.div,
+				name: n > 1 ? `${name}, number ${i + 1}` : name,
+				kind: a.kind,
+				place,
+				keeper,
+				bought: p.at,
+				cost: i ? one : p.net - one * (n - 1),
+				life: a.life,
+				worn: 0,
+				status: "use",
+				seen: s.now,
+				seenBy: who,
+				bill: p.id
+			});
+		}
+		log(s, who, `Gave ${n} ${n === 1 ? "label" : "labels"} for ${name}`, first);
+	},
+	depRun(s, who, a) {
+		books(who, a.div);
+		const d = a.div, month = s.day.slice(0, 7);
+		need(!ranFor(s, d), "The wear of this month is already written.");
+		const L = ofDiv(s, d), total = L.reduce((n, x) => n + wearNow(x, s.now), 0);
+		need(total > 0, "Nothing loses value this month.");
+		for (const x of L) x.worn += wearNow(x, s.now);
+		s.deps.unshift({
+			div: d,
+			month,
+			amount: total,
+			at: s.now,
+			by: who
+		});
+		const k = id(s, "WE");
+		post$1(s, d, k, `Wear of equipment, ${month}`, [[5300, total], [1510, -total]]);
+		log(s, who, `Wrote the wear of ${month}, ${birr(total)}`, k);
+	},
+	assetSet(s, who, a) {
+		const x = s.assets.find((v) => v.id === a.id);
+		need(x && gear(who, x.div), "Only the people who keep the books of this company can do this.");
+		need(x.status === "use" || x.status === "repair", "This one is leaving or already gone.");
+		need(["use", "repair"].includes(a.status), "Choose the state.");
+		const place = words(a.place, 3, "Write where it stands."), keeper = words(a.keeper, 3, "Write who looks after it."), note = a.status === "repair" ? words(a.note, 4, "Write what is broken.") : String(a.note || "").trim().slice(0, 120), was = x.place;
+		Object.assign(x, {
+			place,
+			keeper,
+			status: a.status,
+			note: note || void 0
+		});
+		log(s, who, place !== was ? `Moved ${x.name} from ${was} to ${place}` : `Changed the card of ${x.name}`, x.id);
+	},
+	assetSeen(s, who, a) {
+		const x = s.assets.find((v) => v.id === a.id);
+		need(x && gear(who, x.div), "Only the people who keep the books of this company can do this.");
+		need(here(x), "This one already left the company.");
+		x.seen = s.now;
+		x.seenBy = who;
+		log(s, who, `Saw ${x.name} at ${x.place}`, x.id);
+	},
+	assetOut(s, who, a) {
+		const x = s.assets.find((v) => v.id === a.id);
+		need(x && (who === FIN[x.div] || who === "acct_" + x.div), "Only the accountant or finance head of this company can do this.");
+		need(x.status === "use" || x.status === "repair", "This one is leaving or already gone.");
+		const sold = a.how === "sold";
+		need(sold || a.how === "gone", "Choose how it leaves.");
+		const price = sold ? a.price : 0, to = sold ? words(a.to, 3, "Write who buys it.") : "", why = words(a.why, 5, "Write why it leaves.");
+		if (sold) {
+			posInt(price, "The price");
+			need(price <= 5e8, "That amount is too large.");
+		}
+		x.status = "asked";
+		raise(s, who, "asset_out", x.div, sold ? `Sell ${x.name}` : `Take ${x.name} off the list`, why, Math.max(price, worth(x)), {
+			asset: x.id,
+			price,
+			to
+		}, [
+			["Equipment", `${x.id}, ${x.name}`],
+			["Paid when it was bought", birr(x.cost)],
+			["Worth in the books", birr(worth(x))],
+			...sold ? [
+				["Buyer", to],
+				["Price before VAT", birr(price)],
+				[price >= worth(x) ? "Gain" : "Loss", birr(Math.abs(price - worth(x)))]
+			] : [["Loss", birr(worth(x))]]
+		]);
+	},
+	leaveAsk(s, who, a) {
+		const p = a.who ? person(s, a.who) : meIn(s, who);
+		need(p, "Choose a person.");
+		need(p.role === who || who === "hr", "You can ask only for yourself.");
+		const K = typeof a.kind === "string" && Object.keys(KINDS$1).includes(a.kind) ? KINDS$1[a.kind] : void 0;
+		if (!K) throw new RuleError("Choose the kind of leave.");
+		need(okDay(a.from) && okDay(a.to) && a.from <= a.to, "The last day comes after the first day.");
+		const early = a.kind === "sick" ? -30 : who === "hr" ? -30 : 0;
+		need(a.from >= next(s.day, early), a.kind === "sick" ? "Sick days can be written up to 30 days back." : "Choose a day from today on.");
+		need(a.from <= next(s.day, 365) && a.to <= next(a.from, 200), "That is too far away.");
+		const n = count(a.kind, a.from, a.to);
+		need(n > 0, "These days are free anyway.");
+		if (K.max) need(n <= K.max, `${K.name}: at most ${K.max} days ${K.per}.`);
+		const hit = s.leaves.find((l) => l.who === p.id && live(l) && l.from <= a.to && l.to >= a.from);
+		need(!hit, `These days cross ${hit?.id}, which is already written.`);
+		if (a.kind === "annual") {
+			const b = balance(s, p);
+			need(b.all > 0, "Annual leave begins after one year of work.");
+			need(n <= b.left, `Only ${Math.max(0, b.left)} days of annual leave are left.`);
+		}
+		if (a.kind === "sick") need(sickUsed(s, p.id, a.to) + n <= K.max, "More than 180 sick days in 12 months. Speak with HR.");
+		const note = String(a.note || "").trim().slice(0, 120);
+		need(!["family", "unpaid"].includes(a.kind) || note.length > 3, "Write a short reason.");
+		const l = {
+			id: id(s, "LV"),
+			who: p.id,
+			kind: a.kind,
+			from: a.from,
+			to: a.to,
+			days: n,
+			note,
+			at: s.now,
+			by: who,
+			status: "waiting"
+		};
+		s.leaves.unshift(l);
+		if (!decider(p)) Object.assign(l, {
+			status: "yes",
+			done: s.now,
+			doneBy: who
+		});
+		log(s, who, `Asked for ${n} ${n === 1 ? "day" : "days"} off${p.role === who ? "" : ` for ${p.name}`}`, l.id);
+	},
+	leaveSay(s, who, a) {
+		const l = s.leaves.find((x) => x.id === a.id);
+		need(l, "Not found.");
+		need(l.status === "waiting", "This was already answered.");
+		need(maySay(s, l, who), "This does not wait for you.");
+		const p = person(s, l.who), answer = a.yes ? String(a.note || "").trim().slice(0, 120) : words(a.note, 4, "Write why, so the person can plan again.");
+		Object.assign(l, {
+			status: a.yes ? "yes" : "no",
+			done: s.now,
+			doneBy: who,
+			answer: answer || void 0
+		});
+		log(s, who, `${a.yes ? "Agreed to" : "Said no to"} the days off of ${p.name}`, l.id);
+	},
+	leaveBack(s, who, a) {
+		const l = s.leaves.find((x) => x.id === a.id);
+		need(l, "Not found.");
+		need(person(s, l.who)?.role === who || who === "hr", "Only the person or HR can take this back.");
+		need(l.status === "waiting" || l.status === "yes" && l.from > s.day, "These days already began.");
+		l.status = "gone";
+		log(s, who, `Took back ${l.id}`, l.id);
+	},
+	fileAdd(s, who, a) {
+		need(typeof a.ref === "string" && mayFile(s, who, a.ref), "You cannot add a file here.");
+		const name = String(a.name || "").replace(/[\\/<>:"|?*\u0000-\u001f]/g, " ").trim().slice(0, 80);
+		need(name, "The file needs a name.");
+		need(Object.keys(TYPES).includes(a.type), "Only photos and PDF files.");
+		need(Number.isInteger(a.size) && a.size > 0 && a.size <= 64e4, `This file is too large. At most ${Math.round(MAX / 1e3)} KB.`);
+		need(/^[0-9a-f]{32}$/.test(a.key) && !s.files.some((f) => f.key === a.key), "Try again.");
+		need(filesOf(s, a.ref).length < 12, `At most 12 files on one paper.`);
+		need(s.files.length < 120, "The demonstration keeps no more files today.");
+		s.files.unshift({
+			id: id(s, "FL"),
+			key: a.key,
+			ref: a.ref,
+			name,
+			type: a.type,
+			size: a.size,
+			at: s.now,
+			by: who
+		});
+		log(s, who, `Added a file to ${a.ref}`, a.ref);
+	},
+	fileDel(s, who, a) {
+		const f = s.files.find((x) => x.id === a.id);
+		need(f, "Not found.");
+		need(f.by === who, "Only the person who added it can remove it.");
+		need(!settled(s, f.ref), "Somebody already agreed. The files stay with the paper.");
+		s.files = s.files.filter((x) => x !== f);
+		log(s, who, `Removed a file from ${f.ref}`, f.ref);
+	},
+	eanSet(s, who, a) {
+		only(who, "stock", "store");
+		const k = s.skus.find((x) => x.id === a.sku);
+		need(k, "Choose an item.");
+		const e = String(a.ean || "").trim(), v = /^\d{12}$/.test(e) ? "0" + e : e;
+		if (!v) {
+			k.ean = void 0;
+			log(s, who, `Removed the box code of ${k.name}`, k.id);
+			return;
+		}
+		need(isEan(v), "These numbers are not a complete box code. Scan it again.");
+		const o = s.skus.find((x) => x.ean === v && x !== k);
+		need(!o, `This code already belongs to ${o?.name}.`);
+		k.ean = v;
+		log(s, who, `Learned the box code of ${k.name}`, k.id);
 	}
 };
 function tick(s, now) {
@@ -5724,7 +6646,12 @@ function seed(at = Date.now()) {
 		}
 	];
 	const s = {
-		v: 12,
+		v: 13,
+		assets: [],
+		deps: [],
+		people: [],
+		leaves: [],
+		files: [],
 		control: structuredClone(START),
 		day,
 		now: at,
@@ -6758,6 +7685,10 @@ function seed(at = Date.now()) {
 		status: "open"
 	});
 	tradeWork(s, t0, at);
+	seedAssets(s, t0);
+	seedLeave(s, at);
+	for (const k of s.skus) k.ean = EAN[k.id];
+	for (const p of s.payruns) for (const r of p.rows) r.name = s.staff.find((e) => e.id === r.id).name;
 	opening(s);
 	staffWork(s, t0, at);
 	return s;
@@ -6879,6 +7810,19 @@ function staffWork(s, t0, at) {
 			true,
 			true,
 			"5220",
+			"posted",
+			2
+		],
+		[
+			"fitness",
+			"goods",
+			"2207",
+			"Sample Sport House",
+			"Two rowing machines",
+			16e4,
+			true,
+			true,
+			"1500",
 			"posted",
 			2
 		]
@@ -7673,6 +8617,7 @@ function scope(s, who) {
 	const me = role(who), P = pagesOf(s, who), see = (p) => P.includes(p), d = me.div;
 	s = {
 		...s,
+		...seen(s, who),
 		leads: s.leads.filter((l) => LEAD[l.kind].see.includes(who)),
 		crew: see("/attendance") ? s.crew : ["central", "construction"].includes(d) ? s.crew.map((w) => ({
 			...w,
@@ -7689,6 +8634,12 @@ function scope(s, who) {
 		})),
 		reqs: s.reqs.filter((r) => r.type !== "payroll")
 	};
+	s = {
+		...s,
+		files: s.files.filter((f) => mayFile(s, who, f.ref)),
+		assets: see("/assets") ? s.assets : [],
+		deps: see("/assets") ? s.deps : []
+	};
 	if (d === "central") return s;
 	const own = (l) => l.filter((x) => x.div === d), trade = d === "trading", build = d === "construction", gym = d === "fitness", books = BOOKS.some(see), none = {
 		trading: 0,
@@ -7703,6 +8654,8 @@ function scope(s, who) {
 		feed: books ? own(s.feed) : [],
 		papers: own(s.papers),
 		invoices: own(s.invoices),
+		assets: own(s.assets),
+		deps: own(s.deps),
 		calls: own(s.calls),
 		buys: own(s.buys),
 		log: s.log.filter((x) => role(x.role).div === d),
@@ -7839,12 +8792,62 @@ function clean(a) {
 	if (!a || typeof a !== "object" || Array.isArray(a) || typeof a.t !== "string") return false;
 	return Object.entries(a).every(([k, v]) => v === null || typeof v === "number" || typeof v === "boolean" || typeof v === "string" && v.length <= (k === "sig" ? 8e3 : 600) || PARTS.includes(k) && typeof v === "object");
 }
+var BLOB = P + "file:";
+async function store(kv, who, f) {
+	if (typeof f?.data !== "string" || typeof f.ref !== "string" || typeof f.name !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(f.data)) return json({ error: "Not readable." }, 400);
+	const b = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)), type = sniff(b);
+	if (!type) return json({ error: "Only photos and PDF files." }, 415);
+	const key = [...crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(16))].map((x) => x.toString(16).padStart(2, "0")).join("");
+	let put = false;
+	for (let i = 0; i < 6; i++) {
+		const { rev, s } = await load(kv, i > 1), now = Math.max(Date.now(), s.now);
+		let next;
+		try {
+			next = act(tick(s, now), who, {
+				t: "fileAdd",
+				ref: f.ref,
+				name: f.name,
+				type,
+				size: b.length,
+				key
+			}, now);
+		} catch (e) {
+			if (put) await kv.del(BLOB + key);
+			return json({
+				error: e instanceof RuleError ? e.message : "That step is not possible.",
+				rev,
+				state: view(s, who)
+			}, 409);
+		}
+		if (!put) {
+			await kv.add(BLOB + key, f.data);
+			put = true;
+		}
+		if (await save(kv, rev + 1, next)) return json({
+			rev: rev + 1,
+			state: view(next, who)
+		});
+		await wait(60 + Math.random() * 160);
+	}
+	await kv.del(BLOB + key);
+	return json({ error: "Many people are saving at once. Try again." }, 503);
+}
 async function handle(req, kv) {
 	if (!kv) return json({ off: true }, 501);
 	try {
 		if (req.method === "GET") {
 			const who = await bearer(req, kv);
 			if (!who) return json({ error: "Please sign in again." }, 401);
+			const key = new URL(req.url).searchParams.get("file");
+			if (key) {
+				const { s } = await load(kv), f = s.files.find((x) => x.key === key);
+				if (!f || !mayFile(s, who, f.ref)) return json({ error: "This file is not here." }, 404);
+				const data = await kv.get(BLOB + key);
+				return data ? json({
+					type: f.type,
+					data
+				}) : json({ error: "This file is not here any more." }, 404);
+			}
 			const have = Number(new URL(req.url).searchParams.get("rev")) || 0;
 			if (have && Number(await kv.get(P + "rev")) === have) return json({ rev: have });
 			const x = await load(kv);
@@ -7855,7 +8858,7 @@ async function handle(req, kv) {
 		}
 		if (req.method !== "POST") return json({ error: "Not allowed." }, 405);
 		const text = await req.text();
-		if (text.length > 24e3) return json({ error: "That is too large." }, 413);
+		if (text.length > (text.startsWith("{\"file\":") ? 9e5 : 24e3)) return json({ error: "That is too large." }, 413);
 		let b;
 		try {
 			b = JSON.parse(text);
@@ -7892,8 +8895,10 @@ async function handle(req, kv) {
 			return json({ error: "Many people are writing at once. Try again." }, 503);
 		}
 		const who = await bearer(req, kv), a = b?.action;
+		let gone = "";
 		if (!who) return json({ error: "Please sign in again." }, 401);
-		if (!clean(a)) return json({ error: "Not a valid step." }, 400);
+		if (b?.file) return await store(kv, who, b.file);
+		if (!clean(a) || a.t === "fileAdd") return json({ error: "Not a valid step." }, 400);
 		for (let i = 0; i < 6; i++) {
 			const { rev, s } = await load(kv, i > 1), now = Math.max(Date.now(), s.now);
 			let next;
@@ -7913,6 +8918,7 @@ async function handle(req, kv) {
 						state: view(s, who)
 					}, 409);
 				}
+				if (a.t === "fileDel") gone = s.files.find((x) => x.id === a.id)?.key || "";
 				try {
 					next = act(tick(s, now), who, a, now);
 				} catch (e) {
@@ -7923,10 +8929,13 @@ async function handle(req, kv) {
 					}, 409);
 				}
 			}
-			if (await save(kv, rev + 1, next)) return json({
-				rev: rev + 1,
-				state: view(next, who)
-			});
+			if (await save(kv, rev + 1, next)) {
+				if (gone) await kv.del(BLOB + gone);
+				return json({
+					rev: rev + 1,
+					state: view(next, who)
+				});
+			}
 			await wait(60 + Math.random() * 160);
 		}
 		return json({ error: "Many people are saving at once. Try again." }, 503);

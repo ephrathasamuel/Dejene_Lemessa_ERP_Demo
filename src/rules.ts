@@ -1,3 +1,5 @@
+import { ranFor, ready, unlabelled } from './assets'
+import { at as dayAt, kindName, maySay, person } from './leave'
 import { LEAD, waitingWeb } from './web'
 import { askWhom, overOf, START } from './control'
 import { DESK, figures, forOrders, roadGoods, stage } from './flow'
@@ -70,6 +72,8 @@ export const ROLES: Role[] = [
   { id: 'bath', title: 'Moroccan Bath Specialist', person: 'Rediet A.', div: 'fitness', job: 'Baths of the day and the products used', home: '/room', pages: ['/room', '/tasks'] },
   { id: 'attendant', title: 'Gym and Spa Attendant', person: 'Mulugeta Y.', div: 'fitness', job: 'Rounds, towels, sauna and steam', home: '/rounds', pages: ['/rounds', '/tasks'] },
 ]
+/* Everybody asks for days off. Equipment is for those who keep the books and the head of the company. */
+for (const r of ROLES) { r.pages = [...r.pages, '/leave']; if (['ceo', 'cfo', 'coo', 'finance'].includes(r.id) || /^(md|fin|acct)_/.test(r.id)) r.pages.push('/assets') }
 /* The same job stands in five showrooms. base() is the job, locOf() is the place. */
 export const base = (id: RoleId | null | undefined) => (id || '').replace(/^(seller|showroom)[2-5]$/, '$1') as RoleId
 export const locOf = (id: RoleId | null | undefined) => 'sr' + ((id || '').match(/^(?:seller|showroom)([2-5])$/)?.[1] || '1')
@@ -97,7 +101,7 @@ export const keepsBooks = (who: RoleId, div: string) => who === 'finance' || who
 
 export const REQ_NAME: Record<ReqType, string> = {
   site_material: 'Site materials', purchase_order: 'Import order', payment_cert: 'Contractor payment', variation: 'Change of work',
-  sale_discount: 'Sale discount', stock_adjust: 'Stock correction', unit_price: 'Apartment price', unit_contract: 'Apartment contract', unit_refund: 'Refund to a home buyer', gym_refund: 'Member refund', payroll: 'Monthly payroll', journal: 'Journal entry',
+  sale_discount: 'Sale discount', stock_adjust: 'Stock correction', unit_price: 'Apartment price', unit_contract: 'Apartment contract', unit_refund: 'Refund to a home buyer', gym_refund: 'Member refund', payroll: 'Monthly payroll', journal: 'Journal entry', asset_out: 'Equipment leaves',
 }
 
 /* Sample limits in birr. The client sets the real ones. Each step is added when the amount is above its floor. */
@@ -114,12 +118,15 @@ export const LIMITS: Record<ReqType, { role: RoleId; kind: Step['kind']; over: n
   payroll: [{ role: 'finance', kind: 'check', over: 0 }, { role: 'cfo', kind: 'approve', over: 0 }, { role: 'ceo', kind: 'sign', over: 1_500_000 }],
   journal: [{ role: 'cfo', kind: 'approve', over: 0 }, { role: 'ceo', kind: 'sign', over: 5_000_000 }],
   gym_refund: [{ role: 'sup_fitness', kind: 'check', over: 0 }, { role: 'md_fitness', kind: 'approve', over: 0 }, { role: 'cfo', kind: 'approve', over: 50_000 }],
+  asset_out: [{ role: 'md_trading', kind: 'approve', over: 0 }, { role: 'cfo', kind: 'approve', over: 300_000 }],
 }
 
 /* The person who raises a request never appears in its own route. */
+/* The head stands for the head of the company that asks. */
+export const limitsOf = (type: ReqType, d: string) => (type === 'asset_out' ? LIMITS[type].map(l => (l.role === 'md_trading' ? { ...l, role: HEAD[d] || l.role } : l)) : LIMITS[type])
 export function buildRoute(type: ReqType, amount: number, raiser: RoleId, c: Control = START, disc?: number): Step[] {
   /* A discount climbs the managers until one has a wide enough range. A large amount still needs the people above the limit. */
-  const up = disc === undefined ? [] : askWhom(c, raiser, disc), climb = up.map((r, i) => ({ role: r, kind: (i === up.length - 1 ? 'approve' : 'check') as Step['kind'], over: 0 })), rest = LIMITS[type].filter(l => !climb.length || (l.over > 0 && !up.includes(l.role)))
+  const up = disc === undefined ? [] : askWhom(c, raiser, disc), climb = up.map((r, i) => ({ role: r, kind: (i === up.length - 1 ? 'approve' : 'check') as Step['kind'], over: 0 })), rest = limitsOf(type, role(raiser).div).filter(l => !climb.length || (l.over > 0 && !up.includes(l.role)))
   const s = [...climb, ...rest].filter(l => (l.over === 0 || amount > overOf(c, type, l.role, l.over)) && l.role !== raiser).map(l => ({ role: l.role, kind: l.kind, status: 'waiting' as const }))
   return s.length ? s : [{ role: raiser === 'ceo' ? 'cfo' : 'ceo', kind: 'approve', status: 'waiting' }]
 }
@@ -366,6 +373,8 @@ export function todos(s: State, who: RoleId): Todo[] {
     const f = s.feed.filter(x => x.status === 'open').length; if (f) add('bank', `Match ${f} bank ${f === 1 ? 'line' : 'lines'}`, 'No record fits yet', '/bank', 'Match')
   }
   const web = waitingWeb(s, who); if (web.length) add('web', `${web.length} ${web.length === 1 ? 'request' : 'requests'} from the website`, `Newest from ${web[0].name}`, LEAD[web[0].kind].to, 'Answer')
+  for (const l of s.leaves) if (maySay(s, l, who)) add(l.id, `${person(s, l.who)!.name}, ${kindName(l.kind).toLowerCase()}`, `${l.days} ${l.days === 1 ? 'day' : 'days'} from ${date(dayAt(l.from))}`, '/leave', 'Decide')
+  if (who === 'acct_' + d) { const b = unlabelled(s, d).filter(ready).length, w = !ranFor(s, d) && new Date(s.now).getDate() >= 25; if (b) add('gear', `Give a label to ${b} new ${b === 1 ? 'machine' : 'machines'}`, 'The bill is in the books', '/assets?tab=new', 'Open'); if (w) add('wear', 'Write the wear of this month', 'Once a month, before the month closes', '/assets?tab=wear', 'Open') }
   if (who === 'hr' && !s.payruns.some(p => p.month === s.day.slice(0, 7) && p.status !== 'stopped')) add('pay', 'Prepare the salaries of this month', `${s.staff.length} people`, '/payroll', 'Prepare')
   if (who === 'reception') { const n = s.members.filter(m => mState(s, m) === 'expiring').length; if (n) add('exp', `Call ${n} members whose plan ends soon`, 'Within 7 days', '/members?f=expiring', 'Show') }
   return o

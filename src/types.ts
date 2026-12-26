@@ -13,14 +13,14 @@ export interface Role { id: RoleId; title: string; person: string; div: Div | 'c
 
 export type StepKind = 'check' | 'approve' | 'sign'
 export interface Step { role: RoleId; kind: StepKind; status: 'waiting' | 'done' | 'rejected' | 'returned'; by?: RoleId; at?: number; note?: string; print?: string; sig?: string; cert?: { serial: string; value: string } }
-export type ReqType = 'site_material' | 'purchase_order' | 'payment_cert' | 'variation' | 'sale_discount' | 'stock_adjust' | 'unit_price' | 'unit_contract' | 'unit_refund' | 'gym_refund' | 'payroll' | 'journal'
+export type ReqType = 'site_material' | 'purchase_order' | 'payment_cert' | 'variation' | 'sale_discount' | 'stock_adjust' | 'unit_price' | 'unit_contract' | 'unit_refund' | 'gym_refund' | 'payroll' | 'journal' | 'asset_out'
 export interface Req {
   id: string; type: ReqType; div: Div; title: string; why: string; amount: number
   by: RoleId; at: number; steps: Step[]; status: 'waiting' | 'approved' | 'rejected' | 'returned'
   version: number; gone?: boolean; data: any; lines: [string, string][]
 }
 
-export interface Sku { id: string; name: string; cat: string; unit: string; price: number; cost: number; usd: number; vol: number; duty: number; min: number; stock: Record<string, number>; bin?: string; box?: number; kg?: number }
+export interface Sku { id: string; name: string; cat: string; unit: string; price: number; cost: number; usd: number; vol: number; duty: number; min: number; stock: Record<string, number>; bin?: string; box?: number; kg?: number; ean?: string }
 export interface MoveLine { sku: string; qty: number; got?: number; broken?: number }
 export interface Move { id: string; to: string; lines: MoveLine[]; status: 'approved' | 'dispatched' | 'received'; at: number; sentAt?: number; gotAt?: number; reqId?: string; boq?: string; place?: string }
 export interface Interco { id: string; move: string; at: number; sold: number; bought: number; credit: number; paid: number; cost: number }
@@ -50,8 +50,15 @@ export interface Log { at: number; role: RoleId; text: string; ref: string }
 
 /* Books. A line above zero is a debit, below zero a credit. */
 export interface Entry { id: string; at: number; div: Div; ref: string; text: string; lines: [string, number][] }
+/* Equipment that stays for years. life is in months, worn is what the books already took off. */
+export interface Asset { id: string; div: Div; name: string; kind: string; place: string; keeper: string; bought: number; cost: number; life: number; worn: number; status: 'use' | 'repair' | 'asked' | 'out'; seen?: number; seenBy?: RoleId; bill?: string; note?: string; out?: { at: number; price: number; to: string } }
+export interface Dep { div: Div; month: string; amount: number; at: number; by: RoleId }
+/* Everybody who can take days off. used is what was taken before this program. */
+export interface Person { id: string; role?: RoleId; name: string; job: string; div: Div | 'central'; from: number; used: number }
+export interface Leave { id: string; who: string; kind: string; from: string; to: string; days: number; note: string; at: number; by: RoleId; status: 'waiting' | 'yes' | 'no' | 'gone'; done?: number; doneBy?: RoleId; answer?: string }
+export interface FileNote { id: string; key: string; ref: string; name: string; type: string; size: number; at: number; by: RoleId }
 export interface Staff { id: string; name: string; job: string; div: Div; basic: number; transport: number; account: string; absent: number; overtime: number }
-export interface PayRow { id: string; name: string; job: string; div: Div; basic: number; transport: number; overtime: number; absent: number; taxable: number; tax: number; pension: number; employer: number; net: number }
+export interface PayRow { id: string; name: string; job: string; div: Div; basic: number; transport: number; overtime: number; absent: number; taxable: number; tax: number; pension: number; employer: number; net: number; off?: number }
 export interface PayRun { id: string; month: string; status: 'waiting' | 'approved' | 'paid' | 'stopped' | 'returned'; rows: PayRow[]; reqId?: string; at: number }
 export interface Invoice { id: string; div: Div; at: number; kind: 'invoice' | 'receipt' | 'credit'; to: string; what: string; net: number; vat: number; total: number; ref: string; status: 'waiting' | 'registered'; reg?: string; against?: string }
 export interface BankLine { id: string; div: Div; at: number; text: string; ref: string; amount: number; status: 'matched' | 'open' | 'posted'; note?: string }
@@ -107,4 +114,5 @@ export interface State {
   site: Record<string, number>; issues: Issue[]; coached: string[]; checkups: Checkup[]; supplies: Supply[]
   float: number; drops: Drop[]; calls: Call[]; buys: Buy[]; plan: Plan[]; safety: string[]; faults: Fault[]; rounds: Round[]
   quotes: Quote[]; orders: Order[]; trips: Trip[]; lots: Lot[]; card: StockLine[]; counts: Count[]; counted: Record<string, number>; leads: Lead[]; control: Control; receipts: Receipt[]; backs: Back[]
+  assets: Asset[]; deps: Dep[]; people: Person[]; leaves: Leave[]; files: FileNote[]
 }

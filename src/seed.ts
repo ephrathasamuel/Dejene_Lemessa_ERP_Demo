@@ -1,3 +1,4 @@
+import { EAN, seedAssets, seedLeave } from './seed-parts'
 import { START } from './control'
 import { QUOTE_DAYS, sum, TRUCKS } from './flow'
 import type { Boq, Booking, Member, Move, Req, ReqType, RoleId, Sku, State, Unit } from './types'
@@ -110,7 +111,7 @@ export function seed(at = Date.now()): State {
   ]
 
   const s: State = {
-    v: 12, control: structuredClone(START), day, now: at, seq: 540, reqs: [], receipts: [], backs: [], leads: [
+    v: 13, assets: [], deps: [], people: [], leaves: [], files: [], control: structuredClone(START), day, now: at, seq: 540, reqs: [], receipts: [], backs: [], leads: [
       { id: 'WEB 531', at: ago(1, 20), kind: 'quote', name: 'Sample Site Engineer', phone: '0911003301', note: 'For a house of two floors in Semit.', lines: [{ sku: 'PPR25', qty: 120 }, { sku: 'ELB25', qty: 60 }, { sku: 'WC01', qty: 3 }], status: 'new' },
       { id: 'WEB 529', at: ago(1, 18), kind: 'gym', name: 'Sample New Member', phone: '0911003303', plan: 'Quarterly', status: 'new' },
       { id: 'WEB 527', at: ago(1, 15), kind: 'home', name: 'Sample Family Buyer', phone: '0911003302', beds: 3, floor: 'high', visit: true, status: 'new' }], skus, moves: [], interco: [], ships: [], sales: [], customers: [], cheques: [], closes: [], boq, reports: [], certs: [],
@@ -230,6 +231,8 @@ export function seed(at = Date.now()): State {
   if (lateB) s.receipts.push({ id: 'HP 31', unit: lateB.id, at: ago(1, 16), amount: unitOverdue(s, lateB), method: 'Bank transfer', ref: 'FT60430', by: 'agent', status: 'sent' })
   s.feed.unshift({ id: 'BL 81', div: 'trading', at: ago(1, 16), text: 'Monthly bank charge', ref: 'CHG1224', amount: -1850, status: 'open' })
   tradeWork(s, t0, at)
+  seedAssets(s, t0); seedLeave(s, at); for (const k of s.skus) k.ean = EAN[k.id]
+  for (const p of s.payruns) for (const r of p.rows) r.name = s.staff.find(e => e.id === r.id)!.name
   opening(s)
   staffWork(s, t0, at)
   return s
@@ -241,7 +244,7 @@ function staffWork(s: State, t0: number, at: number) {
   const P: [State['papers'][0]['div'], 'goods' | 'service', string, string, string, number, boolean, boolean, string, State['papers'][0]['status'], number][] = [
     ['trading', 'service', '0418', 'Sample Transport', 'Truck to Showroom 4', 18_500, true, true, '5210', 'entered', 1], ['trading', 'goods', '2291', 'Sample Stationery', 'Receipt books and paper', 6_400, true, true, '5200', 'entered', 1],
     ['construction', 'service', '0077', 'Sample Crane Service', 'Crane check and oil', 42_000, true, true, '5220', 'entered', 1], ['fitness', 'service', '1130', 'Sample Laundry', 'Towels, two weeks', 12_600, true, false, '5220', 'entered', 1],
-    ['trading', 'goods', '5512', 'Sample Print House', 'Showroom signs', 27_000, true, true, '5230', 'returned', 1], ['construction', 'goods', '3304', 'Sample Safety Supply', 'Helmets and gloves', 36_500, true, true, '5200', 'posted', 6], ['trading', 'service', '0391', 'Sample Security', 'Guards, December', 54_000, true, true, '5200', 'posted', 12], ['fitness', 'goods', '8820', 'Sample Water Supply', 'Drinking water', 7_800, true, true, '5200', 'posted', 3], ['trading', 'service', '0447', 'Sample Truck Care', 'New engine, delivery truck', 265_000, true, true, '5220', 'posted', 2],
+    ['trading', 'goods', '5512', 'Sample Print House', 'Showroom signs', 27_000, true, true, '5230', 'returned', 1], ['construction', 'goods', '3304', 'Sample Safety Supply', 'Helmets and gloves', 36_500, true, true, '5200', 'posted', 6], ['trading', 'service', '0391', 'Sample Security', 'Guards, December', 54_000, true, true, '5200', 'posted', 12], ['fitness', 'goods', '8820', 'Sample Water Supply', 'Drinking water', 7_800, true, true, '5200', 'posted', 3], ['trading', 'service', '0447', 'Sample Truck Care', 'New engine, delivery truck', 265_000, true, true, '5220', 'posted', 2], ['fitness', 'goods', '2207', 'Sample Sport House', 'Two rowing machines', 160_000, true, true, '1500', 'posted', 2],
   ]
   P.forEach(([div, kind, doc, party, what, net, vat, tin, acc, status, d], i) => {
     const v = vat ? Math.round(net * 0.15) : 0, p = { id: 'BI ' + (201 + i), batch: 'BT 19' + d, div, kind, doc, party, what, tin, acc, net, vat: v, wht: withheld(kind, net, tin), at: early(d, 15), due: early(d, 15) + (status === 'posted' ? 14 : 30) * DAY, by: BOOK[div], status, note: status === 'returned' ? 'The paper says 26,000. Please check the amount.' : undefined }
