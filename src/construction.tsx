@@ -4,9 +4,10 @@ import { useLocation } from 'react-router-dom'
 import { ClipboardPen, PackagePlus } from 'lucide-react'
 import { useApp } from './store'
 import { More, Card, Empty, Field, KV, Meter, Num, Page, Pick, Seg, Sheet, Slide, Stat, Tag, useTab } from './ui'
-import { birr, boqLeft, boqState, br, budget, buyerOverdue, certNet, date, forecast, hm, netPrice, num, PAY_METHODS, pct, project, schedule, siteP, sku, unitOverdue, unitPaid } from './rules'
+import { birr, boqLeft, boqState, br, budget, buyerOverdue, certLines, certNet, date, forecast, hm, netPrice, num, PAY_METHODS, pct, project, schedule, siteP, sku, unitOverdue, unitPaid } from './rules'
 import type { Move, Unit } from './types'
 import { Lines, Receive } from './trading'
+import { WebDesk } from './webdesk'
 
 const BS = { ok: ['good', 'On track'], watch: ['warn', 'Watch'], over: ['bad', 'Over'] } as const
 export function Project() {
@@ -24,7 +25,7 @@ export function Project() {
 }
 function Cert({ onClose }: { onClose: () => void }) {
   const { s, run } = useApp(), [c, setC] = useState(''), [b, setB] = useState('05'), [g, setG] = useState<number | ''>(''), v = Number(g) || 0
-  return <Sheet title="New contractor certificate" onClose={onClose}><Field label="Contractor"><input value={c} onChange={e => setC(e.target.value)} /></Field><Field label="Budget line"><Pick label="Budget line" value={b} onChange={setB} items={s.boq.map(x => [x.code, x.name])} /></Field><Field label="Work measured, birr"><Num value={g} min={1} onChange={setG} /></Field><table className="kv"><tbody><tr><th>Held back until defects are fixed, 5%</th><td>{birr(-v * 0.05)}</td></tr><tr><th>Advance recovered, 20%</th><td>{birr(-v * 0.2)}</td></tr><tr className="sum"><th>To pay before tax</th><td>{birr(certNet(v))}</td></tr></tbody></table><button className="btn main" onClick={() => { if (run({ t: 'certNew', contractor: c, boq: b, gross: v }, 'Sent for approval.')) onClose() }}>Send for approval</button></Sheet>
+  return <Sheet title="New contractor certificate" onClose={onClose}><Field label="Contractor"><input value={c} onChange={e => setC(e.target.value)} /></Field><Field label="Budget line"><Pick label="Budget line" value={b} onChange={setB} items={s.boq.map(x => [x.code, x.name])} /></Field><Field label="Work measured, birr"><Num value={g} min={1} onChange={setG} /></Field><table className="kv"><tbody>{certLines(v).slice(1).map(([k, x], i) => <tr key={k} className={i === 3 ? 'sum' : ''}><th>{k}</th><td>{x}</td></tr>)}</tbody></table><button className="btn main" onClick={() => { if (run({ t: 'certNew', contractor: c, boq: b, gross: v }, 'Sent for approval.')) onClose() }}>Send for approval</button></Sheet>
 }
 
 /* ---------- Site ---------- */
@@ -59,6 +60,7 @@ export function Units() {
   const fit = (x: Unit) => (f === 'all' || (f === 'late' ? unitOverdue(s, x) > 0 : f === x.status)) && (!beds || beds === String(x.beds))
   const KEYS: [string, string, number][] = [['available', 'Available', n('available')], ['held', 'On hold', n('held')], ['reserved', 'Reserved', n('reserved')], ['contracted', 'Contract signed', n('contracted')], ['late', 'Late payment', late.length]]
   return <Page tone="construction" title="Apartments" sub="Golden Palace, Hayahulet tower. Every agent sees the same board at the same moment." right={<Csv name="apartments" head={['Home', 'Floor', 'Bedrooms', 'Area, m²', 'Price', 'Status', 'Buyer', 'Paid', 'Late']} rows={() => s.units.filter(fit).map(x => [x.id, x.floor, x.beds, x.area, netPrice(x), US[x.status], x.buyer, unitPaid(x), unitOverdue(s, x)])} />}>
+    <WebDesk kind="home" />
     <div className="stats three"><Stat label="Available" value={n('available')} note={`of ${s.units.length} homes`} /><Stat label="Received from buyers" value={br(got)} note={`${n('contracted')} contracts signed`} /><Stat label="Late payments" value={br(buyerOverdue(s))} note={`${late.length} buyers to call`} tone={late.length ? 'bad' : 'good'} /></div>
     <Card className="board"><div className="bar"><div className="keys" role="group" aria-label="Show">{KEYS.map(([k, x, c]) => <button key={k} aria-pressed={f === k} onClick={() => setF(f === k ? 'all' : k)}><i className={'u ' + (k === 'late' ? 'contracted late' : k)} />{x}<em>{c}</em></button>)}</div><div style={{ flex: '0 1 180px', marginLeft: 'auto' }}><Pick label="Bedrooms" value={beds} onChange={setBeds} items={[['', 'All sizes'], ['1', '1 bedroom'], ['2', '2 bedrooms'], ['3', '3 bedrooms']]} /></div></div>
       <div className="scroll"><div className="tower" role="group" aria-label="Homes by floor">{floors.map(fl => <div key={fl}><span>{fl}</span>{s.units.filter(x => x.floor === fl).map(x => <button key={x.id} className={`u ${x.status}${unitOverdue(s, x) > 0 ? ' late' : ''}${fit(x) ? '' : ' dim'}`} onClick={() => setId(x.id)} aria-label={`Home ${x.id}, ${x.beds} bedrooms, ${US[x.status]}${unitOverdue(s, x) > 0 ? ', late payment' : ''}`}>{x.id}</button>)}</div>)}</div></div></Card>

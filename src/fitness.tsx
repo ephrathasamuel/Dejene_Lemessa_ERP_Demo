@@ -4,18 +4,20 @@ import { useLocation } from 'react-router-dom'
 import { useApp } from './store'
 import { More, Card, Empty, Field, Find, Page, Pick, Seg, Sheet, Stat, Tag } from './ui'
 import { birr, br, clash, date, dayKey, DAY, deferred, hm, monthMoney, mState, num, pct, PLANS, renewal, SERVICES, spanOf, type MState } from './rules'
-import type { Member } from './types'
+import { WebDesk } from './webdesk'
+import type { Lead, Member } from './types'
 
 const MS: Record<MState, ['good' | 'warn' | 'bad' | 'mute', string]> = { active: ['good', 'Active'], expiring: ['warn', 'Ends soon'], expired: ['bad', 'Ended'], frozen: ['mute', 'Frozen'] }
 export function Members() {
-  const { s, who } = useApp(), l = useLocation(), f0 = new URLSearchParams(l.search).get('f'), [q, setQ] = useState(''), [f, setF] = useState(f0 || 'all'), [id, setId] = useState<string | null>(null), [join, setJoin] = useState(false), r = renewal(s), n = (x: MState) => s.members.filter(m => mState(s, m) === x).length
+  const { s, who } = useApp(), l = useLocation(), f0 = new URLSearchParams(l.search).get('f'), [q, setQ] = useState(''), [f, setF] = useState(f0 || 'all'), [id, setId] = useState<string | null>(null), [join, setJoin] = useState<boolean | Lead>(false), r = renewal(s), n = (x: MState) => s.members.filter(m => mState(s, m) === x).length
   const list = s.members.filter(m => (f === 'all' || mState(s, m) === f) && (m.name.toLowerCase().includes(q.trim().toLowerCase()) || m.phone.includes(q.replace(/\s/g, '')) || m.id.toLowerCase() === q.trim().toLowerCase())), m = s.members.find(x => x.id === id), desk = who === 'reception'
   useEffect(() => { if (f0) setF(f0) }, [l.key])
   return <Page tone="fitness" title="Members" sub="Find the person, then check in or renew." right={<><Csv name="members" head={['Number', 'Name', 'Phone', 'Plan', 'Start', 'End', 'Visits', 'Status']} rows={() => list.map(x => [x.id, x.name, x.phone, x.plan, dayKey(x.start), dayKey(x.end), x.visits, MS[mState(s, x)][1]])} />{desk && <button className="btn main" onClick={() => setJoin(true)}>New member</button>}</>}>
     <div className="stats"><Stat label="Active members" value={num(n('active') + n('expiring'))} note={`${n('frozen')} frozen`} /><Stat label="Renewed in the last 30 days" value={pct(r.rate)} note={`${r.done} of ${r.due} plans that ended`} /><Stat label="Received this month" value={br(monthMoney(s, 'fitness'))} note={`${br(deferred(s))} is for days still to come`} /><Stat label="Checked in today" value={s.checkins.filter(c => c.ok && dayKey(c.at) === s.day).length} note={`${s.checkins.filter(c => !c.ok).length} stopped at the desk`} /></div>
     <div className="filters"><Find label="Search members" hint="Name, phone or number" value={q} onChange={setQ} /><Seg label="Plan" value={f} onChange={setF} items={[['all', 'All', s.members.length], ['active', 'Active', n('active')], ['expiring', 'Ends soon', n('expiring')], ['expired', 'Ended', n('expired')], ['frozen', 'Frozen', n('frozen')]]} /></div>
     <Card className="flush">{list.length ? <More list={list} n={8}>{shown => <ul className="rows">{shown.map(x => { const st = mState(s, x); return <li key={x.id}><button onClick={() => setId(x.id)}><span className="rmain"><b>{x.name}</b><small>{x.id}, {x.phone}</small></span><span className="rnum">{x.plan}<small>{x.end < s.now ? 'ended' : 'until'} {date(x.end)}</small></span><span className="rtag"><Tag k={MS[st][0]}>{MS[st][1]}</Tag></span></button></li> })}</ul>}</More> : <Empty>No member matches.</Empty>}</Card>
-    {m && <MemberSheet m={m} onClose={() => setId(null)} />}{join && <Join onClose={() => setJoin(false)} />}
+    <WebDesk kind="gym" start={setJoin} label="Register this member" />
+    {m && <MemberSheet m={m} onClose={() => setId(null)} />}{join && <Join from={typeof join === 'object' ? join : undefined} onClose={() => setJoin(false)} />}
   </Page>
 }
 const PAY = ['Cash', 'Telebirr', 'Bank transfer']
@@ -26,9 +28,9 @@ function MemberSheet({ m, onClose }: { m: Member; onClose: () => void }) {
     {desk && <>{!m.frozen && <div className="decide"><h3>Renew</h3><Field label="Plan" hint={`${birr(PLANS[plan].price)}. New days start ${m.end > s.now ? 'when this plan ends' : 'today'}.`}><Pick label="Plan" value={plan} onChange={setPlan} items={Object.entries(PLANS).map(([k, p]) => [k, `${k}, ${num(p.price)} birr`])} /></Field><Field label="Paid by"><Seg value={pay} onChange={setPay} items={PAY.map(x => [x, x])} /></Field><button className="btn main" onClick={() => run({ t: 'renew', id: m.id, plan, method: pay }, `Renewed. ${birr(PLANS[plan].price)} received.`)}>Take payment and renew</button></div>}{(m.frozen || m.end > s.now) && <button className="btn" onClick={() => run({ t: 'freeze', id: m.id }, m.frozen ? 'The plan runs again. Frozen days were added.' : 'The plan is frozen.')}>{m.frozen ? 'Unfreeze' : 'Freeze the plan'}</button>}</>}
   </Sheet>
 }
-function Join({ onClose }: { onClose: () => void }) {
-  const { run } = useApp(), [name, setName] = useState(''), [phone, setPhone] = useState(''), [plan, setPlan] = useState('Monthly'), [pay, setPay] = useState('Telebirr')
-  return <Sheet title="New member" onClose={onClose}><Field label="Full name"><input value={name} onChange={e => setName(e.target.value)} /></Field><Field label="Phone"><input inputMode="tel" value={phone} placeholder="0911000000" onChange={e => setPhone(e.target.value.replace(/\s/g, ''))} /></Field><Field label="Plan"><Pick label="Plan" value={plan} onChange={setPlan} items={Object.entries(PLANS).map(([k, p]) => [k, `${k}, ${num(p.price)} birr`])} /></Field><Field label="Paid by"><Seg value={pay} onChange={setPay} items={PAY.map(x => [x, x])} /></Field><button className="btn main" onClick={() => { if (run({ t: 'join', name, phone, plan, method: pay }, 'Welcome to the new member.')) onClose() }}>Take {birr(PLANS[plan].price)} and register</button></Sheet>
+function Join({ onClose, from }: { from?: Lead; onClose: () => void }) {
+  const { run } = useApp(), [name, setName] = useState(from?.name || ''), [phone, setPhone] = useState(from?.phone || ''), [plan, setPlan] = useState(from?.plan || 'Monthly'), [pay, setPay] = useState('Telebirr')
+  return <Sheet title="New member" onClose={onClose}><Field label="Full name"><input value={name} onChange={e => setName(e.target.value)} /></Field><Field label="Phone"><input inputMode="tel" value={phone} placeholder="0911000000" onChange={e => setPhone(e.target.value.replace(/\s/g, ''))} /></Field><Field label="Plan"><Pick label="Plan" value={plan} onChange={setPlan} items={Object.entries(PLANS).map(([k, p]) => [k, `${k}, ${num(p.price)} birr`])} /></Field><Field label="Paid by"><Seg value={pay} onChange={setPay} items={PAY.map(x => [x, x])} /></Field><button className="btn main" onClick={() => { if (run({ t: 'join', name, phone, plan, method: pay, ...(from ? { lead: from.id } : {}) }, 'Welcome to the new member.')) onClose() }}>Take {birr(PLANS[plan].price)} and register</button></Sheet>
 }
 
 /* ---------- Spa ---------- */

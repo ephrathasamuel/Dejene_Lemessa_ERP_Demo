@@ -1,3 +1,4 @@
+import { LEAD, waitingWeb } from './web'
 import { DESK, figures, forOrders, quoteBoss, roadGoods, stage } from './flow'
 import type { Boq, Div, Member, Req, ReqType, Role, RoleId, Shipment, State, Step, Unit } from './types'
 
@@ -185,7 +186,15 @@ export function project(s: State) {
   return { bac, ev, ac, com, eac, progress: ev / bac, variance: bac - eac }
 }
 export const RETENTION = 0.05, ADVANCE = 0.2
-export const certNet = (gross: number) => Math.round(gross * (1 - RETENTION - ADVANCE))
+/* What a contractor really receives: the measured work less what stays with us, the advance and the tax held back. */
+export const certPay = (gross: number) => { const held = Math.round(gross * RETENTION), advance = Math.round(gross * ADVANCE), tax = withheld('service', gross, true); return { gross, held, advance, tax, net: gross - held - advance - tax } }
+export const certNet = (gross: number) => certPay(gross).net
+export const certLines = (gross: number): [string, string][] => { const p = certPay(gross); return [['Work measured', birr(gross)], ['Held back until defects are fixed, 5%', birr(-p.held)], ['Advance recovered, 20%', birr(-p.advance)], ['Tax held back, 3%', birr(-p.tax)], ['To pay the contractor', birr(p.net)]] }
+/* The money that really leaves for a request, when it is not the same as the amount asked. */
+export function payable(r: Req) {
+  if (r.type !== 'payment_cert') return null
+  const p = certPay(r.amount); return { net: p.net, from: 'Work measured', gross: p.gross, less: [['Held back until defects are fixed, 5%', p.held], ['Advance recovered, 20%', p.advance], ['Tax held back, 3%', p.tax]] as [string, number][] }
+}
 
 /* ---------- Apartments ---------- */
 export const STAGE_PLAN: { name: string; pct: number; floor?: number }[] = [
@@ -270,7 +279,7 @@ export function alerts(s: State): Alert[] {
 export interface Todo { id: string; text: string; note: string; to: string; act: string; late?: boolean }
 export function todos(s: State, who: RoleId): Todo[] {
   const o: Todo[] = [], add = (id: string, text: string, note: string, to: string, act: string, late = false) => o.push({ id, text, note, to, act, late }), names = (l: { sku: string; qty: number }[]) => l.map(x => `${num(x.qty)} ${sku(s, x.sku).name}`).join('; ')
-  for (const r of inbox(s, who)) add(r.id, r.title, `${REQ_NAME[r.type]}, ${birr(r.amount)}`, `/approvals?id=${encodeURIComponent(r.id)}`, 'Decide')
+  for (const r of inbox(s, who)) add(r.id, r.title, payable(r) ? `To pay after deductions: ${birr(payable(r)!.net)}` : `${REQ_NAME[r.type]}, ${birr(r.amount)}`, `/approvals?id=${encodeURIComponent(r.id)}`, 'Decide')
   for (const r of s.reqs) if (r.by === who && r.status === 'returned') add(r.id, r.title, 'Sent back to you with a note', `/approvals?id=${encodeURIComponent(r.id)}`, 'Correct it', true)
   for (const t of s.tasks) {
     if (t.to === who && (t.status === 'sent' || t.status === 'accepted')) add(t.id, t.title, `${t.due < s.now ? 'Was due' : 'Due'} ${date(t.due)}`, '/tasks', t.status === 'sent' ? 'Accept' : 'Report', t.due < s.now)
@@ -330,6 +339,7 @@ export function todos(s: State, who: RoleId): Todo[] {
     for (const x of icOpen(s)) add(x.id, `Two companies disagree on ${x.move}`, `Difference ${birr(x.sold - x.credit - x.bought)}`, '/finance', 'Solve', true)
     const f = s.feed.filter(x => x.status === 'open').length; if (f) add('bank', `Match ${f} bank ${f === 1 ? 'line' : 'lines'}`, 'No record fits yet', '/bank', 'Match')
   }
+  const web = waitingWeb(s, who); if (web.length) add('web', `${web.length} ${web.length === 1 ? 'request' : 'requests'} from the website`, `Newest from ${web[0].name}`, LEAD[web[0].kind].to, 'Answer')
   if (who === 'hr' && !s.payruns.some(p => p.month === s.day.slice(0, 7) && p.status !== 'stopped')) add('pay', 'Prepare the salaries of this month', `${s.staff.length} people`, '/payroll', 'Prepare')
   if (who === 'reception') { const n = s.members.filter(m => mState(s, m) === 'expiring').length; if (n) add('exp', `Call ${n} members whose plan ends soon`, 'Within 7 days', '/members?f=expiring', 'Show') }
   return o

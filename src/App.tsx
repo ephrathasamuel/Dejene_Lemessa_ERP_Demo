@@ -19,6 +19,7 @@ import { Members, Spa } from './fitness'
 import { Guide, wish } from './guide'
 import { Accounts, Bank, Invoices, Payroll } from './office'
 import { Landing } from './landing'
+import { Apartments, Catalogue, Membership } from './public'
 import { Login } from './login'
 import { LangRoot, LangSwitch, useLang } from './lang'
 import { ThemeSwitch } from './theme'
@@ -41,6 +42,7 @@ function Shell() {
   const { s, who, link } = useApp(), loc = useLocation(), [acc, setAcc] = useState(false), [guide, setGuide] = useState(false)
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   if (loc.pathname === '/about') return <div className="solo"><About /></div>
+  const open = { '/catalogue': Catalogue, '/apartments': Apartments, '/membership': Membership }[loc.pathname]; if (open) { const P = open; return <P /> }
   if (!who) return loc.pathname === '/' ? <Landing /> : loc.pathname === '/login' ? <><Login /><Toast /></> : <Navigate to={wish.as ? '/login?as=' + wish.as : '/login'} replace state={{ next: wish.as ? wish.next : loc.pathname + loc.search }} />
   if (link === 'checking') return <div className="opening" role="status"><i /><p>Opening your workspace</p></div>
   const me = role(who), wait = inbox(s, who).length, jobs = s.tasks.filter(t => (t.to === who && (t.status === 'sent' || t.status === 'accepted')) || (t.from === who && t.status === 'done')).length

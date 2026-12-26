@@ -41,6 +41,14 @@ export function checks(s: State): Check[] {
     { name: 'Owed between our companies', books: T[1400] || 0, work: icBalance(s) }, { name: 'The same debt in Construction', books: -(C[2400] || 0), work: s.interco.reduce((a, x) => a + x.bought - x.paid, 0) },
   ]
 }
+/* Revenue and profit of this year from the books. The tax is an estimate: 30% of each company's own profit, and a loss in one company does not lower the tax of another. */
+export const PROFIT_TAX = 0.3
+export interface Result { income: number; before: number; tax: number; net: number }
+export function results(s: State): Record<Div | 'group', Result> {
+  const of = (b: Record<string, number>, g: Group) => Object.entries(b).reduce((a, [k, n]) => a + (ACC[k][1] === g ? n : 0), 0), one = (b: Record<string, number>) => { const income = -of(b, 'income'), before = income - of(b, 'cost'), tax = Math.max(0, Math.round(before * PROFIT_TAX)); return { income, before, tax, net: before - tax } }
+  const t = one(balances(s, 'trading')), c = one(balances(s, 'construction')), f = one(balances(s, 'fitness')), e = one(eliminations(s)), sum = (k: 'income' | 'before') => t[k] + c[k] + f[k] + e[k], tax = t.tax + c.tax + f.tax
+  return { trading: t, construction: c, fitness: f, group: { income: sum('income'), before: sum('before'), tax, net: sum('before') - tax } }
+}
 /* Membership money becomes income day by day. */
 export const earnedNow = (s: State) => Math.round(-bal(s, 'fitness', '2210') - deferred(s))
 

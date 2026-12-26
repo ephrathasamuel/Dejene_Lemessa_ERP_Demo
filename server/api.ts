@@ -6,6 +6,7 @@ import { dayKey, role, ROLES, signText } from '../src/rules'
 import { OTHER, wrongUnit, check } from '../src/auth'
 import { verify } from '../src/cert-core'
 import type { RoleId, State } from '../src/types'
+import { enquire, LEAD, WebError } from '../src/web'
 
 export interface KV { get(k: string): Promise<string | null>; add(k: string, v: string): Promise<boolean>; set(k: string, v: string): Promise<void>; del(k: string): Promise<void> }
 const P = 'dl-demo:', KEEP = 172_800 // two days
@@ -44,7 +45,7 @@ async function bearer(req: Request, kv: KV): Promise<RoleId | null> {
 export function view(s: State, who: RoleId): State {
   const see = (p: string) => role(who).pages.includes(p)
   /* Day wages and body measurements also stay with the people who work with them. */
-  s = { ...s, crew: see('/attendance') ? s.crew : [], checkups: see('/coach') ? s.checkups : [] }
+  s = { ...s, leads: s.leads.filter(l => LEAD[l.kind].see.includes(who)), crew: see('/attendance') ? s.crew : [], checkups: see('/coach') ? s.checkups : [] }
   if (see('/payroll') || who === 'finance' || Object.values(s.standin).includes(who)) return s
   return { ...s, staff: [], payruns: s.payruns.map(p => ({ ...p, rows: [] })), reqs: s.reqs.filter(r => r.type !== 'payroll') }
 }
@@ -69,6 +70,16 @@ export async function handle(req: Request, kv: KV | null): Promise<Response> {
       const id = check(b.login.user, b.login.pass); if (!id) { await wait(400); return json({ error: 'The user name or password is not right.' }, 403) }
       if (wrongUnit(id, b.login.unit)) return json({ error: OTHER }, 403)
       const x = await load(kv); return json({ who: id, token: await issue(kv, id), rev: x.rev, state: view(x.s, id) })
+    }
+    /* The only thing a visitor without an account can do: leave a request. Nothing from inside is sent back. */
+    if (b?.enquiry) {
+      for (let i = 0; i < 6; i++) {
+        const { rev, s } = await load(kv, i > 1), now = Math.max(Date.now(), s.now); let next: State
+        try { next = enquire(tick(s, now), b.enquiry, now) } catch (e) { return json({ error: e instanceof WebError ? e.message : 'This could not be sent.' }, 409) }
+        if (await save(kv, rev + 1, next)) return json({ id: next.leads[0].id })
+        await wait(60 + Math.random() * 160)
+      }
+      return json({ error: 'Many people are writing at once. Try again.' }, 503)
     }
     /* Who is acting comes from the signed pass, never from the message. */
     const who = await bearer(req, kv), a = b?.action; if (!who) return json({ error: 'Please sign in again.' }, 401)

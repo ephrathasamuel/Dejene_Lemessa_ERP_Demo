@@ -5,11 +5,13 @@ import { Csv } from './csv'
 import { bestLot, boxes, DESK, DISC_FREE, DISC_HEAD, expired, kgOf, leads, lotsOf, onRoad, OWN, owed, picked, quoteBoss, readLines, ready, service, STAGE, stage, sum, TRUCKS, trips, WH, type Stage } from './flow'
 import { birr, br, date, DAY, dayKey, hm, LOCS, num, role, sku } from './rules'
 import { Clients } from './results'
+import { WebDesk } from './webdesk'
+import { LEAD } from './web'
 import { useApp } from './store'
 import { CopyText, Route } from './team'
 import { docsOf } from './trail'
 import { Card, Empty, Field, Find, KV, Meter, More, Num, Page, Pick, Seg, Sheet, Slide, Tag, useTab, useWide } from './ui'
-import type { Order, Quote, RoleId, State, Trip } from './types'
+import type { Lead, Order, Quote, RoleId, State, Trip } from './types'
 
 const dayIn = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 60e3).toISOString().slice(0, 10), dayAt = (v: string) => new Date(v + 'T17:00').getTime()
 const LINE: Stage[] = ['money', 'pick', 'load', 'road', 'done'], what = (s: State, l: { sku: string; qty: number }[]) => `${num(l[0].qty)} ${sku(s, l[0].sku).name}`, more = (l: unknown[]) => (l.length > 1 ? `and ${l.length - 1} more` : '')
@@ -25,13 +27,13 @@ export function Flow({ on, pick }: { on?: string; pick?: (k: string) => void }) 
 }
 
 export function Orders() {
-  const { s, who } = useApp(), l = useLocation(), nav = useNavigate(), qs = new URLSearchParams(l.search), [tab, setTab] = useTab(qs.get('at') ? 'list' : 'board'), [f, setF] = useState(''), [at, setAt] = useState(qs.get('at') || ''), [neu, setNeu] = useState(false), wide = useWide(1000), id = qs.get('id'), sells = who === 'seller' || who === 'showroom', V = service(s)
+  const { s, who } = useApp(), l = useLocation(), nav = useNavigate(), qs = new URLSearchParams(l.search), [tab, setTab] = useTab(qs.get('at') ? 'list' : 'board'), [f, setF] = useState(''), [at, setAt] = useState(qs.get('at') || ''), [neu, setNeu] = useState<boolean | Lead>(false), wide = useWide(1000), id = qs.get('id'), sells = who === 'seller' || who === 'showroom', V = service(s)
   const hit = (x: { id: string; customer: string; lines: { sku: string }[] }) => `${x.id} ${x.customer} ${x.lines.map(v => sku(s, v.sku).name).join(' ')}`.toLowerCase().includes(f.trim().toLowerCase()), Os = s.orders.filter(hit), Qs = s.quotes.filter(hit), openQ = Qs.filter(q => q.status === 'sent' || q.status === 'boss')
   const go = (x: string) => nav('/orders?id=' + encodeURIComponent(x)), view = tab === 'board' && !wide ? 'list' : tab, quoteRow = (q: Quote) => <li key={q.id}><button onClick={() => go(q.id)}><span className="rmain"><b>{q.customer}</b><small>{q.id}. {what(s, q.lines)} {more(q.lines)}</small></span><span className="rnum">{birr(q.total)}</span><span className="rtag"><Tag k={expired(s, q) ? 'bad' : Q[q.status][0]}>{expired(s, q) ? 'Ended' : Q[q.status][1]}</Tag></span></button></li>
   const orderRow = (o: Order) => { const g = stage(s, o); return <li key={o.id}><button onClick={() => go(o.id)}><span className="rmain"><b>{o.customer}</b><small>{o.id}. {what(s, o.lines)} {more(o.lines)}</small></span><span className="rnum">{birr(o.total)}</span><span className="rtag">{o.status === 'open' ? <Want o={o} /> : null}<Tag k={g === 'done' ? 'good' : g === 'stopped' ? 'mute' : 'info'}>{STAGE[g]}</Tag></span></button></li> }
   const list = Os.filter(o => !at || stage(s, o) === at)
   return <Page tone="trading" title="Orders" sub="From the first proforma to the signed slip. One order, one page, for everybody." right={<><Csv name="orders" head={['Date', 'Number', 'Proforma', 'Customer', 'Phone', 'Place', 'Wanted', 'Paid by', 'Item', 'Ordered', 'Delivered', 'Price', 'Order total', 'Step']} rows={() => s.orders.flatMap(o => o.lines.map(v => [dayKey(o.at), o.id, o.quote, o.customer, o.phone, o.place, dayKey(o.want), o.pay, sku(s, v.sku).name, v.qty, v.got, v.price, o.total, STAGE[stage(s, o)]]))} />{sells && <button className="btn main" onClick={() => setNeu(true)}><Plus size={17} />New proforma</button>}</>}>
-    <div className="bar"><Seg label="Show" value={view} onChange={v => { setTab(v); setAt('') }} items={[...(wide ? [['board', 'Board'] as [string, string]] : []), ['list', 'Orders', s.orders.filter(o => o.status === 'open').length], ['quotes', 'Proformas', s.quotes.filter(q => q.status === 'sent' || q.status === 'boss').length], ['clients', 'Customers']]} /><Find label="Search orders" hint="Customer, number or item" value={f} onChange={setF} /></div>
+    <div className="bar"><Seg label="Show" value={view} onChange={v => { setTab(v); setAt('') }} items={[...(wide ? [['board', 'Board'] as [string, string]] : []), ['list', 'Orders', s.orders.filter(o => o.status === 'open').length], ['quotes', 'Proformas', s.quotes.filter(q => q.status === 'sent' || q.status === 'boss').length], ['clients', 'Customers'], ...(LEAD.quote.see.includes(who!) ? [['web', 'Website', s.leads.filter(x => x.kind === 'quote' && x.status === 'new').length] as [string, string, number]] : [])]} /><Find label="Search orders" hint="Customer, number or item" value={f} onChange={setF} /></div>
     {view === 'board' && <div className="kan">
       <section aria-label="Proforma"><h2>Proforma <em>{openQ.length}</em></h2>{openQ.map(q => <button key={q.id} onClick={() => go(q.id)}><b>{q.customer}</b><span>{what(s, q.lines)} {more(q.lines)}</span><strong>{birr(q.total)}</strong><Tag k={expired(s, q) ? 'bad' : q.status === 'boss' ? 'warn' : 'mute'}>{expired(s, q) ? 'Ended' : q.status === 'boss' ? 'Discount waits' : `Good until ${date(q.until)}`}</Tag></button>)}{!openQ.length && <p>Nothing here</p>}</section>
       {LINE.map(k => { const c = Os.filter(o => stage(s, o) === k), d = DESK[k]; return <section key={k} aria-label={STAGE[k]} className={d === who ? 'mine' : ''}><h2>{STAGE[k]} <em>{c.length}</em></h2>{c.slice(0, 6).map(o => <button key={o.id} onClick={() => go(o.id)}><b>{o.customer}</b><span>{what(s, o.lines)} {more(o.lines)}</span><strong>{birr(o.total)}</strong>{o.status === 'open' ? <Want o={o} /> : <Tag k="good">Signed {date(trips(s, o)[0]?.gotAt || o.at)}</Tag>}</button>)}{!c.length && <p>Nothing here</p>}</section> })}
@@ -39,8 +41,9 @@ export function Orders() {
     {view === 'list' && <><Flow on={at} pick={k => (k === 'quote' ? setTab('quotes') : setAt(k))} /><Card className="flush">{list.length ? <More list={list} n={10}>{x => <ul className="rows">{x.map(orderRow)}</ul>}</More> : <Empty>No order matches.</Empty>}</Card></>}
     {view === 'quotes' && <Card className="flush">{Qs.length ? <More list={Qs} n={10}>{x => <ul className="rows">{x.map(quoteRow)}</ul>}</More> : <Empty>No proforma matches.</Empty>}</Card>}
     {view === 'clients' && <Clients find={f} />}
+    {view === 'web' && <WebDesk kind="quote" always start={setNeu} label="Write the proforma" />}
     {leads(who!) && (view === 'board' || view === 'list') && <p className="quiet">Last 30 days: {V.time} of {V.trips} deliveries came on time, {V.full} of {V.trips} without a broken piece.</p>}
-    {neu && <NewQuote onClose={x => { setNeu(false); if (x) nav('/orders?tab=quotes') }} />}{id && <Paper id={id} onClose={() => nav('/orders', { replace: true })} />}
+    {neu && <NewQuote from={typeof neu === 'object' ? neu : undefined} onClose={x => { setNeu(false); if (x) nav('/orders?tab=quotes') }} />}{id && <Paper id={id} onClose={() => nav('/orders', { replace: true })} />}
   </Page>
 }
 
@@ -107,8 +110,8 @@ function Slip({ t }: { t: Trip }) {
 }
 
 /* Fast typing: search, Enter, quantity, Enter, next item. Or paste the whole list. */
-function NewQuote({ onClose }: { onClose: (ok?: boolean) => void }) {
-  const { s, who, run, say } = useApp(), [name, setName] = useState(''), [tel, setTel] = useState(''), [tin, setTin] = useState(''), [doc, setDoc] = useState(''), [rows, set] = useState<{ sku: string; qty: number | '' }[]>([]), [f, setF] = useState(''), [at, setAt] = useState(0), [disc, setDisc] = useState(0), [paste, setPaste] = useState<string | null>(null), find = useRef<HTMLInputElement>(null), box = useRef<HTMLUListElement>(null)
+function NewQuote({ onClose, from }: { from?: Lead; onClose: (ok?: boolean) => void }) {
+  const { s, who, run, say } = useApp(), [name, setName] = useState(from?.name || ''), [tel, setTel] = useState(from?.phone || ''), [tin, setTin] = useState(''), [doc, setDoc] = useState(''), [rows, set] = useState<{ sku: string; qty: number | '' }[]>(from?.lines || []), [f, setF] = useState(''), [at, setAt] = useState(0), [disc, setDisc] = useState(0), [paste, setPaste] = useState<string | null>(null), find = useRef<HTMLInputElement>(null), box = useRef<HTMLUListElement>(null)
   const known = [...new Map([...s.quotes].reverse().map(q => [q.customer, { name: q.customer, phone: q.phone, tin: q.tin || '' }])).values(), ...s.customers.filter(c => !s.quotes.some(q => q.customer === c.name)).map(c => ({ name: c.name, phone: '', tin: '' }))], like = known.filter(k => k.name !== name && k.name.toLowerCase().includes(name.trim().toLowerCase())).slice(0, 5), cust = s.customers.find(c => c.name === name)
   const hits = f.trim() ? s.skus.filter(k => !rows.some(r => r.sku === k.id) && `${k.id} ${k.name} ${k.cat}`.toLowerCase().includes(f.trim().toLowerCase())).slice(0, 6) : [], add = (id: string) => { set([...rows, { sku: id, qty: '' }]); setF(''); setAt(0); setTimeout(() => box.current?.querySelector<HTMLInputElement>('li:last-child input')?.focus(), 0) }
   const L = rows.map(r => ({ sku: r.sku, qty: Number(r.qty) || 0, price: sku(s, r.sku).price })), v = sum(L, disc), kg = kgOf(L), boss = quoteBoss(disc, who!), car = TRUCKS.find(x => x.kg >= kg)
@@ -123,7 +126,7 @@ function NewQuote({ onClose }: { onClose: (ok?: boolean) => void }) {
     {rows.length ? <ul className="pickl" ref={box}>{rows.map((r, i) => { const k = sku(s, r.sku); return <li key={r.sku}><span><b>{k.name}</b><small>{birr(k.price)} per {k.unit}</small></span>{Number(r.qty) > 0 && <Ready id={k.id} n={Number(r.qty)} />}<Num aria-label={`Quantity ${k.id}`} value={r.qty} min={1} onChange={n => set(rows.map((x, j) => (j === i ? { ...x, qty: n } : x)))} onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); find.current?.focus() } }} /><b className="rnum">{num((Number(r.qty) || 0) * k.price)}</b><button type="button" className="icon" aria-label={`Remove ${k.name}`} onClick={() => set(rows.filter((_, j) => j !== i))}><X size={16} /></button></li> })}</ul> : <Empty>Add the first item, or paste the list of the customer.</Empty>}
     <Field label="Discount" hint={boss ? `The ${role(boss).title} must agree` : disc > DISC_FREE ? undefined : `Up to ${DISC_FREE}% you decide alone, above ${DISC_HEAD}% the head decides`}><Slide label="Discount" value={disc} max={20} unit="%" onChange={setDisc} /></Field>
     <KV rows={[['Before VAT', birr(v.net)], ['VAT 15%', birr(v.total - v.net)], ['Weight', kg ? `${num(kg)} kg, ${car ? car.id : 'more than one trip'}` : '0 kg'], ['Total', birr(v.total), 'sum']]} />
-    <button className="btn main" onClick={() => { if (run({ t: 'quoteNew', customer: name, phone: tel, tin, doc, lines: rows.map(r => ({ sku: r.sku, qty: Number(r.qty) || 0 })), disc }, boss ? 'Saved. The discount waits for the answer.' : 'The proforma is ready.')) onClose(true) }}>{boss ? 'Ask for the discount' : 'Save the proforma'}</button>
+    <button className="btn main" onClick={() => { if (run({ t: 'quoteNew', customer: name, phone: tel, tin, doc, lines: rows.map(r => ({ sku: r.sku, qty: Number(r.qty) || 0 })), disc, ...(from ? { lead: from.id } : {}) }, boss ? 'Saved. The discount waits for the answer.' : 'The proforma is ready.')) onClose(true) }}>{boss ? 'Ask for the discount' : 'Save the proforma'}</button>
   </Sheet>
 }
 

@@ -1,7 +1,7 @@
 import { QUOTE_DAYS, sum, TRUCKS } from './flow'
 import type { Boq, Booking, Member, Move, Req, ReqType, RoleId, Sku, State, Unit } from './types'
 import { opening, post as book, payRow, shipPay, splitVat, testReg } from './books'
-import { BOOK, FLOAT, buildRoute, certNet, DAY, dayKey, fingerprint, HOUR, landed, PLANS, SERVICES, STAGE_PLAN, unitOverdue, withheld, birr } from './rules'
+import { BOOK, FLOAT, buildRoute, certLines, DAY, dayKey, fingerprint, HOUR, landed, PLANS, SERVICES, STAGE_PLAN, unitOverdue, withheld, birr } from './rules'
 
 /* Every name, amount and quantity here is invented. Unit counts, sizes and price range follow the public listing. */
 function rng(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
@@ -109,7 +109,10 @@ export function seed(at = Date.now()): State {
   ]
 
   const s: State = {
-    v: 9, day, now: at, seq: 540, reqs: [], skus, moves: [], interco: [], ships: [], sales: [], customers: [], cheques: [], closes: [], boq, reports: [], certs: [],
+    v: 10, day, now: at, seq: 540, reqs: [], leads: [
+      { id: 'WEB 531', at: ago(1, 20), kind: 'quote', name: 'Sample Site Engineer', phone: '0911003301', note: 'For a house of two floors in Semit.', lines: [{ sku: 'PPR25', qty: 120 }, { sku: 'ELB25', qty: 60 }, { sku: 'WC01', qty: 3 }], status: 'new' },
+      { id: 'WEB 529', at: ago(1, 18), kind: 'gym', name: 'Sample New Member', phone: '0911003303', plan: 'Quarterly', status: 'new' },
+      { id: 'WEB 527', at: ago(1, 15), kind: 'home', name: 'Sample Family Buyer', phone: '0911003302', beds: 3, floor: 'high', visit: true, status: 'new' }], skus, moves: [], interco: [], ships: [], sales: [], customers: [], cheques: [], closes: [], boq, reports: [], certs: [],
     units, structureFloor: 19, members, bookings, classes, checkins: [], papers: [], slips: [], crew: [], marks: {}, sheet: null, site: {}, issues: [], coached: [], checkups: [], supplies: [], float: FLOAT - 2_800, drops: [], calls: [], buys: [], plan: [], safety: [], faults: [], rounds: [], quotes: [], orders: [], trips: [], lots: [], card: [], counts: [], counted: {}, tasks: [], money: [], log: [],
     history: { trading: [58.4e6, 63.1e6, 60.7e6, 69.8e6, 74.2e6], construction: [], fitness: [2.31e6, 2.42e6, 2.38e6, 2.65e6, 2.74e6] },
     cash: { trading: 38_600_000, construction: 61_200_000, fitness: 3_150_000 }, standin: {},
@@ -177,7 +180,7 @@ export function seed(at = Date.now()): State {
     s.reqs.push(q); return q
   }
   const cert = (id: string, contractor: string, b: string, gross: number, d: number, done: number) => {
-    const q = req('RQ ' + id, 'payment_cert', 'construction', 'qs', `${contractor}, certificate ${id}`, 'Measured on site and agreed with the contractor.', gross, d, { cert: 'IPC ' + id }, [['Work measured', birr(gross)], ['Held back, 5%', birr(-gross * 0.05)], ['Advance recovered, 20%', birr(-gross * 0.2)], ['To pay before tax', birr(certNet(gross))]], done)
+    const q = req('RQ ' + id, 'payment_cert', 'construction', 'qs', `${contractor}, certificate ${id}`, 'Measured on site and agreed with the contractor.', gross, d, { cert: 'IPC ' + id }, certLines(gross), done)
     s.certs.push({ id: 'IPC ' + id, contractor, boq: b, gross, status: q.status === 'approved' ? 'approved' : 'waiting', reqId: q.id, at: ago(d) })
   }
   cert('27', 'Sample Structure Contractor', '04', 7_860_000, 2, 4); cert('28', 'Sample Block Work Team', '05', 1_420_000, 1, 2); cert('26', 'Sample Electrical Contractor', '11', 2_350_000, 6, 4)

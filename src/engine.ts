@@ -1,7 +1,8 @@
+import { LEAD } from './web'
 import { COUNT_MAX, creditOpen, DISC_FREE, expired, kgOf, onRoad, OWN, owed, picked, QUOTE_DAYS, quoteBoss, sum, TRUCKS } from './flow'
 import type { Div, Req, ReqType, RoleId, State } from './types'
 import { ACC, bal, earnedNow, invoice, LOCKED, payRow, paySum, post as book, shipPay, splitVat, testReg } from './books'
-import { BUYER, BUY_HEAD, BUY_MAX, FLOAT, HEAD, mayPay, okNext, BOOK, FIN, ROUND_OK, SAFETY, TILL, TILLS, keepsBooks, PAPER_ACC, SLIP_ACC, SLIP_MAX, TEAMS, toPay, USE, wage, withheld, goods, cashOf, icBalance, available, birr, boqLeft, br, budget, buildRoute, canDecide, certNet, clash, closedToday, current, DAY, dayKey, expectedCash, fingerprint, HOUR, landed, LOCS, mState, netPrice, num, PAY_METHODS, PLANS, role, schedule, SERVICES, SHOWROOMS, siteP, sku, STAGES, unitPaid } from './rules'
+import { BUYER, BUY_HEAD, BUY_MAX, FLOAT, HEAD, mayPay, okNext, BOOK, FIN, ROUND_OK, SAFETY, TILL, TILLS, keepsBooks, PAPER_ACC, SLIP_ACC, SLIP_MAX, TEAMS, toPay, USE, wage, withheld, goods, cashOf, icBalance, available, birr, boqLeft, br, budget, buildRoute, canDecide, certLines, certPay, clash, closedToday, current, DAY, dayKey, expectedCash, fingerprint, HOUR, landed, LOCS, mState, netPrice, num, PAY_METHODS, PLANS, role, schedule, SERVICES, SHOWROOMS, siteP, sku, STAGES, unitPaid } from './rules'
 
 export class RuleError extends Error {}
 const need = (ok: any, msg: string) => { if (!ok) throw new RuleError(msg) }
@@ -96,7 +97,13 @@ function paper(s: State, r: any, self?: string) {
 
 export type Act = { t: string; [k: string]: any }
 
+/* A website request is closed by the person who answered it, or by the proforma or membership that came out of it. */
+function closeLead(s: State, who: RoleId, key: any, answer: string) {
+  const l = s.leads.find(x => x.id === key)!; need(l, 'Not found.'); need(l.status === 'new', 'This request was already answered.'); only(who, ...LEAD[l.kind].desk)
+  Object.assign(l, { status: 'done', by: who, done: s.now, answer }); log(s, who, `Answered ${l.id} from the website`, l.id)
+}
 const H: Record<string, (s: State, who: RoleId, a: any) => void> = {
+  leadDone(s, who, a) { closeLead(s, who, a.id, words(a.answer, 4, 'Write what you agreed.')) },
   /* ---------- Approvals ---------- */
   decide(s, who, a) {
     const q = s.reqs.find(x => x.id === a.id)!; need(q, 'This request was not found.')
@@ -245,13 +252,13 @@ const H: Record<string, (s: State, who: RoleId, a: any) => void> = {
     only(who, 'qs'); need(Number.isInteger(a.gross) && a.gross > 0, 'Enter the measured amount.'); need((a.contractor || '').trim(), 'Name the contractor.'); const b = s.boq.find(x => x.code === a.boq)!
     const waiting = s.certs.filter(c => c.boq === a.boq && c.status !== 'paid').reduce((n, c) => n + c.gross, 0)
     need(a.gross + b.actual + waiting <= budget(b), `This passes the budget for ${b.name}. Ask for a change of work first.`)
-    const k = id(s, 'IPC'); const q = raise(s, who, 'payment_cert', 'construction', `${a.contractor.trim()}, ${k}`, a.why || 'Measured on site and agreed.', a.gross, { cert: k }, [['Work measured', birr(a.gross)], ['Held back, 5%', birr(-a.gross * 0.05)], ['Advance recovered, 20%', birr(-a.gross * 0.2)], ['To pay before tax', birr(certNet(a.gross))]])
+    const k = id(s, 'IPC'); const q = raise(s, who, 'payment_cert', 'construction', `${a.contractor.trim()}, ${k}`, a.why || 'Measured on site and agreed.', a.gross, { cert: k }, certLines(a.gross))
     s.certs.unshift({ id: k, contractor: a.contractor.trim(), boq: a.boq, gross: a.gross, status: 'waiting', reqId: q.id, at: s.now })
   },
   certPay(s, who, a) {
     only(who, 'fin_construction'); const c = s.certs.find(x => x.id === a.id)!; need(c?.status === 'approved', 'This certificate is not approved yet.')
-    c.status = 'paid'; const b = s.boq.find(x => x.code === c.boq)!; b.actual += c.gross; const net = certNet(c.gross), back = Math.round(c.gross * 0.05); need(cashOf(s, 'construction') >= net, 'Construction does not have enough money.'); book(s, 'construction', c.id, c.contractor, [[1300, c.gross], [2300, -back], [1310, net + back - c.gross], [1010, -net]]); b.committed = Math.max(0, b.committed - c.gross)
-    s.money.push({ at: s.now, div: 'construction', dir: 'out', amount: certNet(c.gross), text: `${c.contractor}, ${c.id}`, ref: c.id }); log(s, who, `Paid ${c.id}, ${birr(certNet(c.gross))}`, c.id)
+    c.status = 'paid'; const b = s.boq.find(x => x.code === c.boq)!; b.actual += c.gross; const p = certPay(c.gross), net = p.net; need(cashOf(s, 'construction') >= net, 'Construction does not have enough money.'); book(s, 'construction', c.id, c.contractor, [[1300, p.gross], [2300, -p.held], [1310, -p.advance], [2120, -p.tax], [1010, -net]]); b.committed = Math.max(0, b.committed - c.gross)
+    s.money.push({ at: s.now, div: 'construction', dir: 'out', amount: net, text: `${c.contractor}, ${c.id}`, ref: c.id }); log(s, who, `Paid ${c.id}, ${birr(net)}`, c.id)
   },
   /* ---------- Apartments ---------- */
   hold(s, who, a) {
@@ -346,7 +353,7 @@ const H: Record<string, (s: State, who: RoleId, a: any) => void> = {
   join(s, who, a) {
     only(who, 'reception'); const p = PLANS[a.plan]; need(p, 'Choose a plan.'); need((a.name || '').trim().length > 3, 'Write the full name.'); need(/^0[79]\d{8}$/.test(a.phone || ''), 'The phone number should have 10 digits and start with 09 or 07.'); need(!s.members.some(m => m.phone === a.phone), 'This phone number is already registered.')
     const k = id(s, 'M').replace(' ', ''); s.members.unshift({ id: k, name: a.name.trim(), phone: a.phone, plan: a.plan, start: s.now, end: s.now + p.days * DAY, paid: p.price, visits: 0 }); need(['Cash', 'Telebirr', 'Bank transfer'].includes(a.method), 'Choose how it was paid.'); member(s, a.name.trim(), a.plan, p.price, a.method, k)
-    s.money.push({ at: s.now, div: 'fitness', dir: 'in', amount: p.price, text: `${a.plan} plan, ${a.name.trim()}, ${a.method}`, ref: k, cash: a.method === 'Cash' }); log(s, who, `New member ${a.name.trim()}`, k)
+    s.money.push({ at: s.now, div: 'fitness', dir: 'in', amount: p.price, text: `${a.plan} plan, ${a.name.trim()}, ${a.method}`, ref: k, cash: a.method === 'Cash' }); log(s, who, `New member ${a.name.trim()}`, k); if (a.lead) closeLead(s, who, a.lead, `Member ${k}`)
   },
   freeze(s, who, a) {
     only(who, 'reception', 'md_fitness'); const m = s.members.find(x => x.id === a.id)!
@@ -469,7 +476,7 @@ const H: Record<string, (s: State, who: RoleId, a: any) => void> = {
     for (const l of a.lines) { need(s.skus.some(k => k.id === l?.sku), 'Choose an item.'); posInt(l.qty, 'Quantity'); need(l.qty <= 1_000_000, 'That quantity is too large.') }
     const disc = a.disc ?? 0; need(Number.isFinite(disc) && disc >= 0 && disc <= 25, 'The discount must be between 0 and 25%.')
     const lines = a.lines.map((l: any) => ({ sku: l.sku, qty: l.qty, price: sku(s, l.sku).price })), k = id(s, 'PF'), boss = quoteBoss(disc, who)
-    s.quotes.unshift({ id: k, at: s.now, by: who, customer, phone, tin: tin || undefined, doc: String(a.doc || '').trim().slice(0, 40) || undefined, lines, disc, ...sum(lines, disc), until: s.now + QUOTE_DAYS * DAY, status: boss ? 'boss' : 'sent' }); log(s, who, `Wrote proforma ${k} for ${customer}`, k)
+    s.quotes.unshift({ id: k, at: s.now, by: who, customer, phone, tin: tin || undefined, doc: String(a.doc || '').trim().slice(0, 40) || undefined, lines, disc, ...sum(lines, disc), until: s.now + QUOTE_DAYS * DAY, status: boss ? 'boss' : 'sent' }); log(s, who, `Wrote proforma ${k} for ${customer}`, k); if (a.lead) closeLead(s, who, a.lead, `Proforma ${k}`)
   },
   quoteOk(s, who, a) { const q = s.quotes.find(x => x.id === a.id)!; need(q?.status === 'boss', 'This proforma does not wait for a discount.'); only(who, quoteBoss(q.disc, q.by)!); if (a.yes) { q.status = 'sent'; q.until = s.now + QUOTE_DAYS * DAY; log(s, who, `Agreed to ${q.disc}% discount`, q.id) } else { q.why = words(a.why, 4, 'Write why.'); q.disc = DISC_FREE; Object.assign(q, sum(q.lines, DISC_FREE)); q.status = 'sent'; log(s, who, `Set the discount to ${DISC_FREE}%`, q.id) } },
   quoteLost(s, who, a) { only(who, 'seller', 'showroom'); const q = s.quotes.find(x => x.id === a.id)!; need(q?.status === 'sent', 'This proforma is not open.'); q.why = words(a.why, 4, 'Write why.'); q.status = 'lost'; log(s, who, `${q.customer} did not buy`, q.id) },

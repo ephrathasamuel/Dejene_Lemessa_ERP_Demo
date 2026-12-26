@@ -2,6 +2,7 @@ import { flushSync } from 'react-dom'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { RoleId, State } from './types'
 import { act, tick, type Act } from './engine'
+import { enquire } from './web'
 import { seed } from './seed'
 import { dayKey, role, ROLES } from './rules'
 import { OTHER, wrongUnit, check, passOf, USER } from './auth'
@@ -20,7 +21,7 @@ function load(): State {
 export type Link = 'checking' | 'shared' | 'device' | 'lost'
 interface Session { who: RoleId; token: string }
 const saved = (): Session | null => { try { const at = Number(localStorage.getItem('dl-group-touch')); if (at && Date.now() - at > 15 * 60e3 && localStorage.getItem(WHO)) { localStorage.removeItem(WHO); sessionStorage.setItem('dl-idle', '1'); return null } const x = JSON.parse(localStorage.getItem(WHO) || 'null'); return x && ROLES.some(r => r.id === x.who) ? { who: x.who, token: String(x.token || '') } : null } catch { return null } }
-interface Ctx { s: State; who: RoleId | null; signIn: (user: string, pass: string, unit?: string) => Promise<string | null>; signOut: (why?: string) => void; run: (a: Act, ok?: string) => boolean; send: (a: Act, ok?: string) => Promise<State | null>; reset: () => void; toast: { text: string; bad: boolean; n: number } | null; say: (text: string, bad?: boolean) => void; link: Link }
+interface Ctx { s: State; who: RoleId | null; signIn: (user: string, pass: string, unit?: string) => Promise<string | null>; signOut: (why?: string) => void; run: (a: Act, ok?: string) => boolean; send: (a: Act, ok?: string) => Promise<State | null>; ask: (a: Record<string, unknown>) => Promise<{ id?: string; error?: string }>; reset: () => void; toast: { text: string; bad: boolean; n: number } | null; say: (text: string, bad?: boolean) => void; link: Link }
 const C = createContext<Ctx>(null as any)
 export const useApp = () => useContext(C)
 
@@ -50,6 +51,16 @@ export function Store({ children }: { children: ReactNode }) {
     } catch { return 'No connection. Try again.' }
   }
 
+  /* A visitor sends a request. With a server it goes to the shared copy, without one it stays on this device. */
+  const ask = async (a: Record<string, unknown>) => {
+    const here = () => { try { if (lk.current !== 'device') setLink('device'); const x = enquire(tick(structuredClone(ref.current), Date.now()), a, Date.now()); put(x); return { id: x.leads[0].id } } catch (e) { return { error: (e as Error).message } } }
+    if (lk.current === 'device') return here()
+    try {
+      const r = await fetch('./api/state', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enquiry: a }) })
+      if ([404, 405, 501].includes(r.status) || !(r.headers.get('content-type') || '').includes('json')) return base.current ? { error: 'No connection. Try again.' } : here()
+      const b = await r.json(); return r.ok ? { id: b.id as string } : { error: b.error || 'Try again.' }
+    } catch { return { error: 'No connection. Try again.' } }
+  }
   const take = (b: any, mine: boolean) => {
     if (typeof b?.rev !== 'number' || !b.state || b.rev < rev.current) return
     const old = base.current; rev.current = b.rev; base.current = b.state
@@ -101,5 +112,5 @@ export function Store({ children }: { children: ReactNode }) {
     return run(a, ok) ? ref.current : null
   }
   const reset = () => { if (base.current) void post({ t: 'reset' }).then(x => x && say('Fresh sample data is ready for everybody.')); else { put(seed()); say('Fresh sample data is ready.') } }
-  return <C.Provider value={{ s, who, signIn, signOut, run, send, reset, toast, say, link }}>{children}</C.Provider>
+  return <C.Provider value={{ s, who, signIn, signOut, run, send, ask, reset, toast, say, link }}>{children}</C.Provider>
 }

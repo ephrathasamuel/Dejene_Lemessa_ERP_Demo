@@ -1,3 +1,132 @@
+var TRUCKS = [
+	{
+		id: "Pickup",
+		kg: 1e3,
+		driver: "Dawit M."
+	},
+	{
+		id: "Truck 1",
+		kg: 4e3,
+		driver: "Girma T."
+	},
+	{
+		id: "Truck 2",
+		kg: 1e4,
+		driver: "Kassahun B."
+	}
+];
+var WH = {
+	PPR20: {
+		bin: "A 01",
+		box: 25,
+		kg: .7
+	},
+	PPR25: {
+		bin: "A 02",
+		box: 20,
+		kg: 1.1
+	},
+	PPR32: {
+		bin: "A 03",
+		box: 10,
+		kg: 1.7
+	},
+	UPVC50: {
+		bin: "A 05",
+		box: 10,
+		kg: 2.6
+	},
+	UPVC110: {
+		bin: "A 06",
+		box: 5,
+		kg: 9.5
+	},
+	HDPE63: {
+		bin: "Yard 1",
+		box: 100,
+		kg: .7
+	},
+	ELB25: {
+		bin: "B 01",
+		box: 100,
+		kg: .02
+	},
+	TEE25: {
+		bin: "B 02",
+		box: 80,
+		kg: .03
+	},
+	WC01: {
+		bin: "C 01",
+		box: 1,
+		kg: 38
+	},
+	BAS01: {
+		bin: "C 02",
+		box: 1,
+		kg: 24
+	},
+	BTH01: {
+		bin: "C 04",
+		box: 1,
+		kg: 32
+	},
+	SUI01: {
+		bin: "C 05",
+		box: 1,
+		kg: 110
+	},
+	MIX01: {
+		bin: "B 06",
+		box: 10,
+		kg: 1.6
+	},
+	SHW01: {
+		bin: "B 07",
+		box: 5,
+		kg: 3.2
+	},
+	TIL60: {
+		bin: "D 01",
+		box: 1.44,
+		kg: 21
+	},
+	TIL30: {
+		bin: "D 03",
+		box: 1.26,
+		kg: 17
+	},
+	WPR20: {
+		bin: "E 01",
+		box: 1,
+		kg: 20
+	}
+};
+var kgOf = (l) => Math.round(l.reduce((a, x) => a + x.qty * (WH[x.sku]?.kg || 0), 0));
+function sum(lines, disc) {
+	const net = Math.round(lines.reduce((a, l) => a + l.qty * l.price, 0) * (1 - disc / 100));
+	return {
+		net,
+		total: Math.round(net * 1.15)
+	};
+}
+var quoteBoss = (disc, by) => disc > 10 ? "md_trading" : disc > 5 && by !== "showroom" ? "showroom" : void 0;
+var expired = (s, q) => q.status === "sent" && q.until < s.now;
+var trips = (s, o) => s.trips.filter((t) => t.order === o.id);
+var inTrip = (t, id, st) => t.filter((x) => st.includes(x.status)).reduce((a, x) => a + x.lines.filter((l) => l.sku === id).reduce((b, l) => b + l.qty, 0), 0);
+var owed = (s, o, id) => {
+	const l = o.lines.find((x) => x.sku === id);
+	return Math.max(0, l.qty - l.got - inTrip(trips(s, o), id, ["picked", "road"]));
+};
+var forOrders = (s, id) => s.orders.filter((o) => o.status === "open").reduce((a, o) => {
+	const l = o.lines.find((x) => x.sku === id);
+	return l ? a + Math.max(0, l.qty - l.got - inTrip(trips(s, o), id, ["road"])) : a;
+}, 0);
+var picked = (s, id, lot) => s.trips.filter((t) => t.status === "picked").reduce((a, t) => a + t.lines.filter((l) => l.sku === id && (!lot || l.lot === lot)).reduce((b, l) => b + l.qty, 0), 0);
+var roadGoods = (s) => s.trips.filter((t) => t.status === "road").reduce((a, t) => a + t.lines.reduce((b, l) => b + l.qty * sku(s, l.sku).cost, 0), 0);
+var creditOpen = (s, name) => s.orders.filter((o) => o.status === "open" && o.pay === "Credit" && o.customer === name).reduce((a, o) => a + o.total - o.billed, 0);
+var advances = (s) => s.orders.filter((o) => o.pay !== "Credit" && o.ok && o.status !== "stopped").reduce((a, o) => a + o.total - o.billed, 0);
+var onRoad = (s, truck) => truck !== "Customer car" && s.trips.some((t) => t.status === "road" && t.truck === truck);
 // src/rules.ts
 var HOUR = 36e5;
 var DAY = 24 * HOUR;
@@ -995,7 +1124,28 @@ var expectedCash = (s, loc) => taken(s, loc) - s.slips.filter((x) => x.loc === l
 var closedToday = (s, loc) => s.closes.find((c) => c.loc === loc && c.day === s.day);
 var budget = (b) => b.qty * b.rate + b.variation;
 var boqLeft = (s, b) => budget(b) - b.actual - b.committed - s.reqs.filter((q) => q.type === "site_material" && (q.status === "waiting" || q.status === "returned") && q.data.boq === b.code).reduce((a, q) => a + q.amount, 0);
-var certNet = (gross) => Math.round(gross * .75);
+var RETENTION = .05;
+var ADVANCE = .2;
+var certPay = (gross) => {
+	const held = Math.round(gross * RETENTION), advance = Math.round(gross * ADVANCE), tax = withheld("service", gross, true);
+	return {
+		gross,
+		held,
+		advance,
+		tax,
+		net: gross - held - advance - tax
+	};
+};
+var certLines = (gross) => {
+	const p = certPay(gross);
+	return [
+		["Work measured", birr(gross)],
+		["Held back until defects are fixed, 5%", birr(-p.held)],
+		["Advance recovered, 20%", birr(-p.advance)],
+		["Tax held back, 3%", birr(-p.tax)],
+		["To pay the contractor", birr(p.net)]
+	];
+};
 var STAGE_PLAN = [
 	{
 		name: "Reservation",
@@ -1183,135 +1333,107 @@ var br = (n) => {
 	const a = Math.abs(n);
 	return (n < 0 ? "minus " : "") + "Br " + (a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : 1) + "M" : a >= 1e4 ? Math.round(a / 1e3) + "K" : num(a));
 };
-var TRUCKS = [
-	{
-		id: "Pickup",
-		kg: 1e3,
-		driver: "Dawit M."
+// src/web.ts
+var LEAD = {
+	quote: {
+		name: "Quotation request",
+		to: "/orders?tab=web",
+		desk: ["seller", "showroom"],
+		see: [
+			"seller",
+			"showroom",
+			"md_trading",
+			"ceo",
+			"coo"
+		]
 	},
-	{
-		id: "Truck 1",
-		kg: 4e3,
-		driver: "Girma T."
+	home: {
+		name: "Home enquiry",
+		to: "/units?web=1",
+		desk: ["agent", "sales_head"],
+		see: [
+			"agent",
+			"sales_head",
+			"md_construction",
+			"ceo",
+			"coo"
+		]
 	},
-	{
-		id: "Truck 2",
-		kg: 1e4,
-		driver: "Kassahun B."
+	gym: {
+		name: "Gym registration",
+		to: "/members?web=1",
+		desk: ["reception"],
+		see: [
+			"reception",
+			"sup_fitness",
+			"md_fitness",
+			"ceo",
+			"coo"
+		]
 	}
+};
+var FLOORS = [
+	["any", "Any floor"],
+	["low", "Floors 11 to 16"],
+	["mid", "Floors 17 to 22"],
+	["high", "Floors 23 to 27"]
 ];
-var WH = {
-	PPR20: {
-		bin: "A 01",
-		box: 25,
-		kg: .7
-	},
-	PPR25: {
-		bin: "A 02",
-		box: 20,
-		kg: 1.1
-	},
-	PPR32: {
-		bin: "A 03",
-		box: 10,
-		kg: 1.7
-	},
-	UPVC50: {
-		bin: "A 05",
-		box: 10,
-		kg: 2.6
-	},
-	UPVC110: {
-		bin: "A 06",
-		box: 5,
-		kg: 9.5
-	},
-	HDPE63: {
-		bin: "Yard 1",
-		box: 100,
-		kg: .7
-	},
-	ELB25: {
-		bin: "B 01",
-		box: 100,
-		kg: .02
-	},
-	TEE25: {
-		bin: "B 02",
-		box: 80,
-		kg: .03
-	},
-	WC01: {
-		bin: "C 01",
-		box: 1,
-		kg: 38
-	},
-	BAS01: {
-		bin: "C 02",
-		box: 1,
-		kg: 24
-	},
-	BTH01: {
-		bin: "C 04",
-		box: 1,
-		kg: 32
-	},
-	SUI01: {
-		bin: "C 05",
-		box: 1,
-		kg: 110
-	},
-	MIX01: {
-		bin: "B 06",
-		box: 10,
-		kg: 1.6
-	},
-	SHW01: {
-		bin: "B 07",
-		box: 5,
-		kg: 3.2
-	},
-	TIL60: {
-		bin: "D 01",
-		box: 1.44,
-		kg: 21
-	},
-	TIL30: {
-		bin: "D 03",
-		box: 1.26,
-		kg: 17
-	},
-	WPR20: {
-		bin: "E 01",
-		box: 1,
-		kg: 20
-	}
+var DAY_MAX = 60;
+var PHONE_MAX = 3;
+var WebError = class extends Error {};
+var need$1 = (ok, msg) => {
+	if (!ok) throw new WebError(msg);
 };
-var kgOf = (l) => Math.round(l.reduce((a, x) => a + x.qty * (WH[x.sku]?.kg || 0), 0));
-function sum(lines, disc) {
-	const net = Math.round(lines.reduce((a, l) => a + l.qty * l.price, 0) * (1 - disc / 100));
-	return {
-		net,
-		total: Math.round(net * 1.15)
+var txt = (v, n) => String(typeof v === "string" ? v : "").replace(/\s+/g, " ").trim().slice(0, n);
+function enquire(old, a, now) {
+	need$1(a && typeof a === "object" && !a.website, "This could not be sent.");
+	const kind = a.kind;
+	need$1(typeof kind === "string" && Object.keys(LEAD).includes(kind), "This could not be sent.");
+	const name = txt(a.name, 80), phone = txt(a.phone, 20).replace(/\s/g, "").replace(/^\+251/, "0");
+	need$1(name.length >= 3, "Write your full name.");
+	need$1(/^0[79]\d{8}$/.test(phone), "Write a phone number with ten digits.");
+	const day = old.leads.filter((l) => dayKey(l.at) === dayKey(now));
+	need$1(day.length < DAY_MAX, "Many requests came today. Please call us.");
+	need$1(day.filter((l) => l.phone === phone).length < PHONE_MAX, "We already have your requests from today. We will call you.");
+	const s = structuredClone(old), l = {
+		id: `WEB ${++s.seq}`,
+		at: now,
+		kind,
+		name,
+		phone,
+		note: txt(a.note, 300) || void 0,
+		status: "new"
 	};
+	if (kind === "quote") {
+		need$1(Array.isArray(a.lines) && a.lines.length > 0 && a.lines.length <= 30, "Choose at least one product.");
+		need$1(new Set(a.lines.map((x) => x?.sku)).size === a.lines.length, "Write each product once.");
+		l.lines = a.lines.map((x) => {
+			need$1(s.skus.some((k) => k.id === x?.sku), "Choose a product from the list.");
+			need$1(Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 1e5, "Write a quantity between 1 and 100,000.");
+			return {
+				sku: x.sku,
+				qty: x.qty
+			};
+		});
+	}
+	if (kind === "home") {
+		need$1([
+			1,
+			2,
+			3
+		].includes(a.beds), "Choose the number of bedrooms.");
+		need$1(FLOORS.some((f) => f[0] === a.floor), "Choose a floor.");
+		l.beds = a.beds;
+		l.floor = a.floor;
+		l.visit = !!a.visit;
+	}
+	if (kind === "gym") {
+		need$1(typeof a.plan === "string" && Object.keys(PLANS).includes(a.plan), "Choose a plan.");
+		l.plan = a.plan;
+	}
+	s.leads.unshift(l);
+	return s;
 }
-var quoteBoss = (disc, by) => disc > 10 ? "md_trading" : disc > 5 && by !== "showroom" ? "showroom" : void 0;
-var expired = (s, q) => q.status === "sent" && q.until < s.now;
-var trips = (s, o) => s.trips.filter((t) => t.order === o.id);
-var inTrip = (t, id, st) => t.filter((x) => st.includes(x.status)).reduce((a, x) => a + x.lines.filter((l) => l.sku === id).reduce((b, l) => b + l.qty, 0), 0);
-var owed = (s, o, id) => {
-	const l = o.lines.find((x) => x.sku === id);
-	return Math.max(0, l.qty - l.got - inTrip(trips(s, o), id, ["picked", "road"]));
-};
-var forOrders = (s, id) => s.orders.filter((o) => o.status === "open").reduce((a, o) => {
-	const l = o.lines.find((x) => x.sku === id);
-	return l ? a + Math.max(0, l.qty - l.got - inTrip(trips(s, o), id, ["road"])) : a;
-}, 0);
-var picked = (s, id, lot) => s.trips.filter((t) => t.status === "picked").reduce((a, t) => a + t.lines.filter((l) => l.sku === id && (!lot || l.lot === lot)).reduce((b, l) => b + l.qty, 0), 0);
-var roadGoods = (s) => s.trips.filter((t) => t.status === "road").reduce((a, t) => a + t.lines.reduce((b, l) => b + l.qty * sku(s, l.sku).cost, 0), 0);
-var creditOpen = (s, name) => s.orders.filter((o) => o.status === "open" && o.pay === "Credit" && o.customer === name).reduce((a, o) => a + o.total - o.billed, 0);
-var advances = (s) => s.orders.filter((o) => o.pay !== "Credit" && o.ok && o.status !== "stopped").reduce((a, o) => a + o.total - o.billed, 0);
-var onRoad = (s, truck) => truck !== "Customer car" && s.trips.some((t) => t.status === "road" && t.truck === truck);
 // src/books.ts
 var ACC = {
 	1e3: ["Cash in hand", "asset"],
@@ -1793,7 +1915,23 @@ function paper(s, r, self) {
 		wht: withheld(r.kind, r.net, r.tin !== false)
 	};
 }
+function closeLead(s, who, key, answer) {
+	const l = s.leads.find((x) => x.id === key);
+	need(l, "Not found.");
+	need(l.status === "new", "This request was already answered.");
+	only(who, ...LEAD[l.kind].desk);
+	Object.assign(l, {
+		status: "done",
+		by: who,
+		done: s.now,
+		answer
+	});
+	log(s, who, `Answered ${l.id} from the website`, l.id);
+}
 var H = {
+	leadDone(s, who, a) {
+		closeLead(s, who, a.id, words(a.answer, 4, "Write what you agreed."));
+	},
 	decide(s, who, a) {
 		const q = s.reqs.find((x) => x.id === a.id);
 		need(q, "This request was not found.");
@@ -2274,12 +2412,7 @@ var H = {
 		const waiting = s.certs.filter((c) => c.boq === a.boq && c.status !== "paid").reduce((n, c) => n + c.gross, 0);
 		need(a.gross + b.actual + waiting <= budget(b), `This passes the budget for ${b.name}. Ask for a change of work first.`);
 		const k = id(s, "IPC");
-		const q = raise(s, who, "payment_cert", "construction", `${a.contractor.trim()}, ${k}`, a.why || "Measured on site and agreed.", a.gross, { cert: k }, [
-			["Work measured", birr(a.gross)],
-			["Held back, 5%", birr(-a.gross * .05)],
-			["Advance recovered, 20%", birr(-a.gross * .2)],
-			["To pay before tax", birr(certNet(a.gross))]
-		]);
+		const q = raise(s, who, "payment_cert", "construction", `${a.contractor.trim()}, ${k}`, a.why || "Measured on site and agreed.", a.gross, { cert: k }, certLines(a.gross));
 		s.certs.unshift({
 			id: k,
 			contractor: a.contractor.trim(),
@@ -2297,12 +2430,13 @@ var H = {
 		c.status = "paid";
 		const b = s.boq.find((x) => x.code === c.boq);
 		b.actual += c.gross;
-		const net = certNet(c.gross), back = Math.round(c.gross * .05);
+		const p = certPay(c.gross), net = p.net;
 		need(cashOf(s, "construction") >= net, "Construction does not have enough money.");
 		post$1(s, "construction", c.id, c.contractor, [
-			[1300, c.gross],
-			[2300, -back],
-			[1310, net + back - c.gross],
+			[1300, p.gross],
+			[2300, -p.held],
+			[1310, -p.advance],
+			[2120, -p.tax],
 			[1010, -net]
 		]);
 		b.committed = Math.max(0, b.committed - c.gross);
@@ -2310,11 +2444,11 @@ var H = {
 			at: s.now,
 			div: "construction",
 			dir: "out",
-			amount: certNet(c.gross),
+			amount: net,
 			text: `${c.contractor}, ${c.id}`,
 			ref: c.id
 		});
-		log(s, who, `Paid ${c.id}, ${birr(certNet(c.gross))}`, c.id);
+		log(s, who, `Paid ${c.id}, ${birr(net)}`, c.id);
 	},
 	hold(s, who, a) {
 		only(who, "agent");
@@ -2752,6 +2886,7 @@ var H = {
 			cash: a.method === "Cash"
 		});
 		log(s, who, `New member ${a.name.trim()}`, k);
+		if (a.lead) closeLead(s, who, a.lead, `Member ${k}`);
 	},
 	freeze(s, who, a) {
 		only(who, "reception", "md_fitness");
@@ -3430,6 +3565,7 @@ var H = {
 			status: boss ? "boss" : "sent"
 		});
 		log(s, who, `Wrote proforma ${k} for ${customer}`, k);
+		if (a.lead) closeLead(s, who, a.lead, `Proforma ${k}`);
 	},
 	quoteOk(s, who, a) {
 		const q = s.quotes.find((x) => x.id === a.id);
@@ -4457,12 +4593,120 @@ function seed(at = Date.now()) {
 		client,
 		status: at9(h) + 54e5 < at ? "done" : at9(h) < at ? "arrived" : "booked"
 	});
+	const bookings = [
+		bk(1, "Relaxing massage", "Senait", "Massage room 1", 9, "Helen Girma"),
+		bk(2, "Moroccan bath", "Rediet", "Hammam 1", 9.5, "Saba Desta"),
+		bk(3, "Deep tissue massage", "Yordanos", "Massage room 2", 10, "Robel Alemu"),
+		bk(4, "Hammam with scrub", "Eden", "Hammam 2", 11, "Tsion Haile"),
+		bk(5, "Hot stone massage", "Senait", "Massage room 1", 13, "Mahlet Kebede"),
+		bk(6, "Deep tissue massage", "Kalkidan", "Massage room 2", 14, "Daniel Worku"),
+		bk(7, "Relaxing massage", "Yordanos", "Massage room 1", 16, "Ruth Assefa"),
+		bk(8, "Moroccan bath", "Rediet", "Hammam 1", 17, "Genet Ayele"),
+		bk(9, "Relaxing massage", "Senait", "Massage room 2", 18, "Kaleb Negash")
+	];
+	const classes = [
+		{
+			id: "C1",
+			name: "Morning spin",
+			start: at9(6.5),
+			mins: 45,
+			trainer: "Natnael",
+			cap: 18,
+			booked: 18,
+			names: []
+		},
+		{
+			id: "C2",
+			name: "Aerobics",
+			start: at9(8),
+			mins: 50,
+			trainer: "Lidya",
+			cap: 24,
+			booked: 17,
+			names: []
+		},
+		{
+			id: "C3",
+			name: "Taekwondo, juniors",
+			start: at9(16),
+			mins: 60,
+			trainer: "Biruk",
+			cap: 20,
+			booked: 16,
+			names: []
+		},
+		{
+			id: "C4",
+			name: "Strength basics",
+			start: at9(17.5),
+			mins: 60,
+			trainer: "Natnael",
+			cap: 14,
+			booked: 13,
+			names: []
+		},
+		{
+			id: "C5",
+			name: "Evening spin",
+			start: at9(18.75),
+			mins: 45,
+			trainer: "Lidya",
+			cap: 18,
+			booked: 15,
+			names: []
+		}
+	];
 	const s = {
-		v: 9,
+		v: 10,
 		day,
 		now: at,
 		seq: 540,
 		reqs: [],
+		leads: [
+			{
+				id: "WEB 531",
+				at: ago(1, 20),
+				kind: "quote",
+				name: "Sample Site Engineer",
+				phone: "0911003301",
+				note: "For a house of two floors in Semit.",
+				lines: [
+					{
+						sku: "PPR25",
+						qty: 120
+					},
+					{
+						sku: "ELB25",
+						qty: 60
+					},
+					{
+						sku: "WC01",
+						qty: 3
+					}
+				],
+				status: "new"
+			},
+			{
+				id: "WEB 529",
+				at: ago(1, 18),
+				kind: "gym",
+				name: "Sample New Member",
+				phone: "0911003303",
+				plan: "Quarterly",
+				status: "new"
+			},
+			{
+				id: "WEB 527",
+				at: ago(1, 15),
+				kind: "home",
+				name: "Sample Family Buyer",
+				phone: "0911003302",
+				beds: 3,
+				floor: "high",
+				visit: true,
+				status: "new"
+			}
+		],
 		skus,
 		moves: [],
 		interco: [],
@@ -4477,69 +4721,8 @@ function seed(at = Date.now()) {
 		units,
 		structureFloor: 19,
 		members,
-		bookings: [
-			bk(1, "Relaxing massage", "Senait", "Massage room 1", 9, "Helen Girma"),
-			bk(2, "Moroccan bath", "Rediet", "Hammam 1", 9.5, "Saba Desta"),
-			bk(3, "Deep tissue massage", "Yordanos", "Massage room 2", 10, "Robel Alemu"),
-			bk(4, "Hammam with scrub", "Eden", "Hammam 2", 11, "Tsion Haile"),
-			bk(5, "Hot stone massage", "Senait", "Massage room 1", 13, "Mahlet Kebede"),
-			bk(6, "Deep tissue massage", "Kalkidan", "Massage room 2", 14, "Daniel Worku"),
-			bk(7, "Relaxing massage", "Yordanos", "Massage room 1", 16, "Ruth Assefa"),
-			bk(8, "Moroccan bath", "Rediet", "Hammam 1", 17, "Genet Ayele"),
-			bk(9, "Relaxing massage", "Senait", "Massage room 2", 18, "Kaleb Negash")
-		],
-		classes: [
-			{
-				id: "C1",
-				name: "Morning spin",
-				start: at9(6.5),
-				mins: 45,
-				trainer: "Natnael",
-				cap: 18,
-				booked: 18,
-				names: []
-			},
-			{
-				id: "C2",
-				name: "Aerobics",
-				start: at9(8),
-				mins: 50,
-				trainer: "Lidya",
-				cap: 24,
-				booked: 17,
-				names: []
-			},
-			{
-				id: "C3",
-				name: "Taekwondo, juniors",
-				start: at9(16),
-				mins: 60,
-				trainer: "Biruk",
-				cap: 20,
-				booked: 16,
-				names: []
-			},
-			{
-				id: "C4",
-				name: "Strength basics",
-				start: at9(17.5),
-				mins: 60,
-				trainer: "Natnael",
-				cap: 14,
-				booked: 13,
-				names: []
-			},
-			{
-				id: "C5",
-				name: "Evening spin",
-				start: at9(18.75),
-				mins: 45,
-				trainer: "Lidya",
-				cap: 18,
-				booked: 15,
-				names: []
-			}
-		],
+		bookings,
+		classes,
 		checkins: [],
 		papers: [],
 		slips: [],
@@ -5015,12 +5198,7 @@ function seed(at = Date.now()) {
 		return q;
 	};
 	const cert = (id, contractor, b, gross, d, done) => {
-		const q = req("RQ " + id, "payment_cert", "construction", "qs", `${contractor}, certificate ${id}`, "Measured on site and agreed with the contractor.", gross, d, { cert: "IPC " + id }, [
-			["Work measured", birr(gross)],
-			["Held back, 5%", birr(-gross * .05)],
-			["Advance recovered, 20%", birr(-gross * .2)],
-			["To pay before tax", birr(certNet(gross))]
-		], done);
+		const q = req("RQ " + id, "payment_cert", "construction", "qs", `${contractor}, certificate ${id}`, "Measured on site and agreed with the contractor.", gross, d, { cert: "IPC " + id }, certLines(gross), done);
 		s.certs.push({
 			id: "IPC " + id,
 			contractor,
@@ -6452,6 +6630,7 @@ function view(s, who) {
 	const see = (p) => role(who).pages.includes(p);
 	s = {
 		...s,
+		leads: s.leads.filter((l) => LEAD[l.kind].see.includes(who)),
 		crew: see("/attendance") ? s.crew : [],
 		checkups: see("/coach") ? s.checkups : []
 	};
@@ -6519,6 +6698,20 @@ async function handle(req, kv) {
 				rev: x.rev,
 				state: view(x.s, id)
 			});
+		}
+		if (b?.enquiry) {
+			for (let i = 0; i < 6; i++) {
+				const { rev, s } = await load(kv, i > 1), now = Math.max(Date.now(), s.now);
+				let next;
+				try {
+					next = enquire(tick(s, now), b.enquiry, now);
+				} catch (e) {
+					return json({ error: e instanceof WebError ? e.message : "This could not be sent." }, 409);
+				}
+				if (await save(kv, rev + 1, next)) return json({ id: next.leads[0].id });
+				await wait(60 + Math.random() * 160);
+			}
+			return json({ error: "Many people are writing at once. Try again." }, 503);
 		}
 		const who = await bearer(req, kv), a = b?.action;
 		if (!who) return json({ error: "Please sign in again." }, 401);

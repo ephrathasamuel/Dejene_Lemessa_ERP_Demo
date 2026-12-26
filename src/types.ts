@@ -81,6 +81,9 @@ export interface Lot { sku: string; lot: string; shade: string; cal: string; bin
 export interface StockLine { at: number; sku: string; doc: string; text: string; qty: number; left: number; by: RoleId }
 export interface Count { id: string; at: number; rows: { sku: string; sys?: number; got?: number }[]; status: 'asked' | 'counted' | 'closed'; done?: number; note?: string }
 
+/* What a visitor asked on the public website. */
+export interface Lead { id: string; at: number; kind: 'quote' | 'home' | 'gym'; name: string; phone: string; note?: string; lines?: { sku: string; qty: number }[]; beds?: number; floor?: string; visit?: boolean; plan?: string; status: 'new' | 'done'; by?: RoleId; done?: number; answer?: string }
+
 export interface State {
   v: number; day: string; now: number; seq: number
   reqs: Req[]; skus: Sku[]; moves: Move[]; interco: Interco[]; ships: Shipment[]
@@ -94,5 +97,5 @@ export interface State {
   papers: Paper[]; slips: Slip[]; crew: Worker[]; marks: Record<string, Mark>; sheet: { at: number; days: number; amount: number } | null
   site: Record<string, number>; issues: Issue[]; coached: string[]; checkups: Checkup[]; supplies: Supply[]
   float: number; drops: Drop[]; calls: Call[]; buys: Buy[]; plan: Plan[]; safety: string[]; faults: Fault[]; rounds: Round[]
-  quotes: Quote[]; orders: Order[]; trips: Trip[]; lots: Lot[]; card: StockLine[]; counts: Count[]; counted: Record<string, number>
+  quotes: Quote[]; orders: Order[]; trips: Trip[]; lots: Lot[]; card: StockLine[]; counts: Count[]; counted: Record<string, number>; leads: Lead[]
 }
