@@ -5,6 +5,7 @@ import { useApp } from './store'
 export type Cell = string | number | undefined | null
 /* Excel opens this with Amharic letters intact. A text that starts like a formula is made harmless. */
 export const toCsv = (rows: Cell[][]) => '\ufeff' + rows.map(r => r.map(c => { if (typeof c === 'number') return String(c); let x = c ?? ''; if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return /[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x }).join(',')).join('\r\n') + '\r\n'
+export const saveCsv = (name: string, day: string, rows: Cell[][]) => save(name, day, rows)
 function save(name: string, day: string, rows: Cell[][]) { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' })); a.href = url; a.download = `${name}-${day}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000) }
 /* Downloads what the person sees, with whole numbers and no currency words, ready for a sheet. */
 export function Csv({ name, head, rows }: { name: string; head: string[]; rows: () => Cell[][] }) {

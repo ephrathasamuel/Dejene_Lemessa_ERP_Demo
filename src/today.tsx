@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, CheckCheck, ChevronRight, CircleAlert } from 'lucide-react'
 import { pagesOf } from './control'
 import { useApp } from './store'
-import { alerts, birr, br, cashOf, dayKey, DIV, EXECS, hm, LOCS, mon, monthMoney, mState, num, pct, project, role, series, sku, todos } from './rules'
+import { alerts, birr, br, cashOf, dayKey, DIV, EXECS, hm, LOCS, mon, monthMoney, mState, num, pct, project, role, series, sku, todos, saleText } from './rules'
 import { results } from './books'
 import { NewTask } from './central'
 import { Card, Page, Seg } from './ui'
@@ -22,7 +22,7 @@ function Count({ n, show = br }: { n: number; show?: (n: number) => string }) {
 interface Ev { id: string; at: number; div: Div; text: string; to: string; big: number }
 function events(s: State): Ev[] {
   const o: Ev[] = [], add = (at: number | undefined, div: Div, text: string, to: string, big = 0, id = '') => { if (at && dayKey(at) === s.day) o.push({ id: `${div}${at}${id}${text}`, at, div, text, to, big }) }
-  for (const x of s.sales) if (x.status === 'done') add(x.at, 'trading', `${LOCS[x.loc]} sold ${num(x.qty)} ${sku(s, x.sku).name}, ${birr(x.total)}`, '/sales', x.total, x.id)
+  for (const x of s.sales) if (x.status === 'done') add(x.at, 'trading', `${LOCS[x.loc]} sold ${saleText(s, x)}, ${birr(x.total)}`, '/sales', x.total, x.id)
   for (const m of s.moves) { const d: Div = m.to === 'site' ? 'construction' : 'trading', to = m.to === 'site' ? 'the site' : LOCS[m.to]; add(m.sentAt, 'trading', `${m.id} left for ${to}`, '/stock?tab=moves'); add(m.gotAt, d, `${m.id} arrived at ${to}`, d === 'trading' ? '/stock?tab=moves' : '/site') }
   for (const r of s.reports) add(r.at, 'construction', `Daily report sent, ${r.workers} workers`, '/project?tab=reports')
   for (const u of s.units) { for (const p of u.pays) add(p.at, 'construction', `Buyer of home ${u.id} paid ${birr(p.amount)}`, '/units', p.amount, p.ref); if (u.status === 'held') add(u.until, 'construction', `The hold on home ${u.id} ends`, '/units') }

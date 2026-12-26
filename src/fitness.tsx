@@ -5,6 +5,7 @@ import { useApp } from './store'
 import { More, Card, Empty, Field, Find, Page, Pick, Seg, Sheet, Stat, Tag } from './ui'
 import { birr, br, clash, date, dayKey, DAY, deferred, hm, monthMoney, mState, num, pct, PLANS, renewal, SERVICES, spanOf, type MState } from './rules'
 import { WebDesk } from './webdesk'
+import { MemberBack } from './flows'
 import type { Lead, Member } from './types'
 
 const MS: Record<MState, ['good' | 'warn' | 'bad' | 'mute', string]> = { active: ['good', 'Active'], expiring: ['warn', 'Ends soon'], expired: ['bad', 'Ended'], frozen: ['mute', 'Frozen'] }
@@ -22,10 +23,11 @@ export function Members() {
 }
 const PAY = ['Cash', 'Telebirr', 'Bank transfer']
 function MemberSheet({ m, onClose }: { m: Member; onClose: () => void }) {
-  const { s, who, run } = useApp(), st = mState(s, m), desk = who === 'reception', [plan, setPlan] = useState(m.plan), [pay, setPay] = useState('Telebirr'), today = s.checkins.find(c => c.id === m.id && dayKey(c.at) === s.day), ok = st === 'active' || st === 'expiring'
+  const { s, who, run } = useApp(), st = mState(s, m), desk = who === 'reception', [plan, setPlan] = useState(m.plan), [pay, setPay] = useState('Telebirr'), [back, setBack] = useState(false), today = s.checkins.find(c => c.id === m.id && dayKey(c.at) === s.day), ok = st === 'active' || st === 'expiring'
   return <Sheet title={m.name} onClose={onClose}><div className={'door ' + (ok ? 'open' : 'shut')}><b>{ok ? (today?.ok ? 'Checked in today' : 'Welcome in') : st === 'frozen' ? 'Plan is frozen' : 'Plan has ended'}</b><span>{m.plan}, {ok ? `${Math.ceil((m.end - s.now) / DAY)} days left` : st === 'frozen' ? `since ${date(m.frozen!)}` : `ended ${date(m.end)}`}</span>{desk && !today?.ok && <button className="btn main" onClick={() => run({ t: 'checkin', id: m.id }, ok ? `${m.name} is checked in.` : 'Recorded. The plan must be renewed first.')}>{ok ? 'Check in' : 'Try check in'}</button>}</div>
     <table className="kv"><tbody><tr><th>Phone</th><td>{m.phone}</td></tr><tr><th>Visits on record</th><td>{m.visits}</td></tr><tr><th>Last visit</th><td>{m.last ? date(m.last) : 'None yet'}</td></tr></tbody></table>
     {desk && <>{!m.frozen && <div className="decide"><h3>Renew</h3><Field label="Plan" hint={`${birr(PLANS[plan].price)}. New days start ${m.end > s.now ? 'when this plan ends' : 'today'}.`}><Pick label="Plan" value={plan} onChange={setPlan} items={Object.entries(PLANS).map(([k, p]) => [k, `${k}, ${num(p.price)} birr`])} /></Field><Field label="Paid by"><Seg value={pay} onChange={setPay} items={PAY.map(x => [x, x])} /></Field><button className="btn main" onClick={() => run({ t: 'renew', id: m.id, plan, method: pay }, `Renewed. ${birr(PLANS[plan].price)} received.`)}>Take payment and renew</button></div>}{(m.frozen || m.end > s.now) && <button className="btn" onClick={() => run({ t: 'freeze', id: m.id }, m.frozen ? 'The plan runs again. Frozen days were added.' : 'The plan is frozen.')}>{m.frozen ? 'Unfreeze' : 'Freeze the plan'}</button>}</>}
+    {(desk || who === 'sup_fitness') && m.end > s.now && (back ? <MemberBack m={m} onClose={() => setBack(false)} /> : <button className="btn" onClick={() => setBack(true)}>The member leaves early</button>)}
   </Sheet>
 }
 function Join({ onClose, from }: { from?: Lead; onClose: () => void }) {
