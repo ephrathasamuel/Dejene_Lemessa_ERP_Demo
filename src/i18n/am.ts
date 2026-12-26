@@ -3504,12 +3504,300 @@ This is the main page of the job. It stays.|ይህ የሥራው ዋና ገጽ �
 Choose a target.|ዒላማ ይምረጡ።
 Choose a limit.|ገደብ ይምረጡ።
 Product photos are samples.|የዕቃ ፎቶዎች ናሙና ናቸው።
+Kept from cancelled homes|ከተሰረዙ ቤቶች የተያዘ
+Trading logo|የንግድ ኩባንያው አርማ
+Drawn by us as a placeholder, because no logo was published: a pipe bent into the letter D with a drop of water.|የታተመ አርማ ስላልተገኘ ለጊዜው በእኛ የተሳለ፦ በ D ፊደል ቅርጽ የታጠፈ ቱቦ ከውሃ ጠብታ ጋር።
+Drawn by us as a placeholder|ለጊዜው በእኛ የተሳለ
+because no logo was published|ምክንያቱም የታተመ አርማ የለም
+a pipe bent into the letter D with a drop of water.|በ D ፊደል ቅርጽ የታጠፈ ቱቦ ከውሃ ጠብታ ጋር።
+Your own logo replaces it.|የእናንተ አርማ ይተካዋል።
+Price groups and returns|የዋጋ ምድቦችና ተመላሽ ዕቃዎች
+Trade customers pay # less and Project customers # less than the list.|የነጋዴ ደንበኞች ከዋጋ ዝርዝሩ # ያነሰ፣ የፕሮጀክት ደንበኞች # ያነሰ ይከፍላሉ።
+Goods in good order can come back within # days.|በጥሩ ሁኔታ ያሉ ዕቃዎች በ# ቀናት ውስጥ መመለስ ይችላሉ።
+A buyer who cancels a home loses at most # of the money paid.|ቤት የሚሰርዝ ገዢ ከከፈለው ቢበዛ # ያጣል።
+All three are sample rules.|ሦስቱም የናሙና ደንቦች ናቸው።
+Showrooms # to #|ማሳያ ክፍል # እስከ #
+One person sells and counts the cash, the supervisor takes it to the bank.|አንድ ሰው ይሸጣል ገንዘቡንም ይቆጥራል፣ ተቆጣጣሪው ወደ ባንክ ይወስዳል።
+One person sells and counts the cash|አንድ ሰው ይሸጣል ገንዘቡንም ይቆጥራል
+the supervisor takes it to the bank.|ተቆጣጣሪው ወደ ባንክ ይወስዳል።
+Showroom # has an own cashier.|ማሳያ ክፍል # የራሱ ገንዘብ ተቀባይ አለው።
+Lists from Odoo and ERPNext|ከOdoo እና ERPNext የሚመጡ ዝርዝሮች
+Items and customers are read from and written to CSV files with the column names of Odoo # and ERPNext #.|ዕቃዎችና ደንበኞች በOdoo # እና በERPNext # የአምድ ስሞች ከCSV ፋይል ይነበባሉ፣ ወደ CSV ፋይልም ይጻፋሉ።
+There is no direct link between the systems.|በሥርዓቶቹ መካከል ቀጥተኛ ግንኙነት የለም።
+The finance head looks for it in the bank now.|የፋይናንስ ኃላፊው አሁን በባንክ ውስጥ ይፈልገዋል።
+The home counts as paid when the finance head has seen the money.|ቤቱ እንደተከፈለ የሚቆጠረው የፋይናንስ ኃላፊው ገንዘቡን ሲያይ ነው።
+The buyer cancels|ገዢው ይሰርዛል
+This discount is too high.|ይህ ቅናሽ በጣም ከፍተኛ ነው።
+The hold has ended.|የቆይታ ጊዜው አብቅቷል።
+The amount of this request follows its papers.|የዚህ ጥያቄ መጠን ሰነዶቹን ይከተላል።
+The unused days are worth #.|ያልተጠቀሙባቸው ቀናት ዋጋ # ነው።
+Between # and # goes back to the buyer.|ከ# እስከ # ለገዢው ይመለሳል።
+Goes back to the buyer|ለገዢው የሚመለስ
+Kept by the company|ኩባንያው የሚይዘው
+Write the name of item #.|የዕቃ # ስም ይጻፉ።
+The code of # needs # to # letters or numbers.|የ# መለያ ከ# እስከ # ፊደላት ወይም ቁጥሮች ያስፈልገዋል።
+The safe level|ዝቅተኛ የክምችት መጠን
+The volume|የሚይዘው ቦታ
+The supplier price|የአቅራቢው ዋጋ
+The box|ሣጥኑ
+The weight|ክብደቱ
+Retail|ችርቻሮ
+Trade|ነጋዴ
+Between # and # lines can be read at once.|በአንድ ጊዜ ከ# እስከ # መስመሮች ማንበብ ይቻላል።
+Only the person who raised it can take it back.|መልሶ መውሰድ የሚችለው ጥያቄውን ያቀረበው ሰው ብቻ ነው።
+Somebody already agreed to this request.|በዚህ ጥያቄ ላይ አስቀድሞ የተስማማ አለ።
+The finance head must pay first.|መጀመሪያ የፋይናንስ ኃላፊው መክፈል አለበት።
+No payment was asked for this shipment.|ለዚህ ጭነት ክፍያ አልተጠየቀም።
+The amount has changed. Look again.|መጠኑ ተቀይሯል። እንደገና ይመልከቱ።
+Choose a budget line.|የበጀት መስመር ይምረጡ።
+Write what changes.|ምን እንደሚቀየር ይጻፉ።
+Write why the work changes.|ሥራው ለምን እንደሚቀየር ይጻፉ።
+Budget now|የአሁኑ በጀት
+Budget after this|ከዚህ በኋላ ያለው በጀት
+Only a hold can be released here. A paid home is cancelled with a refund.|እዚህ መልቀቅ የሚቻለው የተያዘ ቤትን ብቻ ነው። የተከፈለበት ቤት ገንዘብ ተመልሶ ይሰረዛል።
+This home is being cancelled.|ይህ ቤት በመሰረዝ ላይ ነው።
+This payment was already handled.|ይህ ክፍያ አስቀድሞ ታይቷል።
+Only a home with a payment is cancelled this way.|በዚህ መንገድ የሚሰረዘው ክፍያ ያለው ቤት ብቻ ነው።
+Another request for this home is still open.|ለዚህ ቤት ሌላ ጥያቄ ገና ክፍት ነው።
+The company may keep at most #.|ኩባንያው መያዝ የሚችለው ቢበዛ # ነው።
+Write why the buyer cancels.|ገዢው ለምን እንደሚሰርዝ ይጻፉ።
+No paid days are left.|የተከፈለባቸው ቀናት አልቀሩም።
+Write why the member leaves.|አባሉ ለምን እንደሚወጣ ይጻፉ።
+Unused days are worth|ያልተጠቀሙባቸው ቀናት ዋጋ
+Goods of this order are picked or on the road.|የዚህ ትዕዛዝ ዕቃዎች ተለቅመዋል ወይም በመንገድ ላይ ናቸው።
+Nothing has to be paid back here.|እዚህ የሚመለስ ገንዘብ የለም።
+Write the bank reference.|የባንክ ማጣቀሻውን ይጻፉ።
+Only delivered goods can come back.|መመለስ የሚችሉት የደረሱ ዕቃዎች ብቻ ናቸው።
+Goods can come back within # days.|ዕቃዎች በ# ቀናት ውስጥ መመለስ ይችላሉ።
+Write what came back.|ምን እንደተመለሰ ይጻፉ።
+This return was already credited.|ለዚህ ተመላሽ የክሬዲት ማስታወሻ አስቀድሞ ተሠርቷል።
+Added # items from a file|# ዕቃዎችን ከፋይል ጨመረ
+Write the price of the supplier in dollars.|የአቅራቢውን ዋጋ በዶላር ይጻፉ።
+Set # prices from a file|# ዋጋዎችን ከፋይል አስገባ
+Prices|ዋጋዎች
+Choose a price group.|የዋጋ ምድብ ይምረጡ።
+Registered # customers from a file|# ደንበኞችን ከፋይል መዘገበ
+Write the credit limit as a whole number.|የብድር ጣሪያውን በሙሉ ቁጥር ይጻፉ።
+Counter sale|የማሳያ ክፍል ሽያጭ
+Credit note, goods came back|የክሬዲት ማስታወሻ፣ ዕቃ ተመልሷል
+Payment|ክፍያ
+The member leaves early|አባሉ ቀድሞ ይወጣል
+Being looked for|በመፈለግ ላይ
+In the bank|ባንክ ገብቷል
+Not found|አልተገኘም
+Payments to look for|የሚፈለጉ ክፍያዎች
+The agent wrote them down. A home counts as paid only after you confirm.|ወኪሉ መዝግቧቸዋል። ቤት እንደተከፈለ የሚቆጠረው እርስዎ ሲያረጋግጡ ብቻ ነው።
+The bank list has the same number and amount.|የባንኩ ዝርዝር ተመሳሳይ ቁጥርና መጠን አለው።
+The payment of home # is confirmed.|የቤት # ክፍያ ተረጋግጧል።
+What the agent should ask|ወኪሉ ምን መጠየቅ እንዳለበት
+The agent sees it now.|ወኪሉ አሁን ያየዋል።
+No payment waits for you.|እርስዎን የሚጠብቅ ክፍያ የለም።
+Answered before|ከዚህ በፊት የተመለሱ
+Cancel this home|ይህን ቤት ሰርዝ
+Why the buyer cancels|ገዢው ለምን ይሰርዛል
+At most #, # of the price. A sample setting.|ቢበዛ #፣ የዋጋው #። የናሙና ቅንብር ነው።
+At most #|ቢበዛ #
+# of the price.|የዋጋው #።
+A sample setting.|የናሙና ቅንብር ነው።
+The finance head checks it and the Managing Director approves|የፋይናንስ ኃላፊው ያጣራል፣ ዋና ሥራ አስኪያጁም ያጸድቃል
+. The home is free again after that.|። ከዚያ በኋላ ቤቱ እንደገና ነጻ ይሆናል።
+Sent to the finance head.|ለፋይናንስ ኃላፊው ተልኳል።
+Keep the home|ቤቱን አቆይ
+Shipments to pay|የሚከፈልባቸው ጭነቶች
+The Import Officer asks, you release the money.|የአስመጪ ኃላፊው ይጠይቃል፣ እርስዎ ገንዘቡን ይለቃሉ።
+Customs duty, surtax and local costs|የጉምሩክ ቀረጥ፣ ሱር ታክስና የአገር ውስጥ ወጪዎች
+Withholding tax|ቅድመ ግብር
+Goods, sea freight and insurance|ዕቃ፣ የባሕር ጭነትና መድን
+What is not clear|ግልጽ ያልሆነው
+The Import Officer sees it now.|የአስመጪ ኃላፊው አሁን ያየዋል።
+No shipment waits for money.|ገንዘብ የሚጠብቅ ጭነት የለም።
+Stopped order|የቆመ ትዕዛዝ
+Goods came back|ዕቃ ተመልሷል
+Stopped orders, pay back|የቆሙ ትዕዛዞች፣ ገንዘብ ይመለስ
+The customer paid and the goods will not go.|ደንበኛው ከፍሏል፣ ዕቃው ግን አይሄድም።
+Bank reference of the refund|የተመላሽ ገንዘቡ የባንክ ማጣቀሻ
+Paid back|ተመልሷል
+Nobody waits for money.|ገንዘብ የሚጠብቅ የለም።
+Goods that came back|የተመለሱ ዕቃዎች
+The keeper accepted them. The credit note lowers the debt, or pays the money back.|የመጋዘን ጠባቂው ተቀብሏቸዋል። የክሬዲት ማስታወሻው ዕዳውን ይቀንሳል ወይም ገንዘቡን ይመልሳል።
+The credit note is made.|የክሬዲት ማስታወሻው ተሠርቷል።
+Make the credit note|የክሬዲት ማስታወሻ ሥራ
+No return waits for a credit note.|የክሬዲት ማስታወሻ የሚጠብቅ ተመላሽ የለም።
+Came back|የተመለሰ
+Credit note made|የክሬዲት ማስታወሻ ተሠርቷል
+Goods came back from|ዕቃ የተመለሰው ከ
+Only goods in good order go back to the shelf.|ወደ መደርደሪያ የሚመለሱት በጥሩ ሁኔታ ያሉ ዕቃዎች ብቻ ናቸው።
+Why it came back|ለምን ተመለሰ
+Back on the shelf. The finance head makes the credit note.|ወደ መደርደሪያ ተመልሷል። የፋይናንስ ኃላፊው የክሬዲት ማስታወሻ ይሠራል።
+Put back on the shelf|ወደ መደርደሪያ መልስ
+The seller counts the drawer, you take the money.|ሻጩ መሳቢያውን ይቆጥራል፣ እርስዎ ገንዘቡን ይወስዳሉ።
+The drawer is still open.|መሳቢያው ገና ክፍት ነው።
+No cash was taken today.|ዛሬ ጥሬ ገንዘብ አልተቀበሉም።
+Correct it and send it again|አስተካክለው እንደገና ይላኩት
+Change absence and overtime on the Payroll page first. The amounts are counted again when you send it.|መጀመሪያ ቀሪነትንና የትርፍ ሰዓትን በደመወዝ ገጽ ይቀይሩ። ሲልኩት መጠኖቹ እንደገና ይሰላሉ።
+Taken back.|ተመልሶ ተወስዷል።
+Yes, take it back|አዎ፣ መልሰህ ውሰደው
+Take it back|መልሰህ ውሰድ
+Pay back the unused days|ያልተጠቀሙባቸውን ቀናት ገንዘብ መልስ
+Why the member leaves|አባሉ ለምን ይወጣል
+The plan ends when the refund is approved.|ዕቅዱ የሚያበቃው ተመላሽ ገንዘቡ ሲጸድቅ ነው።
+For work that was not in the budget. It is added after the approval.|በበጀት ውስጥ ላልነበረ ሥራ። ከጸደቀ በኋላ ይጨመራል።
+What changes|ምን ይቀየራል
+Extra cost, birr|ተጨማሪ ወጪ፣ ብር
+Price list|የዋጋ ዝርዝር
+Prices before VAT. Each customer sees the price of the own group, and a discount comes on top of it.|ዋጋዎች ከተ.እ.ታ በፊት ናቸው። እያንዳንዱ ደንበኛ የራሱን ምድብ ዋጋ ያያል፣ ቅናሽ በዚያ ላይ ይጨመራል።
+From a file|ከፋይል
+Item or code|ዕቃ ወይም መለያ
+No price yet|ገና ዋጋ የለውም
+Below cost in a group|በአንድ ምድብ ከወጪ በታች
+Use|ተጠቀም
+The cost is known after the first shipment.|ወጪው የሚታወቀው ከመጀመሪያው ጭነት በኋላ ነው።
+New proformas and sales use this price.|አዲስ ፕሮፎርማዎችና ሽያጮች ይህን ዋጋ ይጠቀማሉ።
+Save the price|ዋጋውን አስቀምጥ
+New proformas use this price.|አዲስ ፕሮፎርማዎች ይህን ዋጋ ይጠቀማሉ።
+New item|አዲስ ዕቃ
+The Managing Director sets the price next. Until then nobody can sell it.|ቀጥሎ ዋና ሥራ አስኪያጁ ዋጋ ያወጣል። እስከዚያ ማንም ሊሸጠው አይችልም።
+In one box|በአንድ ሣጥን
+Weight of one, kg|የአንዱ ክብደት፣ ኪ.ግ
+Space of one, m³|የአንዱ ቦታ፣ ሜ³
+Added. It waits for a price.|ተጨምሯል። ዋጋ ይጠብቃል።
+Add the item|ዕቃውን ጨምር
+Items from a file|ዕቃዎች ከፋይል
+Prices from a file|ዋጋዎች ከፋይል
+Customers from a file|ደንበኞች ከፋይል
+This file is too large.|ይህ ፋይል በጣም ትልቅ ነው።
+Save the list as CSV in Odoo, ERPNext or Excel. The names of the columns are found by themselves.|ዝርዝሩን በOdoo፣ በERPNext ወይም በExcel እንደ CSV ያስቀምጡ። የአምዶቹ ስሞች በራሳቸው ይገኛሉ።
+Choose the file|ፋይሉን ይምረጡ
+These columns are missing:|እነዚህ አምዶች ይጎድላሉ፦
+# new, # already here.|# አዲስ፣ # አስቀድሞ እዚህ አሉ።
+Take the list to another system|ዝርዝሩን ወደ ሌላ ሥርዓት ውሰድ
+New customer|አዲስ ደንበኛ
+The customer pays before the goods go. The finance head can open credit later.|ደንበኛው ዕቃው ከመሄዱ በፊት ይከፍላል። የፋይናንስ ኃላፊው በኋላ ብድር መክፈት ይችላል።
+The customer is registered.|ደንበኛው ተመዝግቧል።
+Price group|የዋጋ ምድብ
+New proformas use this price group.|አዲስ ፕሮፎርማዎች ይህን የዋጋ ምድብ ይጠቀማሉ።
+Credit limit, birr|የብድር ጣሪያ፣ ብር
+The new limit works from now on.|አዲሱ ጣሪያ ከአሁን ጀምሮ ይሠራል።
+Statement of account|የሒሳብ መግለጫ
+More than # days late|ከ# ቀናት በላይ የዘገየ
+To pay now|አሁን የሚከፈል
+Cheques not cleared yet:|ገና ያልተመነዘሩ ቼኮች፦
+Enter|አስገባ
+Not enough here|እዚህ በቂ የለም
+Add the first item.|የመጀመሪያውን ዕቃ ይጨምሩ።
+Hold home # for a visitor, then write down the # bank payment.|ቤት #ን ለጎብኚ ይያዙ፣ ከዚያ የ# የባንክ ክፍያውን ይመዝግቡ።
+The home is not sold yet. The finance head finds the money in the bank and confirms it.|ቤቱ ገና አልተሸጠም። የፋይናንስ ኃላፊው ገንዘቡን በባንክ አግኝቶ ያረጋግጣል።
+Yes, everything of today is lost|አዎ፣ የዛሬው ሁሉ ይጠፋል
+Sent back to HR|ወደ ሰው ኃይል ተመልሷል
+The payroll was sent back. Change absence or overtime under Staff, then|ደመወዙ ተመልሷል። በሠራተኞች ገጽ ቀሪነትን ወይም የትርፍ ሰዓትን ይቀይሩ፣ ከዚያ
+Stopped. The finance head pays the money back.|ቆሟል። የፋይናንስ ኃላፊው ገንዘቡን ይመልሳል።
+This customer pays before the goods go.|ይህ ደንበኛ ዕቃው ከመሄዱ በፊት ይከፍላል።
+None, pays first|የለውም፣ አስቀድሞ ይከፍላል
+Sales target, discounts, shelves and cash to the bank|የሽያጭ ግብ፣ ቅናሾች፣ መደርደሪያዎችና ገንዘብ ወደ ባንክ
+Counter sales, proformas and the drawer|የማሳያ ክፍል ሽያጭ፣ ፕሮፎርማዎችና የገንዘብ መሳቢያ
+Payment for home # was not found|የቤት # ክፍያ አልተገኘም
+They cannot be sold before|ከዚያ በፊት ሊሸጡ አይችሉም
+The keeper accepted the goods|የመጋዘን ጠባቂው ዕቃዎቹን ተቀብሏል
+Take the cash to the bank|ገንዘቡን ወደ ባንክ ይውሰዱ
+Buyer payments|የገዢ ክፍያዎች
+Money back|ተመላሽ ገንዘብ
+Counted by the seller|በሻጩ የተቆጠረ
+The finance head pays this step first. Asked on|ይህን ደረጃ መጀመሪያ የፋይናንስ ኃላፊው ይከፍላል። የተጠየቀው
+The finance head sees it now.|የፋይናንስ ኃላፊው አሁን ያየዋል።
+Ask to pay the supplier|አቅራቢው እንዲከፈል ጠይቅ
+Ask to pay the customs|ጉምሩክ እንዲከፈል ጠይቅ
+The supplier price is saved.|የአቅራቢው ዋጋ ተቀምጧል።
+Refund|ተመላሽ ገንዘብ
+Trade customers|የነጋዴ ደንበኞች
+Project customers|የፕሮጀክት ደንበኞች
+Trade price|የነጋዴ ዋጋ
+Project price|የፕሮጀክት ዋጋ
+Retail price|የችርቻሮ ዋጋ
+Trade price group|የነጋዴ ዋጋ ምድብ
+Project price group|የፕሮጀክት ዋጋ ምድብ
+Trade prices|የነጋዴ ዋጋ
+Project prices|የፕሮጀክት ዋጋ
+# below the list price|ከዝርዝር ዋጋው # ያነሰ
+# below the list|ከዝርዝሩ # ያነሰ
+# below the list.|ከዝርዝሩ # ያነሰ።
+# customer|# ደንበኛ
+# items saved.|# ዕቃዎች ተቀምጠዋል።
+# prices saved.|# ዋጋዎች ተቀምጠዋል።
+# customers saved.|# ደንበኞች ተቀምጠዋል።
+Save # items|# ዕቃዎችን አስቀምጥ
+Save # prices|# ዋጋዎችን አስቀምጥ
+Save # customers|# ደንበኞችን አስቀምጥ
+# can come back|# መመለስ ይችላል
+# paid back|# ተመልሷል
+# to pay back|# የሚመለስ
+Back #|# የተመለሰ
 `
 export const D: Record<string, string> = {}
 for (const l of TEXT.split('\n')) { const i = l.indexOf('|'); if (i > 0) D[l.slice(0, i)] = l.slice(i + 1) }
 
 type F = (m: string[], t: (x: string) => string) => string
 export const R: [RegExp, F][] = [
+  [/^This belongs to (Showroom \d)\.$/, (m, t) => `ይህ የ${t(m[1])} ነው።`],
+  [/^Home (\S+) cancelled by (.+)$/, m => `ቤት ${m[1]} በ${m[2]} ተሰርዟል`],
+  [/^Paid back to (.+), home (\S+)$/, m => `ለ${m[1]} ተመልሷል፣ ቤት ${m[2]}`],
+  [/^Paid back (Br [\d.,KMB]+) to (.+)$/, (m, t) => `ለ${m[2]} ${t(m[1])} መለሰ`],
+  [/^Paid back to (.+?)\.?$/, m => `ለ${m[1]} ተመልሷል`],
+  [/^Home (\S+) cancelled$/, m => `ቤት ${m[1]} ተሰርዟል`],
+  [/^Cancel home (\S+)$/, m => `ቤት ${m[1]}ን ሰርዝ`],
+  [/^(.+) has (Br [\d.,KMB]+) left in the budget\. Ask for a change of work first\.$/, (m, t) => `${t(m[1])} በበጀቱ ${t(m[2])} ቀርቶታል። መጀመሪያ የሥራ ለውጥ ይጠይቁ።`],
+  [/^Confirmed (Br [\d.,KMB]+) for home (\S+), (.+)$/, (m, t) => `ለቤት ${m[2]} ${t(m[1])} አረጋገጠ፣ ${m[3]}`],
+  [/^Wrote down (Br [\d.,KMB]+) for home (\S+), (.+)$/, (m, t) => `ለቤት ${m[2]} ${t(m[1])} መዘገበ፣ ${m[3]}`],
+  [/^Did not find (Br [\d.,KMB]+) for home (\S+): (.+)$/, (m, t) => `ለቤት ${m[2]} ${t(m[1])} አላገኘም፦ ${m[3]}`],
+  [/^Write the kind of (.+)\.$/, m => `የ${m[1]} ዓይነት ይጻፉ።`],
+  [/^Write the unit of (.+)\.$/, m => `የ${m[1]} መለኪያ ይጻፉ።`],
+  [/^The code of (.+) needs (\d+) to (\d+) letters or numbers\.$/, m => `የ${m[1]} መለያ ከ${m[2]} እስከ ${m[3]} ፊደላት ወይም ቁጥሮች ያስፈልገዋል።`],
+  [/^Code (.+) is already used\.$/, m => `መለያ ${m[1]} አስቀድሞ ጥቅም ላይ ውሏል።`],
+  [/^The safe level of (.+) must be a whole number\.$/, m => `የ${m[1]} ዝቅተኛ ክምችት ሙሉ ቁጥር መሆን አለበት።`],
+  [/^Item (.+) is not on the list\.$/, m => `ዕቃ ${m[1]} በዝርዝሩ ውስጥ የለም።`],
+  [/^(.+) costs us (Br [\d.,KMB]+)\. The price cannot be lower\.$/, (m, t) => `${t(m[1])} እኛን ${t(m[2])} ያስወጣናል። ዋጋው ከዚያ በታች መሆን አይችልም።`],
+  [/^The phone number of (.+) needs ten digits\.$/, m => `የ${m[1]} ስልክ ቁጥር አሥር አሃዝ ያስፈልገዋል።`],
+  [/^The tax number of (.+) has ten digits\.$/, m => `የ${m[1]} የግብር ቁጥር አሥር አሃዝ አለው።`],
+  [/^The phone number of (.+) is already registered\.$/, m => `የ${m[1]} ስልክ ቁጥር አስቀድሞ ተመዝግቧል።`],
+  [/^Took back goods from (.+), (Br .+)$/, (m, t) => `ከ${m[1]} ዕቃ መልሶ ተቀበለ፣ ${t(m[2])}`],
+  [/^Took back ([^:]+): (.+)$/s, (m, t) => `${t(m[1])} መልሶ ወሰደ፦ ${t(m[2])}`],
+  [/^Asked for the (supplier|customs) payment of (.+)$/, m => `የ${m[2]} የ${m[1] === 'customs' ? 'ጉምሩክ' : 'አቅራቢ'} ክፍያ ጠየቀ`],
+  [/^Paid (Br [\d.,KMB]+) for (SH .+)$/, (m, t) => `ለ${m[2]} ${t(m[1])} ከፈለ`],
+  [/^Payment of (SH \d+) was sent back$/, m => `የ${m[1]} ክፍያ ተመልሷል`],
+  [/^Sent back the payment of (SH \d+): (.+)$/, m => `የ${m[1]} ክፍያን መለሰ፦ ${m[2]}`],
+  [/^(SH \d+) is paid and moves on\.$/, m => `${m[1]} ተከፍሏል፣ ይቀጥላል።`],
+  [/^Write the supplier price of (.+) first\.$/, (m, t) => `መጀመሪያ የ${t(m[1])} የአቅራቢ ዋጋ ይጻፉ።`],
+  [/^(Showroom \d) has ([\d,]+) free of (.+)\. Ask the warehouse for a transfer\.$/, (m, t) => `${t(m[1])} ነጻ ${t(m[3])} ${m[2]} አለው። መጋዘኑን ዝውውር ይጠይቁ።`],
+  [/^(.+) has no price yet\.$/, (m, t) => `${t(m[1])} ገና ዋጋ የለውም።`],
+  [/^Sold (.+), (Br .+)$/, (m, t) => `${t(m[1])} ሸጠ፣ ${t(m[2])}`],
+  [/^Reference (.+) is already with the finance head\.$/, m => `ማጣቀሻ ${m[1]} አስቀድሞ በፋይናንስ ኃላፊው እጅ ነው።`],
+  [/^Refund for (.+)$/, m => `ተመላሽ ገንዘብ ለ${m[1]}`],
+  [/^The (.+) takes this cash to the bank\.$/, (m, t) => `ይህን ገንዘብ ${t(m[1])} ወደ ባንክ ይወስዳል።`],
+  [/^At most ([\d,]+) of (.+) can come back\.$/, (m, t) => `ከ${t(m[2])} ቢበዛ ${m[1]} መመለስ ይችላል።`],
+  [/^Back from (.+)$/, m => `ከ${m[1]} የተመለሰ`],
+  [/^Goods back from (.+)$/, m => `ከ${m[1]} የተመለሰ ዕቃ`],
+  [/^Goods back, (.+)$/, m => `የተመለሰ ዕቃ፣ ${m[1]}`],
+  [/^Goods came back from (.+)$/, m => `ከ${m[1]} ዕቃ ተመልሷል`],
+  [/^Credit note to (.+)$/, m => `የክሬዲት ማስታወሻ ለ${m[1]}`],
+  [/^Credit note of (Br [\d.,KMB]+) to (.+)$/, (m, t) => `የ${t(m[1])} የክሬዲት ማስታወሻ ለ${m[2]}`],
+  [/^Added item (.+)$/, m => `ዕቃ ${m[1]} ጨመረ`],
+  [/^Supplier price of (.+) is ([\d.,]+) dollars$/, (m, t) => `የ${t(m[1])} የአቅራቢ ዋጋ ${m[2]} ዶላር ነው`],
+  [/^Price of the supplier for (.+), dollars$/, (m, t) => `የአቅራቢው ዋጋ ለ${t(m[1])}፣ ዶላር`],
+  [/^Price of (.+) from (Br [\d.,KMB]+) to (Br [\d.,KMB]+)$/, (m, t) => `የ${t(m[1])} ዋጋ ከ${t(m[2])} ወደ ${t(m[3])}`],
+  [/^Registered customer (.+)$/, m => `ደንበኛ ${m[1]}ን መዘገበ`],
+  [/^Credit limit of (.+) from (Br [\d.,KMB]+) to (Br [\d.,KMB]+)$/, (m, t) => `የ${m[1]} የብድር ጣሪያ ከ${t(m[2])} ወደ ${t(m[3])}`],
+  [/^(.+) is now in the (Retail|Trade|Project) price group$/, (m, t) => `${m[1]} አሁን በ${t(m[2])} ዋጋ ምድብ ነው`],
+  [/^Delivery (DN .+)$/, m => `ማድረስ ${m[1]}`],
+  [/^(Br [\d.,KMB]+) becomes (Br [\d.,KMB]+)$/, (m, t) => `${t(m[1])} ወደ ${t(m[2])} ይቀየራል`],
+  [/^Use (Br [\d.,KMB]+), it keeps (.+)$/, (m, t) => `${t(m[1])} ተጠቀም፣ ${m[2]} ያስቀራል`],
+  [/^Set the price of (.+?) new (items?)$/, m => `የ${m[1]} አዲስ ዕቃ ዋጋ ያውጡ`],
+  [/^Look for (\d+) buyer payments?$/, m => `${m[1]} የገዢ ክፍያ ይፈልጉ`],
+  [/^Pay for shipment (.+)$/, m => `ለጭነት ${m[1]} ይክፈሉ`],
+  [/^Pay back (\d+) stopped orders?$/, m => `ለ${m[1]} የቆመ ትዕዛዝ ገንዘብ ይመልሱ`],
+  [/^Credit (\d+) returns?$/, m => `ለ${m[1]} ተመላሽ የክሬዲት ማስታወሻ ይሥሩ`],
+  [/^([\d,]+) in (Showroom \d)$/, (m, t) => `በ${t(m[2])} ${m[1]}`],
+  [/^(Retail|Trade|Project) prices, ([\d.]+%) below the list(\.?)$/, (m, t) => `የ${t(m[1])} ዋጋ፣ ከዝርዝሩ ${m[2]} ያነሰ${m[3] ? '።' : ''}`],
+  [/^(Retail|Trade|Project), ([\d.]+%) below the list$/, (m, t) => `${t(m[1])}፣ ከዝርዝሩ ${m[2]} ያነሰ`],
+  [/^(New sale|Close the cash), (Showroom \d)$/, (m, t) => `${m[1] === 'New sale' ? 'አዲስ ሽያጭ' : 'ገንዘቡን ዝጋ'}፣ ${t(m[2])}`],
   [/^, up to the ([\d.]+%) of the (.+)$/, (m, t) => `፣ እስከ ${t(m[2])} ${m[1]} ድረስ`],
   [/^Set the discount range of (.+) from ([\d.]+%) to ([\d.]+%)$/, (m, t) => `የ${t(m[1])} የቅናሽ ገደብ ከ${m[2]} ወደ ${m[3]} ቀየረ`],
   [/^The range of (.+) is now ([\d.]+%) as well$/, (m, t) => `የ${t(m[1])} ገደብም አሁን ${m[2]} ሆኗል`],

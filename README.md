@@ -15,7 +15,7 @@ Clickable demonstration with sample data. Three divisions under one central mana
 Anyone with the link can change the shared copy, so protect the address or share it with care. The data starts fresh each morning.
 
 ## Signing in
-* 42 jobs in central management and three companies. Each person first chooses the company they work for, then signs in. An account of another company is refused.
+* 50 jobs in central management and three companies. Each person first chooses the company they work for, then signs in. An account of another company is refused.
 * Each company has its own head, finance head, accountant, bookkeeper, cashier and work staff, with their own pages. The demo accounts are listed on the sign in page by department.
 * Nobody touches the page for 15 minutes: it warns, then signs out. To see another job, sign out and sign in as that person.
 * Light and dark mode, English and Amharic, and CSV downloads need no setup.
@@ -25,6 +25,7 @@ Anyone with the link can change the shared copy, so protect the address or share
 * Photos are in `public/photos`, free samples or the companies' own. Replace a file under the same name to change it. Sources:
   * rawpixel, CC0: images 5912508 (tap), 5925137 (shower), 5903477 (toilet), 6042971 (basin), 6043329 (tub), 6042774 (suite and tiles)
   * Golden Palace and No.1 Fitness: tower, lounge, parking, gym, spa, reception and both logos come from goldenpalacere.com through web.archive.org. The client should confirm their use.
+  * Trading logo: our own drawing, a placeholder until the client sends the real one (`public/logos/trading-light.png` and `trading-dark.png`).
 
 ## Rules the managers set
 * Discount ranges, targets, page access and approval amounts are in the shared data, under Rules and targets. Start values and who may change what: `src/control.ts`. What each person receives from the server: `src/scope.ts`.
@@ -36,6 +37,7 @@ Anyone with the link can change the shared copy, so protect the address or share
 * Company heads, finance heads and the paper trail `src/team.tsx` and `src/trail.ts`, trade screens `src/trades.tsx` (collection, showroom floor, measuring, teams, buying, homes, gym rounds)
 * Customer orders and the warehouse: figures `src/flow.ts`, order and gate pages `src/orders.tsx`, inventory `src/inventory.tsx`
 * Margins, customer records and suppliers `src/results.tsx`.
+* Refunds, returns, corrections, price groups, new items and customers `src/flows.tsx`, files for Odoo and ERPNext `src/exchange.ts`
 * CSV files `src/csv.tsx`, accounts `src/auth.ts`
 * Shared data `server/`, bundled into `api/state.js` by the build
 * Invoices, bank lines and certificates are test versions. See "What is sample and what is confirmed" in the demo.

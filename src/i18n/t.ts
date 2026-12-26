@@ -15,7 +15,7 @@ export const savedLang = (): Lang => { try { return localStorage.getItem(KEY) ==
 const MON: Record<string, string> = { Jan: 'ጃንዋሪ', Feb: 'ፌብሩዋሪ', Mar: 'ማርች', Apr: 'ኤፕሪል', May: 'ሜይ', Jun: 'ጁን', Jul: 'ጁላይ', Aug: 'ኦገስት', Sep: 'ሴፕቴምበር', Oct: 'ኦክቶበር', Nov: 'ኖቬምበር', Dec: 'ዲሴምበር' }
 const M = Object.keys(MON).join('|')
 /* Parts that keep their value and only change shape: money, record numbers, dates, times, numbers. */
-const TOKEN = new RegExp(`-?Br -?[\\d.,]*\\d[KMB]?|\\b(?:RQ|SH|TR|INV|RC|CN|IPC|CQ|IN|JE|PR|TX|BL|IP|IC|S|B|DR|BK|MR|TS|SR|TEST|FT|PC|BD|BI|BY|RD|CL|CD|FL|PF|SO|DN|CT|SL|PO|RFQ|WEB)[ -][A-Z\\d-]*\\d[\\w-]*|\\bT[36]0 \\d+|\\b(?:PPR|UPVC|HDPE|ELB|TEE|WC|BAS|BTH|SUI|MIX|SHW|TIL|WPR)\\d+|\\b[A-E] \\d{2}\\b|\\b[AB]\\d\\b|\\b\\d{1,2} (?:${M})[a-z]*(?: \\d{4})?|\\b(?:M|E|FT|DP|CHG|SP)\\d{2,}|\\b\\d{1,2}[A-K]\\b|\\d[\\d,.:]*\\d%?|\\d%?`, 'g')
+const TOKEN = new RegExp(`-?Br -?[\\d.,]*\\d[KMB]?|\\b(?:RQ|SH|TR|INV|RC|CN|IPC|CQ|IN|JE|PR|TX|BL|IP|IC|S|B|DR|BK|MR|TS|SR|TEST|FT|PC|BD|BI|BY|RD|CL|CD|FL|PF|SO|DN|CT|SL|PO|RFQ|WEB|HP|RT)[ -][A-Z\\d-]*\\d[\\w-]*|\\bT[36]0 \\d+|\\b(?:PPR|UPVC|HDPE|ELB|TEE|WC|BAS|BTH|SUI|MIX|SHW|TIL|WPR)\\d+|\\b[A-E] \\d{2}\\b|\\b[AB]\\d\\b|\\b\\d{1,2} (?:${M})[a-z]*(?: \\d{4})?|\\b(?:M|E|FT|DP|CHG|SP)\\d{2,}|\\b\\d{1,2}[A-K]\\b|\\d[\\d,.:]*\\d%?|\\d%?`, 'g')
 function shape(x: string) {
   const m = x.match(/^(-?)Br (-?)([\d.,]+)([KMB]?)$/)
   if (m) return `${m[1] || m[2]}${m[3]}${m[4] ? { K: ' ሺ', M: ' ሚሊዮን', B: ' ቢሊዮን' }[m[4]] : ''} ብር`
