@@ -3260,12 +3260,184 @@ floor|ወለል
 # of # agreed|ከ#2 #1 ተስማምተዋል
 it|እሱ
 # m|# ሜትር
+5% held back, 20% advance recovery and 3% withholding tax.|5% ይያዛል፣ 20% ከቅድሚያ ክፍያ ይመለሳል፣ 3% ቅድመ ግብር ይቀነሳል።
+#% held back, #% advance recovery and #% withholding tax.|#% ይያዛል፣ #% ከቅድሚያ ክፍያ ይመለሳል፣ #% ቅድመ ግብር ይቀነሳል።
+# held back, # advance recovery and # withholding tax.|# ይያዛል፣ # ከቅድሚያ ክፍያ ይመለሳል፣ # ቅድመ ግብር ይቀነሳል።
+The amount to pay is what is left.|የሚከፈለው የቀረው ነው።
+After an estimated profit tax of #.|ከተገመተ # የትርፍ ግብር በኋላ።
+Construction shows its income when homes are handed over.|ግንባታ ገቢውን የሚያሳየው ቤቶቹ ሲረከቡ ነው።
+Acrylic, # cm.|አክሪሊክ፣ # ሳ.ሜ።
+# cm|# ሳ.ሜ
+# mm|# ሚ.ሜ
+# x # cm|# x # ሳ.ሜ
+Floor, # x # cm|የወለል፣ # x # ሳ.ሜ
+Wall, # x # cm|የግድግዳ፣ # x # ሳ.ሜ
+# kg bucket|የ# ኪ.ግ ባልዲ
+# of revenue|ከገቢው #
+# of revenue, after # estimated tax|ከገቢው #፣ ከተገመተ # ግብር በኋላ
+after # estimated tax|ከተገመተ # ግብር በኋላ
+# per bar|# በዘንግ
+# per set|# በስብስብ
+# request from the website|# ጥያቄ ከድረ ገጹ
+# requests from the website|# ጥያቄዎች ከድረ ገጹ
+# smaller matters|# ቀለል ያሉ ጉዳዮች
+# smaller matter|# ቀለል ያለ ጉዳይ
+# were available on #.|በ#2 #1 ቤቶች ለሽያጭ ነበሩ።
+Add|ጨምር
+After handover|ከርክክብ በኋላ
+Answer|መልስ ስጥ
+Answered|ተመልሷል
+Any floor|ማንኛውም ፎቅ
+Anything we should know|ልናውቀው የሚገባ ነገር
+Ask about a home|ስለ ቤት ይጠይቁ
+Ask for a quotation|የዋጋ ማቅረቢያ ይጠይቁ
+Ask for enough from one lot, so the colour stays the same.|ቀለሙ አንድ ዓይነት እንዲሆን በቂውን ከአንድ ምርት ዙር ይጠይቁ።
+Ask for the size|ስፋቱን ይጠይቁ
+At contract|በውል ጊዜ
+Bathrooms|መታጠቢያ ቤቶች
+Bathtub|የመታጠቢያ ገንዳ
+Become a member|አባል ይሁኑ
+Browse the products|ምርቶቹን ይመልከቱ
+By stage|በግንባታ ደረጃ
+Cash flow|የገንዘብ ፍሰት
+Ceramic tiles|ሴራሚክ
+Choose a plan|ዕቅድ ይምረጡ
+Choose a plan now and pay at the desk on your first visit.|ዕቅድ አሁን ይምረጡ፣ በመጀመሪያ ቀንዎ በእንግዳ መቀበያው ይክፈሉ።
+In Semit #.|ሰሚት #።
+Choose what you need.|የሚፈልጉትን ይምረጡ።
+The showroom answers with a price and a delivery day.|ሾውሩሙ ዋጋውንና የሚደርስበትን ቀን ይነግርዎታል።
+Chrome|ክሮም
+Chrome, one handle.|ክሮም፣ ባለ አንድ እጀታ።
+Close coupled, with tank and seat.|ታንከሩ የተያያዘ፣ ከነመቀመጫው።
+Critical now|አሁን አሳሳቢ
+Elbow|ክርን
+Tee|ቲ
+Five pieces|አምስት ዕቃዎች
+Five pieces that belong together.|አብረው የሚሄዱ አምስት ዕቃዎች።
+For hot and cold water.|ለሙቅና ለቀዝቃዛ ውኃ።
+For sinks, toilets and drains.|ለመታጠቢያ፣ ለመጸዳጃና ለፍሳሽ።
+For the line from the street to the tank.|ከመንገድ እስከ ታንከር ላለው መስመር።
+PN#, in # m lengths.|PN#፣ በ# ሜትር ርዝመት።
+In # m lengths.|በ# ሜትር ርዝመት።
+PN#.|PN#።
+PN#|PN#
+From the website|ከድረ ገጹ
+Website|ድረ ገጽ
+Website requests|የድረ ገጽ ጥያቄዎች
+Gym and spa|ጂምና ስፓ
+Gym registration|የጂም ምዝገባ
+HDPE pipe|HDPE ቧንቧ
+PPR water pipe|PPR የውኃ ቧንቧ
+UPVC waste pipe|UPVC የፍሳሽ ቧንቧ
+PPR fittings, # mm|PPR መገጣጠሚያዎች፣ # ሚ.ሜ
+PPR fittings|PPR መገጣጠሚያዎች
+Hand shower with rail.|ከነመስቀያው የእጅ ሻወር።
+With rail|ከነመስቀያው
+Home enquiry|የቤት ጥያቄ
+Homes at Golden Palace|የጎልደን ፓላስ ቤቶች
+How the group is doing|የኩባንያዎቹ አጠቃላይ ውጤት
+I want to visit the building|ሕንፃውን መጎብኘት እፈልጋለሁ
+In your list|በዝርዝርዎ ውስጥ
+Join No.# Fitness and Spa|ቁጥር # ፊትነስና ስፓን ይቀላቀሉ
+Mark as answered|ተመልሷል ብለህ መዝግብ
+Net profit|የተጣራ ትርፍ
+New|አዲስ
+new|አዲስ
+# new|# አዲስ
+One set|አንድ ስብስብ
+Or close it with a note|ወይም በማስታወሻ ዝጋ
+Photos and drawings|ፎቶዎችና ሥዕሎች
+Free sample photos from rawpixel and Wikimedia Commons, and simple drawings.|ከ rawpixel እና ከ Wikimedia Commons የተወሰዱ ነፃ የናሙና ፎቶዎችና ቀላል ሥዕሎች።
+Your own photos replace them.|የእርስዎ ፎቶዎች ይተኳቸዋል።
+Pipe, tap, tile or a size|ቧንቧ፣ ማፍሰሻ፣ ሴራሚክ ወይም መጠን
+Quotation request|የዋጋ ማቅረቢያ ጥያቄ
+Quotation requests, home enquiries and gym registrations reach the staff of that company.|የዋጋ፣ የቤትና የጂም ምዝገባ ጥያቄዎች ለዚያ ኩባንያ ሠራተኞች ይደርሳሉ።
+No message goes to the visitor, the staff call.|ለጎብኚው መልእክት አይላክም፣ ሠራተኞቹ ይደውላሉ።
+One phone number can send # requests a day.|አንድ ስልክ ቁጥር በቀን # ጥያቄ መላክ ይችላል።
+Register|ይመዝገቡ
+Register this member|ይህን አባል መዝግብ
+Remove|አስወግድ
+Revenue|ገቢ
+Sample bathroom|የናሙና መታጠቢያ ቤት
+Sample view|የናሙና ገጽታ
+Sample prices.|የናሙና ዋጋዎች።
+The desk confirms the price before you pay.|ከመክፈልዎ በፊት እንግዳ ተቀባዩ ዋጋውን ያረጋግጣል።
+Search products|ምርት ፈልግ
+Send the enquiry|ጥያቄውን ላክ
+Send the request|ጥያቄውን ላክ
+Sending|በመላክ ላይ
+Show everything|ሁሉንም አሳይ
+Shower set|የሻወር ስብስብ
+Size|መጠን
+Thank you|እናመሰግናለን
+The front desk will call you on|እንግዳ ተቀባዩ በዚህ ቁጥር ይደውልልዎታል፦
+The sales team will call you on|የሽያጭ ቡድኑ በዚህ ቁጥር ይደውልልዎታል፦
+The showroom will call you on|ሾውሩሙ በዚህ ቁጥር ይደውልልዎታል፦
+Your number is #.|ቁጥርዎ # ነው።
+You pay as the building grows.|ሕንፃው ሲያድግ እየከፈሉ ይሄዳሉ።
+The payment plan and the drawings are samples until the company confirms them.|ኩባንያው እስኪያረጋግጥ ድረስ የክፍያ ዕቅዱና ሥዕሎቹ ናሙና ናቸው።
+The photos and drawings are samples, not of the companies.|ፎቶዎቹና ሥዕሎቹ ናሙና ናቸው፣ የኩባንያዎቹ አይደሉም።
+The photos are free sample photos.|ፎቶዎቹ ነፃ የናሙና ፎቶዎች ናቸው።
+The rest|ቀሪው
+This month|በዚህ ወር
+This month, money in less money out|በዚህ ወር፣ ከገባው የወጣው ሲቀነስ
+This year so far|በዚህ ዓመት እስካሁን
+To pay after deductions|ከተቀናሾች በኋላ የሚከፈል
+To reserve|ለማስያዝ
+To turn a line or to split it.|መስመር ለማዞር ወይም ለመክፈል።
+Toilet set|የመጸዳጃ ስብስብ
+Try another word, or call the showroom.|ሌላ ቃል ይሞክሩ ወይም ወደ ሾውሩሙ ይደውሉ።
+Under the tiles and on the roof.|ከሴራሚኩ ሥርና በጣሪያ ላይ።
+Visitors ask without an account.|ጎብኚዎች ያለ መለያ ይጠይቃሉ።
+Call them, then write the proforma from the same list.|ይደውሉላቸው፣ ከዚያ ከዚሁ ዝርዝር ፕሮፎርማውን ይጻፉ።
+Wants to visit|መጎብኘት ይፈልጋል
+Not yet|ገና
+Yes|አዎ
+Wash basin|የእጅ መታጠቢያ
+With its pedestal.|ከነመቆሚያው።
+Weights|ክብደቶች
+What did you agree?|ምን ተስማሙ?
+Which home fits you?|የትኛው ቤት ይስማማዎታል?
+Write the proforma|ፕሮፎርማውን ጻፍ
+Your name|ስምዎ
+product in your list|ምርት በዝርዝርዎ
+products in your list|ምርቶች በዝርዝርዎ
+No request from the website yet.|ከድረ ገጹ ገና ጥያቄ የለም።
+Choose at least one product.|ቢያንስ አንድ ምርት ይምረጡ።
+Write each product once.|እያንዳንዱን ምርት አንድ ጊዜ ይጻፉ።
+Choose a product from the list.|ከዝርዝሩ ምርት ይምረጡ።
+Write a quantity between # and #.|ከ# እስከ # ያለ ብዛት ይጻፉ።
+Choose the number of bedrooms.|የመኝታ ክፍሎቹን ብዛት ይምረጡ።
+Choose a floor.|ፎቅ ይምረጡ።
+Write your full name.|ሙሉ ስምዎን ይጻፉ።
+Many requests came today.|ዛሬ ብዙ ጥያቄዎች መጥተዋል።
+Please call us.|እባክዎ ይደውሉልን።
+We already have your requests from today.|የዛሬ ጥያቄዎችዎ ደርሰውናል።
+We will call you.|እንደውልልዎታለን።
+This could not be sent.|ይህ ሊላክ አልቻለም።
+No connection.|ግንኙነት የለም።
+Try again.|እንደገና ይሞክሩ።
+Many people are writing at once.|ብዙ ሰዎች በአንድ ጊዜ እየጻፉ ነው።
+This request was already answered.|ይህ ጥያቄ ቀድሞ ተመልሷል።
+Write what you agreed.|የተስማሙትን ይጻፉ።
+from # m²|ከ# ሜ² ጀምሮ
+For a house of two floors in Semit.|ሰሚት ላለ ባለ ሁለት ፎቅ ቤት።
+Massage room #.|የማሳጅ ክፍል #።
+Surveyor|ቀያሽ
+Your yes lets|እሺ ካሉ
+leave the bank.|ከባንክ ይወጣል።
+to pay|የሚከፈል
+to pay, of #|የሚከፈል፣ ከ# ውስጥ
 `
 export const D: Record<string, string> = {}
 for (const l of TEXT.split('\n')) { const i = l.indexOf('|'); if (i > 0) D[l.slice(0, i)] = l.slice(i + 1) }
 
 type F = (m: string[], t: (x: string) => string) => string
 export const R: [RegExp, F][] = [
+  [/^Newest from (.+)$/, m => `የቅርቡ ከ${m[1]}`],
+  [/^Quantity (.+)$/, (m, t) => `የ${t(m[1])} ብዛት`],
+  [/^Answered (WEB \d+) from the website$/, m => `ከድረ ገጹ ${m[1]} መለሰ`],
+  [/^(Monthly|Quarterly|Half year|Annual|Couple annual|Teen monthly|Taekwondo monthly) plan$/, (m, t) => `${t(m[1])} ዕቅድ`],
   [/^([A-Z][^;.]+); (.+)$/, (m, t) => `${t(m[1])}፤ ${t(m[2])}`],
   [/^Ask (.+) for the answer$/, (m, t) => `${t(m[1])}ን መልስ ጠይቅ`],
   [/^Look for the money of (.+)$/, (m, t) => `የ${t(m[1])}ን ገንዘብ ፈልግ`],
