@@ -26,6 +26,7 @@ Anyone with the link can change the shared copy, so protect the address or share
 * Staff screens `src/work.tsx` (bills, accountants, cashier) and `src/crew.tsx` (attendance, site store, trainer, therapist)
 * Company heads, finance heads and the paper trail `src/team.tsx` and `src/trail.ts`, trade screens `src/trades.tsx` (collection, showroom floor, measuring, teams, buying, homes, gym rounds)
 * Customer orders and the warehouse: figures `src/flow.ts`, order and gate pages `src/orders.tsx`, inventory `src/inventory.tsx`
+* Margins, customer records and suppliers `src/results.tsx`. The sample margin target is `TARGET` in `src/flow.ts`
 * CSV files `src/csv.tsx`, accounts `src/auth.ts`
 * Shared data `server/`, bundled into `api/state.js` by the build
 * Invoices, bank lines and certificates are test versions. See "What is sample and what is confirmed" in the demo.
