@@ -6,7 +6,8 @@ import { dayKey, role, ROLES, signText } from '../src/rules'
 import { OTHER, wrongUnit, check } from '../src/auth'
 import { verify } from '../src/cert-core'
 import type { RoleId, State } from '../src/types'
-import { enquire, LEAD, WebError } from '../src/web'
+import { scope } from '../src/scope'
+import { enquire, WebError } from '../src/web'
 
 export interface KV { get(k: string): Promise<string | null>; add(k: string, v: string): Promise<boolean>; set(k: string, v: string): Promise<void>; del(k: string): Promise<void> }
 const P = 'dl-demo:', KEEP = 172_800 // two days
@@ -42,13 +43,7 @@ async function bearer(req: Request, kv: KV): Promise<RoleId | null> {
   return d ? null : who as RoleId
 }
 /* Salaries leave the server only for the people who may open them. */
-export function view(s: State, who: RoleId): State {
-  const see = (p: string) => role(who).pages.includes(p)
-  /* Day wages and body measurements also stay with the people who work with them. */
-  s = { ...s, leads: s.leads.filter(l => LEAD[l.kind].see.includes(who)), crew: see('/attendance') ? s.crew : [], checkups: see('/coach') ? s.checkups : [] }
-  if (see('/payroll') || who === 'finance' || Object.values(s.standin).includes(who)) return s
-  return { ...s, staff: [], payruns: s.payruns.map(p => ({ ...p, rows: [] })), reqs: s.reqs.filter(r => r.type !== 'payroll') }
-}
+export const view = scope
 const PARTS = ['lines', 'good', 'broken', 'cert', 'jwk', 'rows', 'marks', 'used', 'quotes', 'ok']
 function clean(a: any) {
   if (!a || typeof a !== 'object' || Array.isArray(a) || typeof a.t !== 'string') return false
