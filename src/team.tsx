@@ -5,8 +5,9 @@ import { bal } from './books'
 import { NewTask } from './central'
 import { BackMoney, HomeMoney, ShipMoney } from './flows'
 import { Csv } from './csv'
-import { certNet, alerts, BILL_CFO, BILL_HEAD, birr, br, BUY_HEAD, BUY_MAX, called, canDecide, cashOf, DAY, date, dayKey, DEPTS, DIV, FLOAT, HEAD, FIN, hm, LIMITS, LOCS, mayPay, mState, num, okNext, pct, project, REQ_NAME, role, SHOWROOMS, SLIP_MAX, TILLS, todos, toPay, unitOverdue, closedToday } from './rules'
+import { certNet, alerts, BILL_CFO, BILL_HEAD, birr, br, BUY_HEAD, BUY_MAX, called, canDecide, cashOf, DAY, date, dayKey, DEPTS, DIV, FLOAT, HEAD, FIN, hm, LIMITS, limitsOf, LOCS, mayPay, mState, num, okNext, pct, project, REQ_NAME, role, SHOWROOMS, SLIP_MAX, TILLS, todos, toPay, unitOverdue, closedToday } from './rules'
 import { overOf, pagesOf } from './control'
+import { Files } from './attach'
 import { useApp } from './store'
 import { Day, Decide, Money } from './today'
 import { docsOf, type Doc, type Stop } from './trail'
@@ -23,6 +24,7 @@ export function DocSheet({ id, onClose }: { id: string; onClose: () => void }) {
   return <Sheet title={d.title} onClose={onClose}><div className="rtop"><div><span className="quiet">{d.kind} {d.id}</span>{d.amount > 0 && <b className="big">{birr(d.amount)}</b>}</div><Where d={d} /></div>
     {p && <KV rows={[['Paper number', p.doc], ['Before VAT', birr(p.net)], ['VAT', birr(p.vat)], ['Tax held back', birr(p.wht)], ['The supplier receives', birr(toPay(p)), 'sum']]} />}
     {b && b.quotes.length > 0 && <Offers b={b} />}
+    <Files id={d.id} />
     <Route stops={d.stops} />
     {mine && <div className="decide"><Field label="Note" hint="Needed when you send it back."><textarea rows={2} value={note} onChange={e => setNote(e.target.value)} /></Field><div className="acts"><button className="btn main" onClick={() => say(true)}><Check size={16} />I agree</button><button className="btn" onClick={() => say(false)}>Send back</button></div></div>}
     {r && canDecide(s, r, who!) && <Link className="btn main" to={`/approvals?id=${encodeURIComponent(r.id)}`}>Open the request</Link>}</Sheet>
@@ -50,8 +52,8 @@ function Rows({ ds, s }: { ds: Doc[]; s: State }) {
 /* The same table the program itself follows. */
 function Limits({ div }: { div: Div | 'central' }) {
   const { s } = useApp()
-  const own: Record<string, string[]> = { trading: ['purchase_order', 'sale_discount', 'stock_adjust'], construction: ['site_material', 'payment_cert', 'variation', 'unit_price', 'unit_contract'], fitness: ['gym_refund'], central: Object.keys(LIMITS) }, DD: Div[] = div === 'central' ? ['trading', 'construction', 'fitness'] : [div]
-  const rows: [string, [RoleId, string][]][] = [...own[div], ...(div === 'central' ? [] : ['journal'])].map(k => [REQ_NAME[k as keyof typeof REQ_NAME], LIMITS[k as keyof typeof LIMITS].map(x => [x.role, `${x.kind === 'check' ? 'checks' : x.kind === 'sign' ? 'signs' : 'approves'}${x.over ? ` above ${birr(overOf(s.control, k as keyof typeof LIMITS, x.role, x.over))}` : ''}`])])
+  const own: Record<string, string[]> = { trading: ['purchase_order', 'sale_discount', 'stock_adjust', 'asset_out'], construction: ['site_material', 'payment_cert', 'variation', 'unit_price', 'unit_contract', 'asset_out'], fitness: ['gym_refund', 'asset_out'], central: Object.keys(LIMITS) }, DD: Div[] = div === 'central' ? ['trading', 'construction', 'fitness'] : [div]
+  const rows: [string, [RoleId, string][]][] = [...own[div], ...(div === 'central' ? [] : ['journal'])].map(k => [REQ_NAME[k as keyof typeof REQ_NAME], limitsOf(k as keyof typeof LIMITS, div).map(x => [x.role, `${x.kind === 'check' ? 'checks' : x.kind === 'sign' ? 'signs' : 'approves'}${x.over ? ` above ${birr(overOf(s.control, k as keyof typeof LIMITS, x.role, x.over))}` : ''}`])])
   for (const d of DD) rows.push(['Bill', [[('acct_' + d) as RoleId, 'checks'], [HEAD[d], `agrees above ${birr(BILL_HEAD)}`], ['cfo', `agrees above ${birr(BILL_CFO)}`], [FIN[d], 'pays']]], ...(d === 'trading' ? [] : [['Small purchase', [[d === 'fitness' ? 'sup_fitness' : 'purchaser', 'collects three offers'], [FIN[d], `chooses, up to ${birr(BUY_MAX)}`], [HEAD[d], `agrees above ${birr(BUY_HEAD)}`]]] as [string, [RoleId, string][]]]))
   return <Card title="Who approves what" note={`Sample limits, to be set by the group. One slip from a drawer is at most ${birr(SLIP_MAX)}.`}><ul className="limits">{rows.map(([n, r], i) => <li key={i}><b>{n}</b><ol>{r.map(([x, t]) => <li key={x}><b>{role(x).title}</b><small>{t}</small></li>)}</ol></li>)}</ul></Card>
 }

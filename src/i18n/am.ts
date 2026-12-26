@@ -3731,12 +3731,341 @@ Save # customers|# ደንበኞችን አስቀምጥ
 # paid back|# ተመልሷል
 # to pay back|# የሚመለስ
 Back #|# የተመለሰ
+Not possible|አይቻልም
+Days off|የእረፍት ቀናት
+Everybody in the three companies and the group office.|በሦስቱ ኩባንያዎችና በቡድኑ ቢሮ ያሉ ሁሉም።
+Your own days, and the people who report to you.|የእርስዎ ቀናትና ለእርስዎ የሚያሳውቁ ሰዎች።
+Your own days off. Only you, your manager and HR see them.|የእርስዎ የእረፍት ቀናት። እርስዎ፣ ሥራ አስኪያጅዎና የሰው ኃይል ብቻ ያዩታል።
+From|ከ
+Ask for days off|እረፍት ይጠይቁ
+Everybody|ሁሉም ሰው
+My people|የእኔ ሠራተኞች
+My own days|የእኔ ቀናት
+Nobody waits for your answer.|መልስዎን የሚጠብቅ የለም።
+Annual leave left|የቀረ የዓመት እረፍት
+Taken|የተወሰደ
+For this year|ለዚህ ዓመት
+Begins after one year of work|ከአንድ ዓመት ሥራ በኋላ ይጀምራል
+My requests|የእኔ ጥያቄዎች
+You asked for nothing yet.|እስካሁን ምንም አልጠየቁም።
+All requests|ሁሉም ጥያቄዎች
+Requests of my people|የሠራተኞቼ ጥያቄዎች
+No requests yet.|እስካሁን ጥያቄ የለም።
+Who is away|ማን እረፍት ላይ ነው
+The next four weeks. Pale bars still wait for an answer.|የሚቀጥሉት አራት ሳምንታት። ፈዘዝ ያሉት መስመሮች መልስ ይጠብቃሉ።
+Nobody is away in the next four weeks.|በሚቀጥሉት አራት ሳምንታት እረፍት የሚወጣ የለም።
+Write the days of people without an own account here. The head of their company answers.|የራሳቸው መለያ የሌላቸውን ሰዎች ቀናት እዚህ ይጻፉ። የኩባንያቸው ኃላፊ ይመልሳል።
+Search people|ሰው ይፈልጉ
+Name or work|ስም ወይም ሥራ
+First year|የመጀመሪያ ዓመት
+Write days|ቀናት ይጻፉ
+Nobody matches.|የሚዛመድ ሰው የለም።
+Annual leave begins after one year of work.|የዓመት እረፍት ከአንድ ዓመት ሥራ በኋላ ይጀምራል።
+Kind of leave|የእረፍት ዓይነት
+First day|የመጀመሪያ ቀን
+Last day|የመጨረሻ ቀን
+Working days|የሥራ ቀናት
+Reason, if you want to say it|ምክንያት፣ መግለጽ ከፈለጉ
+Nobody stands above this job, so the days are only written down.|ከዚህ ሥራ በላይ ማንም የለም፣ ስለዚህ ቀናቱ ይመዘገባሉ ብቻ።
+Sundays and holidays are not counted as working days.|እሑድና በዓላት እንደ ሥራ ቀን አይቆጠሩም።
+Add the doctor paper after you save.|ካስቀመጡ በኋላ የሐኪም ወረቀት ያክሉ።
+Written down.|ተመዝግቧል።
+Write it down|ይመዝገብ
+Works here|እዚህ የሠራበት
+Asked on|የተጠየቀበት
+Answered by|የመለሰው
+Same team in these days|በእነዚህ ቀናት ተመሳሳይ ቡድን
+Nobody else is away.|ሌላ እረፍት ላይ ያለ የለም።
+Needed when you say no.|እምቢ ሲሉ ያስፈልጋል።
+Add the doctor paper here. Only you, your manager and HR can open it.|የሐኪም ወረቀት እዚህ ያክሉ። እርስዎ፣ ሥራ አስኪያጅዎና የሰው ኃይል ብቻ ይከፍቱታል።
+Only you, your manager and HR can open these.|እነዚህን እርስዎ፣ ሥራ አስኪያጅዎና የሰው ኃይል ብቻ ይከፍታሉ።
+Less than a year|ከአንድ ዓመት በታች
+# year|# ዓመት
+# years|# ዓመታት
+# day|# ቀን
+# left of #|ከ#2 ውስጥ # ቀርቷል
+# days left of #|ከ#2 ቀናት ውስጥ #1 ቀርቷል
+# day left of #|ከ#2 ቀናት ውስጥ #1 ቀርቷል
+# days used in # months|በ#2 ወራት ውስጥ #1 ቀናት ተወስደዋል
+At most # days|ቢበዛ # ቀናት
+# days of #|ከ#2 ውስጥ #1 ቀናት
+# day of #|ከ#2 ውስጥ #1 ቀን
+# day left|# ቀን ቀርቷል
+# days still waiting|# ቀናት መልስ ይጠብቃሉ
+# day still waiting|# ቀን መልስ ይጠብቃል
+Back on #|በ# ይመለሳል
+# of # days are left|ከ#2 ቀናት ውስጥ #1 ቀርቷል
+From public summaries of Labour Proclamation 1156/2019. Please let your lawyer confirm it.|ከአሠሪና ሠራተኛ አዋጅ 1156/2019 ሕዝባዊ ማጠቃለያዎች። እባክዎ ጠበቃዎ ያረጋግጡት።
+From public summaries of Labour Proclamation #/#. Please let your lawyer confirm it.|ከአሠሪና ሠራተኛ አዋጅ #/# ሕዝባዊ ማጠቃለያዎች። እባክዎ ጠበቃዎ ያረጋግጡት።
+Holidays in this list|በዚህ ዝርዝር ያሉ በዓላት
+Holidays that follow the moon are not in it.|በጨረቃ የሚቆጠሩ በዓላት በዚህ ውስጥ የሉም።
+In use|በሥራ ላይ
+In repair|በጥገና ላይ
+Asked to leave|እንዲወጣ ተጠይቋል
+Gone|የወጣ
+Equipment|መሣሪያዎች
+Trucks, machines and furniture: where each one is, who looks after it, and what it is still worth.|መኪናዎች፣ ማሽኖችና የቤት ዕቃዎች፦ እያንዳንዱ የት እንዳለ፣ ማን እንደሚጠብቀውና አሁን ምን ያህል እንደሚያወጣ።
+Label|መለያ
+Looked after by|የሚጠብቀው
+Wear so far|እስካሁን ያረጀው
+Worth now|አሁን ያለው ዋጋ
+State|ሁኔታ
+Last seen|በመጨረሻ የታየበት
+Print labels|መለያዎችን አትም
+Paid when bought|ሲገዛ የተከፈለ
+Wear each month|በየወሩ የሚያረጀው
+Not seen for half a year|ለግማሽ ዓመት ያልታየ
+Scan the label on a machine|በማሽኑ ላይ ያለውን መለያ ስካን ያድርጉ
+In the company|በኩባንያው ውስጥ
+Waiting for a label|መለያ የሚጠብቅ
+Monthly wear|ወርሃዊ እርጅና
+Search equipment|መሣሪያ ይፈልጉ
+Name, place or person|ስም፣ ቦታ ወይም ሰው
+Bills for equipment without a label|መለያ የሌላቸው የመሣሪያ ደረሰኞች
+A bill that the accountant puts under Equipment and vehicles comes here.|የሒሳብ ሠራተኛው በመሣሪያና ተሽከርካሪ ሥር ያስቀመጠው ደረሰኝ ወደዚህ ይመጣል።
+Not agreed yet|ገና አልተስማሙም
+Give a label|መለያ ይስጡ
+Every machine has its label.|እያንዳንዱ ማሽን መለያ አለው።
+Sold or taken off the list|የተሸጠ ወይም ከዝርዝር የወጣ
+Off the list|ከዝርዝር የወጣ
+Nothing has left yet.|እስካሁን የወጣ የለም።
+This month is written|ይህ ወር ተመዝግቧል
+Wear of this month|የዚህ ወር እርጅና
+The price is spread over the years of use, the same amount every month. The years are samples, the accountant confirms the rates of the tax office.|ዋጋው በአገልግሎት ዓመታት ላይ በየወሩ በእኩል መጠን ይከፋፈላል። ዓመታቱ ናሙና ናቸው፣ የግብር ቢሮውን መጠን የሒሳብ ሠራተኛው ያረጋግጣል።
+Write it in the books|በመዝገብ ይጻፉት
+The accountant writes it once a month.|የሒሳብ ሠራተኛው በወር አንድ ጊዜ ይጽፈዋል።
+Nothing loses value this month.|በዚህ ወር ዋጋው የሚቀንስ የለም።
+Months before|ያለፉት ወራት
+Pieces|ብዛት
+Years of use|የአገልግሎት ዓመታት
+Where it stands|ያለበት ቦታ
+Who looks after it|ማን ይጠብቀዋል
+The label is ready to print.|መለያው ለማተም ዝግጁ ነው።
+Was worth|የነበረው ዋጋ
+Fully worn|ሙሉ በሙሉ የሚያረጀው
+Already|አስቀድሞ
+Written down as seen today.|ዛሬ እንደታየ ተመዝግቧል።
+I see it here|እዚህ አየዋለሁ
+Move or repair|ያዛውሩ ወይም ይጠግኑ
+It leaves|ይወጣል
+What is broken|ምን ተበላሸ
+How it leaves|እንዴት ይወጣል
+Broken or lost|የተበላሸ ወይም የጠፋ
+Price before VAT, birr|ከተ.እ.ታ በፊት ዋጋ፣ ብር
+Gain of #|የ# ትርፍ
+Loss of #|የ# ኪሳራ
+Why it leaves|ለምን ይወጣል
+The head of the company agrees, above # also the CFO. Then the books and the invoice follow.|የኩባንያው ኃላፊ ይስማማል፣ ከ# በላይ ዋና የፋይናንስ ኃላፊውም። ከዚያ መዝገቡና ደረሰኙ ይከተላሉ።
+Ask for approval|ፈቃድ ይጠይቁ
+A photo, the invoice or the warranty can stand here.|ፎቶ፣ ደረሰኝ ወይም ዋስትና እዚህ ሊቀመጥ ይችላል።
+Papers and photos|ወረቀቶችና ፎቶዎች
+Add a photo or PDF|ፎቶ ወይም PDF ያክሉ
+Remove this file|ይህን ፋይል ያስወግዱ
+Nothing is attached yet.|እስካሁን የተያያዘ የለም።
+This file is not here any more.|ይህ ፋይል አሁን እዚህ የለም።
+This file is not here.|ይህ ፋይል እዚህ የለም።
+Save on this device, # KB|በዚህ መሣሪያ ላይ አስቀምጥ፣ # ኪ.ባ
+Removed.|ተወግዷል።
+Labels to print|የሚታተሙ መለያዎች
+Copies of each|የእያንዳንዱ ቅጂዎች
+Print # labels|# መለያዎችን አትም
+Print # label|# መለያ አትም
+Scan with the camera|በካሜራ ስካን ያድርጉ
+This browser gives no camera. Type the code, or use a hand scanner.|ይህ ብራውዘር ካሜራ አይሰጥም። ኮዱን ይጻፉ ወይም የእጅ ስካነር ይጠቀሙ።
+The camera is closed for this page. Allow it in the browser, or type the code.|ካሜራው ለዚህ ገጽ ተዘግቷል። በብራውዘሩ ይፍቀዱ ወይም ኮዱን ይጻፉ።
+Camera|ካሜራ
+Last code|የመጨረሻው ኮድ
+Hold the lines inside the frame.|መስመሮቹን በክፈፉ ውስጥ ይያዙ።
+Close the camera|ካሜራውን ዝጋ
+Scan, or type the code and Enter|ስካን ያድርጉ፣ ወይም ኮዱን ጽፈው Enter ይጫኑ
+Nothing here has the code #.|እዚህ # ኮድ ያለው የለም።
+This PDF is too large. At most # KB, or take a photo of the paper.|ይህ PDF በጣም ትልቅ ነው። ቢበዛ # ኪ.ባ፣ ወይም ወረቀቱን ፎቶ ያንሱ።
+This file cannot be read. Choose a photo (JPEG or PNG) or a PDF.|ይህ ፋይል ሊነበብ አይችልም። ፎቶ (JPEG ወይም PNG) ወይም PDF ይምረጡ።
+This photo is too large.|ይህ ፎቶ በጣም ትልቅ ነው።
+Annual leave|የዓመት እረፍት
+annual leave|የዓመት እረፍት
+# working days after the first year, one more for every two further years.|ከመጀመሪያው ዓመት በኋላ # የሥራ ቀናት፣ ከዚያ በየሁለት ዓመቱ አንድ ቀን ይጨመራል።
+Sick leave|የሕመም እረፍት
+sick leave|የሕመም እረፍት
+The first # days with full pay, the next # with half, the rest without. A doctor paper is needed.|የመጀመሪያዎቹ # ቀናት በሙሉ ደመወዝ፣ ቀጣዮቹ # በግማሽ፣ ቀሪዎቹ ያለ ደመወዝ። የሐኪም ወረቀት ያስፈልጋል።
+Maternity leave|የወሊድ እረፍት
+maternity leave|የወሊድ እረፍት
+# working days with full pay, # before the birth and # after.|# የሥራ ቀናት በሙሉ ደመወዝ፣ ከወሊድ በፊት # እና በኋላ #።
+Paternity leave|የአባትነት እረፍት
+paternity leave|የአባትነት እረፍት
+Three days in a row with full pay.|በተከታታይ ሦስት ቀናት በሙሉ ደመወዝ።
+Marriage or death in the family|ጋብቻ ወይም በቤተሰብ ሞት
+marriage or death in the family|ጋብቻ ወይም በቤተሰብ ሞት
+Three working days with full pay.|ሦስት የሥራ ቀናት በሙሉ ደመወዝ።
+Leave without pay|ያለ ደመወዝ እረፍት
+leave without pay|ያለ ደመወዝ እረፍት
+Up to five days, taken off the pay of the month.|እስከ አምስት ቀናት፣ ከወሩ ደመወዝ ይቀነሳል።
+Away|እረፍት ላይ
+away|እረፍት ላይ
+Vehicles|ተሽከርካሪዎች
+Machines|ማሽኖች
+Gym and spa equipment|የጂምና የስፓ መሣሪያ
+Showroom and interior|ሾውሩምና የውስጥ ማስዋቢያ
+Computers and office|ኮምፒውተርና ቢሮ
+This bill already has its labels.|ይህ ደረሰኝ አስቀድሞ መለያ አለው።
+This large bill is not agreed yet.|በዚህ ትልቅ ደረሰኝ ላይ ገና አልተስማሙም።
+Write what it is.|ምን እንደሆነ ይጻፉ።
+Write where it stands.|የት እንዳለ ይጻፉ።
+Write who looks after it.|ማን እንደሚጠብቀው ይጻፉ።
+Between # and # pieces.|ከ# እስከ # ብዛት።
+Choose the kind.|ዓይነቱን ይምረጡ።
+It stays between # and # years.|ከ# እስከ # ዓመት ያገለግላል።
+The wear of this month is already written.|የዚህ ወር እርጅና አስቀድሞ ተጽፏል።
+Wear of equipment, #|የመሣሪያ እርጅና፣ #
+Wrote the wear of #, #|የ#ን እርጅና ጻፈ፣ #
+Only the people who keep the books of this company can do this.|ይህን የዚህ ኩባንያ መዝገብ የሚይዙ ብቻ ያደርጋሉ።
+This one is leaving or already gone.|ይህ እየወጣ ነው ወይም ወጥቷል።
+Choose the state.|ሁኔታውን ይምረጡ።
+Write what is broken.|ምን እንደተበላሸ ይጻፉ።
+This one already left the company.|ይህ ከኩባንያው ወጥቷል።
+Choose how it leaves.|እንዴት እንደሚወጣ ይምረጡ።
+Write who buys it.|ማን እንደሚገዛው ይጻፉ።
+Write why it leaves.|ለምን እንደሚወጣ ይጻፉ።
+Paid when it was bought|ሲገዛ የተከፈለ
+Worth in the books|በመዝገብ ያለው ዋጋ
+Gain|ትርፍ
+Loss|ኪሳራ
+Choose a person.|ሰው ይምረጡ።
+You can ask only for yourself.|ለራስዎ ብቻ መጠየቅ ይችላሉ።
+Choose the kind of leave.|የእረፍቱን ዓይነት ይምረጡ።
+The last day comes after the first day.|የመጨረሻው ቀን ከመጀመሪያው በኋላ ይመጣል።
+Sick days can be written up to # days back.|የሕመም ቀናት እስከ # ቀናት ወደ ኋላ ሊጻፉ ይችላሉ።
+Choose a day from today on.|ከዛሬ ጀምሮ ያለ ቀን ይምረጡ።
+That is too far away.|ያ በጣም ሩቅ ነው።
+These days are free anyway.|እነዚህ ቀናት እንደሁ እረፍት ናቸው።
+These days cross #, which is already written.|እነዚህ ቀናት አስቀድሞ ከተጻፈው # ጋር ይጋጫሉ።
+Only # days of annual leave are left.|የቀረው የዓመት እረፍት # ቀናት ብቻ ነው።
+More than # sick days in # months. Speak with HR.|በ#2 ወራት ውስጥ ከ#1 በላይ የሕመም ቀናት። ከሰው ኃይል ጋር ይነጋገሩ።
+Write a short reason.|አጭር ምክንያት ይጻፉ።
+This was already answered.|ይህ አስቀድሞ ተመልሷል።
+This does not wait for you.|ይህ እርስዎን አይጠብቅም።
+Write why, so the person can plan again.|ሰውየው እንደገና እንዲያቅድ ምክንያቱን ይጻፉ።
+Only the person or HR can take this back.|ይህን መልሶ መውሰድ የሚችሉት ራሱ ወይም የሰው ኃይል ብቻ ናቸው።
+These days already began.|እነዚህ ቀናት ጀምረዋል።
+You cannot add a file here.|እዚህ ፋይል ማከል አይችሉም።
+The file needs a name.|ፋይሉ ስም ያስፈልገዋል።
+Only photos and PDF files.|ፎቶና PDF ፋይሎች ብቻ።
+This file is too large. At most # KB.|ይህ ፋይል በጣም ትልቅ ነው። ቢበዛ # ኪ.ባ።
+At most # files on one paper.|በአንድ ወረቀት ላይ ቢበዛ # ፋይሎች።
+The demonstration keeps no more files today.|ማሳያው ዛሬ ተጨማሪ ፋይል አይይዝም።
+Added a file to #|ወደ # ፋይል ጨመረ
+Only the person who added it can remove it.|ማስወገድ የሚችለው የጨመረው ሰው ብቻ ነው።
+Somebody already agreed. The files stay with the paper.|አንድ ሰው ተስማምቷል። ፋይሎቹ ከወረቀቱ ጋር ይቆያሉ።
+Removed a file from #|ከ# ፋይል አስወገደ
+These numbers are not a complete box code. Scan it again.|እነዚህ ቁጥሮች ሙሉ የሳጥን ኮድ አይደሉም። እንደገና ስካን ያድርጉ።
+Equipment leaves|መሣሪያ ሲወጣ
+Give a label to # new machine|ለ# አዲስ ማሽን መለያ ይስጡ
+Give a label to # new machines|ለ# አዲስ ማሽኖች መለያ ይስጡ
+The bill is in the books|ደረሰኙ በመዝገብ ላይ ነው
+Write the wear of this month|የዚህን ወር እርጅና ይጻፉ
+Once a month, before the month closes|በወር አንድ ጊዜ፣ ወሩ ከመዘጋቱ በፊት
+Wear of equipment|የመሣሪያ እርጅና
+Wear of equipment so far|እስካሁን የመሣሪያ እርጅና
+Gain or loss on sold equipment|በተሸጠ መሣሪያ ትርፍ ወይም ኪሳራ
+Equipment after wear|ከእርጅና በኋላ መሣሪያ
+The file is saved.|ፋይሉ ተቀምጧል።
+Add the offer, the drawing or a photo, so the next person can see it.|ቀጣዩ ሰው እንዲያየው ዋጋ ማቅረቢያውን፣ ንድፉን ወይም ፎቶ ያክሉ።
+Photos and PDF files|ፎቶዎችና PDF ፋይሎች
+A photo is made smaller on your device. One file can have # KB, one paper # files. Only people who can open the paper can open its files.|ፎቶ በመሣሪያዎ ላይ ይቀነሳል። አንድ ፋይል እስከ # ኪ.ባ፣ አንድ ወረቀት እስከ # ፋይሎች። ወረቀቱን መክፈት የሚችሉ ብቻ ፋይሎቹን ይከፍታሉ።
+The machines, prices, years of use and places are invented. The wear is the same amount each month. The accountant confirms the rates of the tax office.|ማሽኖቹ፣ ዋጋዎቹ፣ የአገልግሎት ዓመታቱና ቦታዎቹ የተፈጠሩ ናቸው። እርጅናው በየወሩ እኩል ነው። የግብር ቢሮውን መጠን የሒሳብ ሠራተኛው ያረጋግጣል።
+The rules follow public summaries of Labour Proclamation #/#, with a week from Monday to Saturday. Holidays that follow the moon are missing. A lawyer should confirm all of it.|ደንቦቹ የአሠሪና ሠራተኛ አዋጅ #/# ሕዝባዊ ማጠቃለያዎችን ይከተላሉ፣ ሳምንቱ ከሰኞ እስከ ቅዳሜ ነው። በጨረቃ የሚቆጠሩ በዓላት የሉም። ሁሉንም ጠበቃ ማረጋገጥ አለበት።
+Bar codes|ባር ኮዶች
+Labels, hand scanners and the camera work. The camera reading was tested with pictures, not yet with a real phone in the warehouse. The codes on the boxes are samples.|መለያዎች፣ የእጅ ስካነሮችና ካሜራው ይሠራሉ። የካሜራው ንባብ በሥዕሎች ተሞክሯል፣ ገና በመጋዘን ውስጥ በእውነተኛ ስልክ አልተሞከረም። በሳጥኖቹ ላይ ያሉት ኮዶች ናሙና ናቸው።
+Sending tax reports to the authority, private passwords for each person, and a history that lasts longer than one day. Attached files are kept for at most two days.|የግብር ሪፖርት ለባለሥልጣኑ መላክ፣ ለእያንዳንዱ ሰው የግል ይለፍ ቃልና ከአንድ ቀን በላይ የሚቆይ ታሪክ። የተያያዙ ፋይሎች ቢበዛ ለሁለት ቀናት ይቀመጣሉ።
+It gets a label on the Equipment page next.|ቀጥሎ በመሣሪያዎች ገጽ ላይ መለያ ያገኛል።
+Contract, ID and bank slips|ውል፣ መታወቂያና የባንክ ደረሰኞች
+Add a scan of the invoice, the bill of lading or the customs paper.|የደረሰኙን፣ የጭነት ሰነዱን ወይም የጉምሩክ ወረቀቱን ቅጂ ያክሉ።
+Add the order of the customer or a photo of the signed slip.|የደንበኛውን ትዕዛዝ ወይም የተፈረመውን ወረቀት ፎቶ ያክሉ።
+Scan each item|እያንዳንዱን ዕቃ ስካን ያድርጉ
+This is a label of a machine.|ይህ የማሽን መለያ ነው።
+# item was not scanned yet.|# ዕቃ ገና ስካን አልተደረገም።
+# items were not scanned yet.|# ዕቃዎች ገና ስካን አልተደረጉም።
+Every item was scanned.|ሁሉም ዕቃዎች ስካን ተደርገዋል።
+Right item|ትክክለኛ ዕቃ
+This item has no price yet.|ይህ ዕቃ ገና ዋጋ የለውም።
+Nothing here has this code.|እዚህ ይህ ኮድ ያለው የለም።
+Scan, or type an item and Enter|ስካን ያድርጉ፣ ወይም ዕቃ ጽፈው Enter ይጫኑ
+From now on the box can be scanned.|ከአሁን ጀምሮ ሳጥኑን ስካን ማድረግ ይቻላል።
+Code on the box|በሳጥኑ ላይ ያለ ኮድ
+Not known yet|ገና አይታወቅም
+Scan the box|ሳጥኑን ስካን ያድርጉ
+# numbers|# ቁጥሮች
+Scan the shelf to jump to the item|ወደ ዕቃው ለመሄድ መደርደሪያውን ስካን ያድርጉ
+This is not on the list of this count.|ይህ በዚህ ቆጠራ ዝርዝር ውስጥ የለም።
+# from days off|# ከእረፍት ቀናት
+Days without pay and half paid sick days are taken off once|ያለ ደመወዝና በግማሽ ደመወዝ የሕመም ቀናት አንድ ጊዜ ይቀነሳሉ
+Agreed days without pay come from the Days off page by themselves.|የተፈቀዱ ያለ ደመወዝ ቀናት ከእረፍት ቀናት ገጽ በራሳቸው ይመጣሉ።
+Truck #, # tonnes|የጭነት መኪና #፣ # ቶን
+Forklift, # tonnes|ፎርክሊፍት፣ # ቶን
+Pipe cutting machine|የቧንቧ መቁረጫ ማሽን
+Shelves and display bathroom|መደርደሪያና ማሳያ መታጠቢያ ቤት
+Six computers and printers|ስድስት ኮምፒውተሮችና ማተሚያዎች
+Old cash printer|አሮጌ የገንዘብ ማተሚያ
+Tower crane, # m|ታወር ክሬን፣ # ሜ
+Tower site|የሕንፃ ሳይት
+Site lift, two cabins|የሳይት ሊፍት፣ ሁለት ክፍል
+Concrete pump|የኮንክሪት ፓምፕ
+Generator, # kVA|ጄኔሬተር፣ # kVA
+Steel bending machine|የብረት ማጠፊያ ማሽን
+Site pickup|የሳይት ፒክአፕ
+Survey instrument|የቅየሳ መሣሪያ
+Treadmills, twelve|የመሮጫ ማሽኖች፣ አሥራ ሁለት
+Strength machines, eighteen|የጥንካሬ ማሽኖች፣ አሥራ ስምንት
+Sauna and steam room|ሳውናና የእንፋሎት ክፍል
+Moroccan bath, stone tables|የሞሮኮ መታጠቢያ፣ የድንጋይ ጠረጴዛዎች
+Spinning bikes, fifteen|የስፒኒንግ ብስክሌቶች፣ አሥራ አምስት
+Class room|የክፍል አዳራሽ
+Reception and changing rooms|እንግዳ መቀበያና ልብስ መቀየሪያ
+Ground floor|ምድር ቤት
+Entrance gate and computers|የመግቢያ በርና ኮምፒውተሮች
+One cable is broken, the part is ordered.|አንድ ገመድ ተበጥሷል፣ መለዋወጫው ታዟል።
+Operation, the doctor paper is with HR.|ቀዶ ጥገና፣ የሐኪም ወረቀቱ በሰው ኃይል ነው።
+Family matter in Jimma.|በጅማ የቤተሰብ ጉዳይ።
+Christmas with my family in Gondar.|ገና ከቤተሰቤ ጋር በጎንደር።
+My wedding.|የእኔ ሠርግ።
+Two people are already away in that week.|በዚያ ሳምንት ሁለት ሰዎች እረፍት ላይ ናቸው።
+Two rowing machines|ሁለት የመቅዘፊያ ማሽኖች
+Your own days and the people who report to you|የእርስዎ ቀናትና ሠራተኞችዎ
+Answered.|ተመልሷል።
+Place # #|ቦታ # #
 `
 export const D: Record<string, string> = {}
 for (const l of TEXT.split('\n')) { const i = l.indexOf('|'); if (i > 0) D[l.slice(0, i)] = l.slice(i + 1) }
 
 type F = (m: string[], t: (x: string) => string) => string
 export const R: [RegExp, F][] = [
+  [/^The (.+) answers\.$/, (m, t) => `${t(m[1])} ይመልሳል።`],
+  [/^Days off for (.+)$/, m => `የ${m[1]} የእረፍት ቀናት`],
+  [/^(.+): at most (\d+) days (each time|in 12 months)\.$/, (m, t) => `${t(m[1])}፦ ${m[3] === 'each time' ? 'በእያንዳንዱ ጊዜ' : 'በ12 ወራት ውስጥ'} ቢበዛ ${m[2]} ቀናት።`],
+  [/^Asked for (\d+) days? off$/, m => `የ${m[1]} ቀን እረፍት ጠየቀ`],
+  [/^Asked for (\d+) days? off for (.+)$/, m => `ለ${m[2]} የ${m[1]} ቀን እረፍት ጠየቀ`],
+  [/^Agreed to the days off of (.+)$/, m => `ለ${m[1]} እረፍት ተስማማ`],
+  [/^Said no to the days off of (.+)$/, m => `የ${m[1]}ን እረፍት አልተቀበለም`],
+  [/^(.+), by the (.+), (.+)$/, (m, t) => `${t(m[1])}፣ በ${t(m[2])}፣ ${t(m[3])}`],
+  [/^(\S+) years? of use, (Br [\d.,KMB]+) left$/, (m, t) => `${m[1]} የአገልግሎት ዓመት፣ ${t(m[2])} ቀርቷል`],
+  [/^(Br [\d.,KMB]+) each, each with its own label$/, (m, t) => `እያንዳንዱ ${t(m[1])}፣ እያንዳንዱ የራሱ መለያ አለው`],
+  [/^Waiting for approval, (.+)\.$/, m => `ፈቃድ በመጠበቅ ላይ፣ ${m[1]}።`],
+  [/^Take (.+) off the list$/, (m, t) => `${t(m[1])} ከዝርዝር ይውጣ`],
+  [/^Sell (.+)$/, (m, t) => `${t(m[1])} ይሸጥ`],
+  [/^Sold (.+)$/, (m, t) => `${t(m[1])} ተሽጧል`],
+  [/^(.+) sold to (.+)$/, (m, t) => `${t(m[1])} ለ${m[2]} ተሽጧል`],
+  [/^(.+) taken off the list$/, (m, t) => `${t(m[1])} ከዝርዝር ወጥቷል`],
+  [/^(.+), number (\d+)$/, (m, t) => `${t(m[1])}፣ ቁጥር ${m[2]}`],
+  [/^Gave (\d+) labels? for (.+)$/, (m, t) => `ለ${t(m[2])} ${m[1]} መለያ ሰጠ`],
+  [/^Moved (.+) from (.+) to (.+)$/, (m, t) => `${t(m[1])} ከ${t(m[2])} ወደ ${t(m[3])} አዛወረ`],
+  [/^Changed the card of (.+)$/, (m, t) => `የ${t(m[1])} ካርድ ቀየረ`],
+  [/^Saw (.+) at (.+)$/, (m, t) => `${t(m[1])} በ${t(m[2])} አየ`],
+  [/^Learned the box code of (.+)$/, (m, t) => `የ${t(m[1])} የሳጥን ኮድ መዘገበ`],
+  [/^Removed the box code of (.+)$/, (m, t) => `የ${t(m[1])} የሳጥን ኮድ አስወገደ`],
+  [/^This code already belongs to (.+)\.$/, (m, t) => `ይህ ኮድ የ${t(m[1])} ነው።`],
+  [/^Nothing here has the code (.+)\.$/, m => `እዚህ ${m[1]} ኮድ ያለው የለም።`],
+  [/^Wrong item\. (.+) is not on this order\.$/, (m, t) => `የተሳሳተ ዕቃ። ${t(m[1])} በዚህ ትዕዛዝ ላይ የለም።`],
+  [/^(.+) is right\.$/, (m, t) => `${t(m[1])} ትክክል ነው።`],
   [/^This belongs to (Showroom \d)\.$/, (m, t) => `ይህ የ${t(m[1])} ነው።`],
   [/^Home (\S+) cancelled by (.+)$/, m => `ቤት ${m[1]} በ${m[2]} ተሰርዟል`],
   [/^Paid back to (.+), home (\S+)$/, m => `ለ${m[1]} ተመልሷል፣ ቤት ${m[2]}`],

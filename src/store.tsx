@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { RoleId, State } from './types'
+import type { FileNote, RoleId, State } from './types'
+import { dropHere, fromHere, keepHere, pack, wipeHere } from './pack'
 import { act, tick, type Act } from './engine'
 import { enquire } from './web'
 import { seed } from './seed'
@@ -21,7 +22,7 @@ function load(): State {
 export type Link = 'checking' | 'shared' | 'device' | 'lost'
 interface Session { who: RoleId; token: string }
 const saved = (): Session | null => { try { const at = Number(localStorage.getItem('dl-group-touch')); if (at && Date.now() - at > 15 * 60e3 && localStorage.getItem(WHO)) { localStorage.removeItem(WHO); sessionStorage.setItem('dl-idle', '1'); return null } const x = JSON.parse(localStorage.getItem(WHO) || 'null'); return x && ROLES.some(r => r.id === x.who) ? { who: x.who, token: String(x.token || '') } : null } catch { return null } }
-interface Ctx { s: State; who: RoleId | null; signIn: (user: string, pass: string, unit?: string) => Promise<string | null>; signOut: (why?: string) => void; run: (a: Act, ok?: string) => boolean; send: (a: Act, ok?: string) => Promise<State | null>; ask: (a: Record<string, unknown>) => Promise<{ id?: string; error?: string }>; reset: () => void; toast: { text: string; bad: boolean; n: number } | null; say: (text: string, bad?: boolean) => void; link: Link }
+interface Ctx { s: State; who: RoleId | null; signIn: (user: string, pass: string, unit?: string) => Promise<string | null>; signOut: (why?: string) => void; run: (a: Act, ok?: string) => boolean; send: (a: Act, ok?: string) => Promise<State | null>; ask: (a: Record<string, unknown>) => Promise<{ id?: string; error?: string }>; reset: () => void; addFile: (ref: string, f: File) => Promise<boolean>; getFile: (f: FileNote) => Promise<string | null>; toast: { text: string; bad: boolean; n: number } | null; say: (text: string, bad?: boolean) => void; link: Link }
 const C = createContext<Ctx>(null as any)
 export const useApp = () => useContext(C)
 
@@ -91,11 +92,12 @@ export function Store({ children }: { children: ReactNode }) {
     return () => { stop = true; clearTimeout(t); removeEventListener('pointerdown', awake); removeEventListener('keydown', awake); document.removeEventListener('visibilitychange', back) }
   }, [who])
 
-  const post = (a: Act): Promise<State | null> => {
+  const post = (a: Act) => say2({ action: a })
+  const say2 = (body: Record<string, unknown>): Promise<State | null> => {
     left.current++; const h = auth()
     const job = chain.current.then(async () => {
       let b: any = null
-      try { const r = await fetch('./api/state', { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify({ action: a }) }); b = await r.json(); if (r.status === 401) { left.current--; signOut('Please sign in again.'); return null } setLink('shared') } catch { setLink('lost'); b = { error: 'No connection. This change was not saved.' } }
+      try { const r = await fetch('./api/state', { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(body) }); b = await r.json(); if (r.status === 401) { left.current--; signOut('Please sign in again.'); return null } setLink('shared') } catch { setLink('lost'); b = { error: 'No connection. This change was not saved.' } }
       left.current--; take(b, left.current === 0)
       if (b.error) { if (base.current && left.current === 0) put(base.current); say(b.error, true); return null }
       return b.state as State
@@ -104,13 +106,27 @@ export function Store({ children }: { children: ReactNode }) {
   }
   /* The change shows at once. In shared mode the server then confirms it, or takes it back and says why. */
   const run = (a: Act, ok?: string) => {
+    const gone = a.t === 'fileDel' ? ref.current.files.find(f => f.id === a.id)?.key : ''
     try { put(act(ref.current, who!, a)) } catch (e) { say((e as Error).message, true); return false }
-    if (ok) say(ok); if (base.current) void post(a); return true
+    if (ok) say(ok); if (base.current) void post(a); else if (gone) void dropHere(gone).catch(() => {}); return true
   }
   const send = async (a: Act, ok?: string) => {
     if (base.current) { const x = await post(a); if (x && ok) say(ok); return x }
     return run(a, ok) ? ref.current : null
   }
-  const reset = () => { if (base.current) void post({ t: 'reset' }).then(x => x && say('Fresh sample data is ready for everybody.')); else { put(seed()); say('Fresh sample data is ready.') } }
-  return <C.Provider value={{ s, who, signIn, signOut, run, send, ask, reset, toast, say, link }}>{children}</C.Provider>
+  /* The picture itself never travels with the shared data. It is fetched once, when somebody looks at it. */
+  const seenFiles = useRef(new Map<string, string>())
+  const addFile = async (ref2: string, file: File) => {
+    try {
+      const p = await pack(file)
+      if (base.current) { const x = await say2({ file: { ref: ref2, name: p.name, data: p.data } }); if (x) { const n = x.files.find(f => f.ref === ref2); if (n) seenFiles.current.set(n.key, p.data); say('The file is saved.') } return !!x }
+      const key = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); act(ref.current, who!, { t: 'fileAdd', ref: ref2, name: p.name, type: p.type, size: p.size, key }); seenFiles.current.set(key, p.data); await keepHere(key, p.data).catch(() => {}); return run({ t: 'fileAdd', ref: ref2, name: p.name, type: p.type, size: p.size, key }, 'The file is saved.')
+    } catch (e) { say((e as Error).message, true); return false }
+  }
+  const getFile = async (f: FileNote) => {
+    const had = seenFiles.current.get(f.key); if (had) return had
+    try { const d = base.current ? await fetch('./api/state?file=' + f.key, { cache: 'no-store', headers: auth() }).then(async r => (r.ok ? (await r.json()).data as string : null)) : await fromHere(f.key) || null; if (d) seenFiles.current.set(f.key, d); return d } catch { return null }
+  }
+  const reset = () => { if (base.current) void post({ t: 'reset' }).then(x => x && say('Fresh sample data is ready for everybody.')); else { void wipeHere().catch(() => {}); put(seed()); say('Fresh sample data is ready.') } }
+  return <C.Provider value={{ s, who, signIn, signOut, run, send, ask, reset, addFile, getFile, toast, say, link }}>{children}</C.Provider>
 }

@@ -7,6 +7,8 @@ import { unused } from './engine'
 import { read, statement, write, type Form, type Kind } from './exchange'
 import { KEEP_MAX, RETURN_DAYS } from './flow'
 import { base, birr, br, budget, closedToday, current, date, DAY, dayKey, GROUPS, locOf, LOCS, netPrice, num, priceFor, sku, unitPaid } from './rules'
+import { findCode } from './codes'
+import { Cam } from './scan'
 import { useApp } from './store'
 import { Card, Empty, Field, Find, KV, More, Num, Pick, Sheet, Slide, Tag } from './ui'
 import type { Member, Order, Receipt, Req, Sku, Unit } from './types'
@@ -140,7 +142,9 @@ export function Statement({ name, onClose }: { name: string; onClose: () => void
 
 /* ---------- The counter: several items on one sale ---------- */
 export function CounterLines({ rows, set, customer }: { rows: { sku: string; qty: number | '' }[]; set: (r: { sku: string; qty: number | '' }[]) => void; customer: string }) {
-  const { s, who } = useApp(), loc = locOf(who), [f, setF] = useState(''), free = (k: Sku) => k.stock[loc] || 0, hits = f.trim() ? s.skus.filter(k => k.price > 0 && !rows.some(r => r.sku === k.id) && `${k.id} ${k.name} ${k.cat}`.toLowerCase().includes(f.trim().toLowerCase())).slice(0, 6) : [], add = (id: string) => { set([...rows, { sku: id, qty: 1 }]); setF('') }
-  return <><div className="qadd"><div className="find"><Search size={17} /><input aria-label="Add an item" placeholder="Type an item or its code, then Enter" value={f} autoComplete="off" onChange={e => setF(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && hits[0]) { e.preventDefault(); add(hits[0].id) } }} /></div>{hits.length > 0 && <ul className="hits">{hits.map((k, i) => <li key={k.id}><button type="button" className={i ? '' : 'at'} onClick={() => add(k.id)}><b>{k.name}</b><small>{num(free(k))} in {LOCS[loc]}, {birr(priceFor(s, customer, k.id))}</small></button></li>)}</ul>}</div>
+  const { s, who, say } = useApp(), loc = locOf(who), [f, setF] = useState(''), free = (k: Sku) => k.stock[loc] || 0, hits = f.trim() ? s.skus.filter(k => k.price > 0 && !rows.some(r => r.sku === k.id) && `${k.id} ${k.name} ${k.cat}`.toLowerCase().includes(f.trim().toLowerCase())).slice(0, 6) : [], add = (id: string) => { set([...rows, { sku: id, qty: 1 }]); setF('') }
+  /* A second scan of the same item means one more piece. */
+  const scan = (t: string) => { const h = findCode(s, t); setF(''); if (!h || !('sku' in h)) return say('Nothing here has this code.', true); const k = h.sku; if (!k.price) return say('This item has no price yet.', true); set(rows.some(r => r.sku === k.id) ? rows.map(r => (r.sku === k.id ? { ...r, qty: (Number(r.qty) || 0) + 1 } : r)) : [...rows, { sku: k.id, qty: 1 }]) }
+  return <><div className="qadd"><div className="find"><Search size={17} /><input aria-label="Add an item" placeholder="Scan, or type an item and Enter" value={f} autoComplete="off" onChange={e => setF(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && f.trim()) { e.preventDefault(); if (findCode(s, f) || !hits[0]) scan(f); else add(hits[0].id) } }} /></div><Cam onCode={scan} />{hits.length > 0 && <ul className="hits">{hits.map((k, i) => <li key={k.id}><button type="button" className={i ? '' : 'at'} onClick={() => add(k.id)}><b>{k.name}</b><small>{num(free(k))} in {LOCS[loc]}, {birr(priceFor(s, customer, k.id))}</small></button></li>)}</ul>}</div>
     {rows.length ? <ul className="pickl">{rows.map((r, i) => { const k = sku(s, r.sku), p = priceFor(s, customer, k.id); return <li key={k.id}><span><b>{k.name}</b><small>{birr(p)} per {k.unit}, {num(free(k))} here</small></span>{Number(r.qty) > free(k) && <Tag k="bad">Not enough here</Tag>}<Num aria-label={`Quantity ${k.id}`} value={r.qty} min={1} onChange={n => set(rows.map((x, j) => (j === i ? { ...x, qty: n } : x)))} /><b className="rnum">{num((Number(r.qty) || 0) * p)}</b><button type="button" className="icon" aria-label={`Remove ${k.name}`} onClick={() => set(rows.filter((_, j) => j !== i))}><Trash2 size={16} /></button></li> })}</ul> : <Empty>Add the first item.</Empty>}</>
 }

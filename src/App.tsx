@@ -4,6 +4,7 @@ import { Boxes, Building2, Dumbbell, Inbox, LogOut, Landmark, Network, Route as 
 import { Store, useApp } from './store'
 import { bossOf, date, dayKey, DIV, hm, inbox, locOf, LOCS, role } from './rules'
 import { USER } from './auth'
+import { maySay } from './leave'
 import { KV, Sheet, hasLogo, Logo } from './ui'
 import { About, Approvals, Audit, Finance, Tasks } from './central'
 import { Central } from './today'
@@ -18,6 +19,8 @@ import { Project, Site, Units } from './construction'
 import { Members, Spa } from './fitness'
 import { Guide, wish } from './guide'
 import { Accounts, Bank, Invoices, Payroll } from './office'
+import { Equipment } from './equipment'
+import { DaysOff } from './daysoff'
 import { Landing } from './landing'
 import { Rules } from './rulebook'
 import { pagesOf } from './control'
@@ -29,13 +32,13 @@ import { ThemeSwitch } from './theme'
 /* Six places at most. Each opens with its own few tabs, so nobody reads a long menu. */
 const GROUPS: { id: string; name: string; I: LucideIcon; pages: [string, string][] }[] = [
   { id: 'home', name: 'Overview', I: Network, pages: [['/central', 'Group overview'], ['/head', 'My company']] },
-  { id: 'requests', name: 'Requests', I: Inbox, pages: [['/approvals', 'Approvals'], ['/tasks', 'Instructions'], ['/control', 'Rules and targets'], ['/trail', 'Paper trail'], ['/audit', 'Activity record']] },
-  { id: 'money', name: 'Money', I: Landmark, pages: [['/fin', 'Money today'], ['/till', 'Cash desk'], ['/desk', 'My desk'], ['/entry', 'Paper entry'], ['/finance', 'Group finance'], ['/accounts', 'Accounts'], ['/payroll', 'Payroll'], ['/invoices', 'Invoices'], ['/bank', 'Bank']] },
+  { id: 'requests', name: 'Requests', I: Inbox, pages: [['/approvals', 'Approvals'], ['/tasks', 'Instructions'], ['/leave', 'Days off'], ['/control', 'Rules and targets'], ['/trail', 'Paper trail'], ['/audit', 'Activity record']] },
+  { id: 'money', name: 'Money', I: Landmark, pages: [['/fin', 'Money today'], ['/till', 'Cash desk'], ['/desk', 'My desk'], ['/entry', 'Paper entry'], ['/finance', 'Group finance'], ['/accounts', 'Accounts'], ['/payroll', 'Payroll'], ['/invoices', 'Invoices'], ['/bank', 'Bank'], ['/assets', 'Equipment']] },
   { id: 'trading', name: 'Trading', I: Boxes, pages: [['/floor', 'Showroom 1'], ['/collect', 'Collection'], ['/trading', 'Today'], ['/orders', 'Orders'], ['/dispatch', 'Warehouse gate'], ['/inventory', 'Inventory'], ['/stock', 'Stock'], ['/imports', 'Imports'], ['/sales', 'Sales and cash']] },
   { id: 'construction', name: 'Construction', I: Building2, pages: [['/crewplan', 'Teams'], ['/measure', 'Measuring'], ['/buy', 'Buying'], ['/homes', 'Buyers'], ['/project', 'Project cost'], ['/units', 'Apartments'], ['/site', 'Site'], ['/sitestore', 'Site store'], ['/attendance', 'Attendance']] },
   { id: 'fitness', name: 'Fitness', I: Dumbbell, pages: [['/shift', 'The shift'], ['/rounds', 'My rounds'], ['/members', 'Members'], ['/spa', 'Spa and classes'], ['/coach', 'My members'], ['/room', 'My treatments']] },
 ]
-const PAGES: Record<string, () => React.ReactElement> = { '/central': Central, '/control': Rules, '/approvals': Approvals, '/tasks': Tasks, '/finance': Finance, '/audit': Audit, '/accounts': Accounts, '/payroll': Payroll, '/invoices': Invoices, '/bank': Bank, '/trading': Trading, '/imports': Imports, '/stock': Stock, '/sales': Sales, '/project': Project, '/site': Site, '/units': Units, '/members': Members, '/spa': Spa, '/entry': Entry, '/desk': Desk, '/till': Till, '/sitestore': SiteStore, '/attendance': Attendance, '/coach': Coach, '/room': Room, '/head': Head, '/fin': Fin, '/trail': Trail, '/collect': Collect, '/floor': Floor, '/measure': Measure, '/crewplan': CrewPlan, '/buy': Buying, '/homes': Homes, '/shift': Shift, '/rounds': Rounds, '/orders': Orders, '/dispatch': Dispatch, '/inventory': Inventory }
+const PAGES: Record<string, () => React.ReactElement> = { '/central': Central, '/control': Rules, '/approvals': Approvals, '/tasks': Tasks, '/finance': Finance, '/audit': Audit, '/accounts': Accounts, '/assets': Equipment, '/leave': DaysOff, '/payroll': Payroll, '/invoices': Invoices, '/bank': Bank, '/trading': Trading, '/imports': Imports, '/stock': Stock, '/sales': Sales, '/project': Project, '/site': Site, '/units': Units, '/members': Members, '/spa': Spa, '/entry': Entry, '/desk': Desk, '/till': Till, '/sitestore': SiteStore, '/attendance': Attendance, '/coach': Coach, '/room': Room, '/head': Head, '/fin': Fin, '/trail': Trail, '/collect': Collect, '/floor': Floor, '/measure': Measure, '/crewplan': CrewPlan, '/buy': Buying, '/homes': Homes, '/shift': Shift, '/rounds': Rounds, '/orders': Orders, '/dispatch': Dispatch, '/inventory': Inventory }
 
 const LINK: Record<string, [string, string]> = { checking: ['Connecting', 'Looking for the shared copy'], shared: ['Shared, live', 'Everybody on this address sees the same data'], device: ['This device only', 'Changes stay in this browser'], lost: ['No connection', 'Changes are not saved until it returns'] }
 const Toast = () => { const { toast } = useApp(); return toast && <div className={'toast' + (toast.bad ? ' bad' : '')} role={toast.bad ? 'alert' : 'status'} key={toast.n}>{toast.text}</div> }
@@ -48,7 +51,8 @@ function Shell() {
   if (!who) return loc.pathname === '/' ? <Landing /> : loc.pathname === '/login' ? <><Login /><Toast /></> : <Navigate to={wish.as ? '/login?as=' + wish.as : '/login'} replace state={{ next: wish.as ? wish.next : loc.pathname + loc.search }} />
   if (link === 'checking') return <div className="opening" role="status"><i /><p>Opening your workspace</p></div>
   const me = { ...role(who), pages: pagesOf(s, who) }, wait = inbox(s, who).length, jobs = s.tasks.filter(t => (t.to === who && (t.status === 'sent' || t.status === 'accepted')) || (t.from === who && t.status === 'done')).length
-  const badge = (p: string) => (p === '/approvals' ? wait : p === '/tasks' ? jobs : 0)
+  const off = s.leaves.filter(l => maySay(s, l, who)).length
+  const badge = (p: string) => (p === '/approvals' ? wait : p === '/tasks' ? jobs : p === '/leave' ? off : 0)
   const mine = GROUPS.map(g => ({ ...g, pages: g.pages.filter(p => me.pages.includes(p[0])) })).filter(g => g.pages.length).sort((a, b) => Number(b.pages.some(p => p[0] === me.home)) - Number(a.pages.some(p => p[0] === me.home)))
   const at = mine.find(g => g.pages.some(p => p[0] === loc.pathname)) || mine[0], first = (g: typeof at) => (g.pages.find(p => p[0] === me.home) || g.pages[0])[0]
   return <div className="shell">

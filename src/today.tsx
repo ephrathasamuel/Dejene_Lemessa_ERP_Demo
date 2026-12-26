@@ -46,7 +46,7 @@ export function Day({ only, brief }: { only?: Div; brief?: boolean }) {
   return <section className="day" aria-label={only ? 'The day in this company' : 'The day in the three companies'}><div className="lanes3" onMouseLeave={() => setOn(null)}>
     {(only ? PART[only].map(([n, f]) => ({ k: n, n, d: only, a: list.filter(f) })) : DIVS.map(d => ({ k: d as string, n: DIV[d].short, d, a: list.filter(z => z.div === d) }))).map(({ k, n, d, a }) => { return <div key={k} className={'t-' + d}><b>{n}</b><div>{a.map((z, i) => <button key={z.id} tabIndex={-1} aria-hidden="true" className={(z.at > now ? 'soon' : '') + (z.id === (e || last)?.id ? ' on' : '')} style={{ left: x(z.at) + '%', ['--s' as any]: `${z.big === 1 ? 7 : z.big > 1e6 ? 22 : z.big > 3e4 ? 17 : 12}px`, ['--r' as any]: z.big === 1 ? '0px' : '2px', animationDelay: Math.min(i * 25, 700) + 'ms' }} onMouseEnter={() => setOn(z.id)} onClick={() => setOn(z.id)} />)}{!a.length && <small>{d === 'fitness' && quiet ? quiet : 'Nothing recorded yet today'}</small>}</div></div> })}
     <div className="hrs" aria-hidden="true"><b /><div>{[6, 9, 12, 15, 18, 21].map(h => <span key={h} style={{ left: (h - H0) / (H1 - H0) * 100 + '%' }}>{String(h).padStart(2, '0')}:00</span>)}</div></div>
-    <div className="nowl" aria-hidden="true"><b /><div><i style={{ left: x(now) + '%' }}><span>{hm(now)}</span></i></div></div></div>
+    <div className="nowl" aria-hidden="true"><b /><div><i style={{ left: x(now) + '%' }}><span className={x(now) > 92 ? 'end' : ''}>{hm(now)}</span></i></div></div></div>
     <div className="dayl">{e ? line(e.at > now ? 'Coming' : 'Earlier', e) : <>{line('Just now', last)}{line('Next', next)}</>}</div></section>
 }
 

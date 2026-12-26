@@ -47,7 +47,7 @@ export function Fold({ title, count, open: first = false, children }: { title: R
 /* A tab that another page can open directly, for example /stock?tab=moves */
 export function useTab(first: string) {
   const l = useLocation(), q = new URLSearchParams(l.search).get('tab'), [tab, set] = useState(q || first)
-  useEffect(() => { if (q) set(q) }, [l.key])
+  useEffect(() => { if (q) set(q) }, [l.key, q])
   return [tab, set] as const
 }
 export function useWide(px = 1100) {

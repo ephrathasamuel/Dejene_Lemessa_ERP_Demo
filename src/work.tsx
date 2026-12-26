@@ -5,6 +5,7 @@ import { ACC, bal, checks } from './books'
 import { Csv } from './csv'
 import { FIN, FLOAT, okNext, SERVICES, TILL, TILLS, birr, br, cashOf, closedToday, date, DAY, dayKey, DIV, expectedCash, hm, keepsBooks, NOTES, num, PAPER_ACC, role, SLIP_ACC, SLIP_MAX, toPay } from './rules'
 import { TrailLink } from './team'
+import { Files } from './attach'
 import { useApp } from './store'
 import { More, Card, Empty, Field, KV, Lanes, Meter, Num, Page, Pick, Seg, Sheet, Stat, Tag, useTab } from './ui'
 import type { Div, Paper, Slip } from './types'
@@ -92,7 +93,8 @@ function CheckPaper({ p, rest, go }: { p: Paper; rest: Paper[]; go: (id: string 
   return <Sheet title={p.party} onClose={() => go(null)} wide><div className="rtop"><div><span className="quiet">{DIV[p.div].name}, paper {p.doc}</span><b className="big">{birr(p.net + p.vat)}</b></div><Tag k="info">{p.kind === 'wages' ? 'Day wages' : p.kind === 'goods' ? 'Goods' : 'Service'}</Tag></div>
     {p.note && <p className="note"><CircleAlert size={16} />{p.note}</p>}
     <KV rows={[['What for', p.what], ['Before VAT', birr(p.net)], ['VAT', birr(p.vat)], [p.tin ? 'Tax held back' : 'Tax held back, no tax number', birr(p.wht)], ['The supplier receives', birr(toPay(p)), 'sum'], ['Typed by', `${role(p.by).title}, ${date(p.at)}`]]} />
-    <Field label="Where the cost belongs"><Pick label="Where the cost belongs" value={acc} onChange={setAcc} items={PAPER_ACC.map(a => [a, ACC[a][0]])} /></Field>
+    <Files id={p.id} />
+    <Field label="Where the cost belongs" hint={acc === '1500' ? 'It gets a label on the Equipment page next.' : undefined}><Pick label="Where the cost belongs" value={acc} onChange={setAcc} items={PAPER_ACC.map(a => [a, ACC[a][0]])} /></Field>
     <div><h3>What it writes in the books</h3><table className="tbl"><thead><tr><th>Account</th><th className="n">Debit</th><th className="n">Credit</th></tr></thead><tbody>{lines.map(([a, n]) => <tr key={a}><th>{ACC[a][0]}</th><td className="n">{n > 0 ? num(n) : ''}</td><td className="n">{n < 0 ? num(-n) : ''}</td></tr>)}</tbody></table></div>
     {back ? <div className="decide"><Field label="What must be corrected"><textarea rows={2} value={note} autoFocus onChange={e => setNote(e.target.value)} /></Field><div className="acts"><button className="btn main" onClick={() => { if (run({ t: 'paperBack', id: p.id, note }, 'Sent back to the person who typed it.')) next() }}>Send back</button><button className="btn" onClick={() => setBack(false)}>Cancel</button></div></div>
       : <div className="acts"><button className="btn main" onClick={() => { if (run({ t: 'paperPost', id: p.id, acc }, 'Written in the books.')) next() }}>{rest.length ? 'Correct, open the next' : 'Correct, write it in'}</button>{p.kind !== 'wages' && <button className="btn" onClick={() => setBack(true)}>Something is wrong</button>}</div>}

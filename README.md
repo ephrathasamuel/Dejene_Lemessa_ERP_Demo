@@ -40,4 +40,7 @@ Anyone with the link can change the shared copy, so protect the address or share
 * Refunds, returns, corrections, price groups, new items and customers `src/flows.tsx`, files for Odoo and ERPNext `src/exchange.ts`
 * CSV files `src/csv.tsx`, accounts `src/auth.ts`
 * Shared data `server/`, bundled into `api/state.js` by the build
+* Equipment and its wear `src/assets.ts`, days off `src/leave.ts`, bar codes `src/codes.ts`, attached files `src/files.ts` and `server/api.ts`
+* Attached photos and PDF files are kept in the same store as the shared data, at most 640 KB each and two days.
+* The rules for days off come from public summaries of Labour Proclamation 1156/2019. The years of use of equipment are samples. Both need a professional check.
 * Invoices, bank lines and certificates are test versions. See "What is sample and what is confirmed" in the demo.
