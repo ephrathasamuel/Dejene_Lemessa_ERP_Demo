@@ -5,7 +5,7 @@ import { dropHere, fromHere, keepHere, pack, wipeHere } from './pack'
 import { act, tick, type Act } from './engine'
 import { enquire } from './web'
 import { seed } from './seed'
-import { dayKey, role, ROLES } from './rules'
+import { role, ROLES } from './rules'
 import { OTHER, wrongUnit, check, passOf, USER } from './auth'
 
 const KEY = 'dl-group-demo', WHO = 'dl-group-session'
@@ -13,8 +13,8 @@ export const wipe = () => { try { localStorage.removeItem(KEY); localStorage.rem
 function load(): State {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null') as State | null, f = seed()
-    /* Fresh sample data each day, so dates never look old in a presentation. */
-    if (s && s.v === f.v && s.day === dayKey(Date.now()) && Object.keys(f).every(k => k in s)) return tick(s, Date.now())
+    /* The work of the days before stays. Only a new version of the program starts with fresh samples. */
+    if (s && s.v === f.v && Object.keys(f).every(k => k in s)) return tick(s, Date.now())
     return f
   } catch { return seed() }
 }

@@ -5,9 +5,11 @@ import { balance, count, decider, KINDS as LEAVES, live, maySay, meIn, next, okD
 import { LEAD } from './web'
 import { askWhom, below, chain, DISC_TOP, doorShut, fixedPage, GOALS, may, offer, overOf, PAGE_NAME, setsAccess, setsGoal } from './control'
 import { KEEP_MAX, RETURN_DAYS, COUNT_MAX, creditRoom, expired, kgOf, onRoad, OWN, owed, picked, QUOTE_DAYS, sum, TRUCKS } from './flow'
-import type { Div, QLine, Req, ReqType, RoleId, State } from './types'
-import { ACC, bal, earnedNow, invoice, LOCKED, payRow, payStaff, paySum, post as book, shipPay, splitVat, testReg } from './books'
-import { base, GROUPS, items, locOf, priceFor, saleText, LIMITS, REQ_NAME, BUYER, BUY_HEAD, BUY_MAX, FLOAT, HEAD, mayPay, okNext, BOOK, FIN, ROUND_OK, SAFETY, TILL, TILLS, keepsBooks, PAPER_ACC, SLIP_ACC, SLIP_MAX, TEAMS, toPay, USE, wage, withheld, goods, cashOf, icBalance, available, birr, boqLeft, br, budget, buildRoute, canDecide, certLines, certPay, clash, closedToday, current, DAY, dayKey, expectedCash, fingerprint, HOUR, landed, LOCS, mState, netPrice, num, PAY_METHODS, PLANS, role, schedule, SERVICES, SHOWROOMS, siteP, sku, STAGES, unitPaid } from './rules'
+import { roll } from './days'
+import { checker, filingOf, isTin, KINDS_TAX, maker, markOf, report, TAX, taxMonths, vatOf } from './tax'
+import type { Div, Filing, QLine, Req, ReqType, RoleId, State, TaxKind } from './types'
+import { payMonth, ACC, bal, earnedNow, invoice, LOCKED, payRow, payStaff, paySum, post as book, shipPay, splitVat, testReg } from './books'
+import { base, GROUPS, items, locOf, priceFor, saleText, LIMITS, REQ_NAME, BUYER, BUY_HEAD, BUY_MAX, FLOAT, HEAD, mayPay, okNext, BOOK, FIN, ROUND_OK, SAFETY, TILL, TILLS, keepsBooks, PAPER_ACC, SLIP_ACC, SLIP_MAX, TEAMS, toPay, USE, wage, withheld, goods, cashOf, icBalance, available, birr, boqLeft, br, budget, buildRoute, canDecide, certLines, certPay, clash, closedToday, current, DAY, dayKey, DIV, expectedCash, fingerprint, HOUR, landed, LOCS, mState, netPrice, num, PAY_METHODS, PLANS, role, schedule, SERVICES, SHOWROOMS, siteP, sku, STAGES, unitPaid } from './rules'
 
 export class RuleError extends Error {}
 const need = (ok: any, msg: string) => { if (!ok) throw new RuleError(msg) }
@@ -109,13 +111,18 @@ function member(s: State, name: string, plan: string, total: number, method: str
 const books = (who: RoleId, div: string | undefined) => need(div && keepsBooks(who, div), 'Only the accountant or finance head of this company can do this.')
 /* Money leaves a company only through its own finance head. */
 const pays = (who: RoleId, div: string | undefined) => { need(div && FIN[div], 'Choose a company.'); only(who, FIN[div!]) }
+const filed = (s: State, who: RoleId, k: any, same = true) => {
+  const f = s.filings.find(x => x.id === k)!; need(f, 'Not found.'); only(who, checker(f.kind, f.div)); need(!f.sent, 'This report was already sent.')
+  if (same) need(markOf(report(s, f.kind, f.div, f.month)) === f.mark, 'A figure changed after the report was prepared. It has to be prepared again.'); return f
+}
 const words = (x: any, n: number, msg: string) => { const v = String(x ?? '').trim(); need(v.length >= n, msg); return v.slice(0, 120) }
 function paper(s: State, r: any, self?: string) {
   need(r && ['trading', 'construction', 'fitness'].includes(r.div), 'Choose a company.'); need(['goods', 'service'].includes(r.kind), 'Choose goods or service.')
   const doc = String(r.doc || '').trim().slice(0, 30), party = String(r.party || '').trim().slice(0, 60), what = String(r.what || '').trim().slice(0, 80)
   need(doc, 'Every paper needs its number.'); need(party.length > 2, `Write the supplier of paper ${doc}.`); need(what.length > 2, `Write what paper ${doc} is for.`); posInt(r.net, `The amount of paper ${doc}`); need(r.net <= 50_000_000, 'That amount is too large.')
+  need(r.tin === false || !r.tno || isTin(String(r.tno).trim()), 'A tax number has ten digits.')
   need(!s.papers.some(p => p.id !== self && p.doc.toLowerCase() === doc.toLowerCase() && p.party.toLowerCase() === party.toLowerCase()), `Paper ${doc} from ${party} was already typed in.`)
-  return { div: r.div as Div, kind: r.kind as 'goods' | 'service', doc, party, what, tin: r.tin !== false, net: r.net as number, vat: r.vat ? Math.round(r.net * 0.15) : 0, wht: withheld(r.kind, r.net, r.tin !== false) }
+  return { div: r.div as Div, kind: r.kind as 'goods' | 'service', doc, party, what, tin: r.tin !== false, tno: r.tin !== false && r.tno ? String(r.tno).trim() : undefined, net: r.net as number, vat: r.vat ? Math.round(r.net * 0.15) : 0, wht: withheld(r.kind, r.net, r.tin !== false) }
 }
 
 export type Act = { t: string; [k: string]: any }
@@ -411,17 +418,32 @@ const H: Record<string, (s: State, who: RoleId, a: any) => void> = {
     raise(s, who, 'journal', a.div as Div, a.text.trim(), 'Entry prepared by hand.', a.amount, { div: a.div, lines: [[a.debit, a.amount], [a.credit, -a.amount]] }, [['Goes to', ACC[a.debit][0]], ['Comes from', ACC[a.credit][0]]])
   },
   earn(s, who) { only(who, 'fin_fitness'); const n = earnedNow(s); need(n > 0, 'Nothing new was earned since the last time.'); book(s, 'fitness', 'Income', 'Membership days used', [[2210, n], [4100, -n]]); log(s, who, `Moved ${birr(n)} to membership income`, 'Income') },
-  taxPay(s, who, a) {
-    pays(who, a.div); const d = a.div as Div, k = id(s, 'TX')
-    if (a.kind === 'payroll') { const n = -bal(s, d, '2110'); need(n > 0, 'Nothing to pay.'); need(cashOf(s, d) >= n, 'Not enough money.'); book(s, d, k, 'Payroll tax and pension paid', [[2110, n], [1010, -n]]); s.money.push({ at: s.now, div: d, dir: 'out', amount: n, text: 'Payroll tax and pension', ref: k }) }
-    else if (a.kind === 'held') { const n = -bal(s, d, '2120'); need(n > 0, 'Nothing to pay.'); need(cashOf(s, d) >= n, 'Not enough money.'); book(s, d, k, 'Tax held back from suppliers, paid', [[2120, n], [1010, -n]]); s.money.push({ at: s.now, div: d, dir: 'out', amount: n, text: 'Tax held back from suppliers', ref: k }) }
-    else { const out = -bal(s, d, '2100'), inn = bal(s, d, '1600'), n = out - inn; need(n > 0, 'No VAT is due. The rest is carried forward.'); need(cashOf(s, d) >= n, 'Not enough money.'); book(s, d, k, 'VAT paid', [[2100, out], [1600, -inn], [1010, -n]]); s.money.push({ at: s.now, div: d, dir: 'out', amount: n, text: 'VAT', ref: k }) }
-    log(s, who, `Recorded ${a.kind === 'payroll' ? 'payroll tax and pension' : a.kind === 'held' ? 'supplier tax' : 'VAT'} payment`, k)
+  /* ---------- Monthly tax reports: one person prepares, a second one agrees, then it is sent and paid ---------- */
+  taxReady(s, who, a) {
+    need(KINDS_TAX.includes(a.kind) && ['trading', 'construction', 'fitness'].includes(a.div) && taxMonths(s).includes(a.month), 'Choose a report.'); only(who, maker(a.kind, a.div)); const k = a.kind as TaxKind, d = a.div as Div, had = filingOf(s, k, d, a.month)
+    const r = report(s, k, d, a.month), bad = r.problems.find(p => p.stop), mark = markOf(r); need(!had?.sent, 'This report was already sent.'); need(!bad, bad?.text || ''); need(!had || had.back || had.mark !== mark, 'This report is already prepared.')
+    const f: Filing = { id: had?.id || id(s, 'RP'), kind: k, div: d, month: a.month, due: r.due, mark, by: who, at: s.now }; s.filings = [f, ...s.filings.filter(x => x !== had)]; log(s, who, `Prepared ${f.id}, ${TAX[k].name}`, f.id)
+  },
+  taxOk(s, who, a) { const f = filed(s, who, a.id); need(!f.ok && !f.back, 'This report does not wait for you.'); f.ok = { by: who, at: s.now }; log(s, who, `Agreed to ${f.id}, ${TAX[f.kind].name}`, f.id) },
+  taxBack(s, who, a) { const f = filed(s, who, a.id, false), note = words(a.note, 4, 'Write what must be corrected.'); f.back = note; f.ok = undefined; log(s, who, `Sent back ${f.id}: ${note}`, f.id) },
+  /* The money leaves on the day the report is sent. A month with more VAT paid than collected only settles the two against each other. */
+  taxSent(s, who, a) {
+    const f = filed(s, who, a.id), d = f.div; need(f.ok, 'Agree to the report first.'); const ref = words(a.ref, 4, 'Write the number the tax office gave you.').toUpperCase(); need(!s.filings.some(x => x.sent?.ref === ref), 'This number was already used.')
+    const first = s.filings.find(x => x.kind === f.kind && x.div === d && x.month < f.month && !x.sent); need(!first && !(f.kind === 'vat' && taxMonths(s).some(m => m < f.month && !filingOf(s, 'vat', d, m)?.sent)), 'Send the report of the earlier month first.')
+    const n = Math.max(0, f.due); need(cashOf(s, d) >= n, 'Not enough money.'); const tx = id(s, 'TX'), v = vatOf(s, d, f.month)
+    if (f.kind === 'vat') { const use = Math.min(v.out, v.inn + v.before); book(s, d, tx, `${TAX.vat.name} ${f.month}`, [[2100, v.out], [1600, -use], [1010, -n]]) } else if (n) book(s, d, tx, `${TAX[f.kind].name} ${f.month}`, [[f.kind === 'held' ? 2120 : 2110, n], [1010, -n]])
+    if (n) s.money.push({ at: s.now, div: d, dir: 'out', amount: n, text: TAX[f.kind].name, ref: tx }); f.sent = { by: who, at: s.now, ref, ...(n ? { tx } : {}) }; log(s, who, `Sent ${f.id}, ${TAX[f.kind].name}`, f.id)
+  },
+  tinSet(s, who, a) {
+    const tin = String(a.tin || '').replace(/\s/g, ''); need(isTin(tin), 'A tax number has ten digits.')
+    if (a.what === 'staff') { only(who, 'hr'); const e = s.staff.find(x => x.id === a.id)!; need(e, 'Not found.'); need(!s.staff.some(x => x !== e && x.tin === tin), 'Another person has this tax number.'); e.tin = tin; log(s, who, `Wrote the tax number of ${e.id}`, e.id) }
+    else if (a.what === 'paper') { const p = s.papers.find(x => x.id === a.id)!; books(who, p?.div); need(p.tin, 'This bill was taken in without a tax number.'); for (const x of s.papers) if (x.div === p.div && x.party === p.party && x.tin) x.tno = tin; log(s, who, `Wrote the tax number of ${p.party}`, p.id) }
+    else { const div = ['trading', 'construction', 'fitness'].includes(a.id) ? a.id : s.certs.some(c => c.contractor === a.id) ? 'construction' : ''; need(div, 'Not found.'); if (who !== 'finance' && who !== 'hr') books(who, div); s.firms[a.id] = tin; log(s, who, `Wrote the tax number of ${a.id === div ? DIV[div as Div].name : a.id}`, 'TIN') }
   },
   /* ---------- Payroll ---------- */
-  staffSet(s, who, a) { only(who, 'hr'); const e = s.staff.find(x => x.id === a.id)!; need(e, 'Not found.'); need(!s.payruns.some(p => p.month === s.day.slice(0, 7) && !['stopped', 'returned'].includes(p.status)), 'This month is already prepared.'); need(Number.isInteger(a.absent) && a.absent >= 0 && a.absent <= 26, 'Absent days must be between 0 and 26.'); need(Number.isFinite(a.overtime) && a.overtime >= 0 && a.overtime <= 80, 'Overtime must be between 0 and 80 hours.'); e.absent = a.absent; e.overtime = a.overtime; log(s, who, `Changed absence or overtime for ${e.id}`, e.id) },
+  staffSet(s, who, a) { only(who, 'hr'); const e = s.staff.find(x => x.id === a.id)!; need(e, 'Not found.'); need(!s.payruns.some(p => p.month === payMonth(s) && !['stopped', 'returned'].includes(p.status)), 'This month is already prepared.'); need(Number.isInteger(a.absent) && a.absent >= 0 && a.absent <= 26, 'Absent days must be between 0 and 26.'); need(Number.isFinite(a.overtime) && a.overtime >= 0 && a.overtime <= 80, 'Overtime must be between 0 and 80 hours.'); e.absent = a.absent; e.overtime = a.overtime; log(s, who, `Changed absence or overtime for ${e.id}`, e.id) },
   payNew(s, who) {
-    only(who, 'hr'); const month = s.day.slice(0, 7); need(!s.payruns.some(p => p.month === month && p.status !== 'stopped'), 'This month is already prepared.')
+    only(who, 'hr'); const month = payMonth(s); need(!s.payruns.some(p => p.month === month && p.status !== 'stopped'), 'This month is already prepared.')
     const rows = payStaff(s, month), t = payLines(rows), k = id(s, 'PR'), q = raise(s, who, 'payroll', 'trading', `Payroll for ${s.staff.length} people`, 'Absence and overtime are checked.', t.amount, { run: k, month }, t.lines)
     s.payruns.unshift({ id: k, month, status: 'waiting', rows, reqId: q.id, at: s.now })
   },
@@ -736,7 +758,7 @@ towels(s, who, a) { only(who, 'attendant'); posInt(a.qty, 'Quantity'); need(a.qt
   /* ---------- Papers and photos ---------- */
   fileAdd(s, who, a) {
     need(typeof a.ref === 'string' && mayFile(s, who, a.ref), 'You cannot add a file here.'); const name = String(a.name || '').replace(/[\\/<>:"|?*\u0000-\u001f]/g, ' ').trim().slice(0, 80); need(name, 'The file needs a name.'); need(Object.keys(TYPES).includes(a.type), 'Only photos and PDF files.'); need(Number.isInteger(a.size) && a.size > 0 && a.size <= MAX, `This file is too large. At most ${Math.round(MAX / 1000)} KB.`); need(/^[0-9a-f]{32}$/.test(a.key) && !s.files.some(f => f.key === a.key), 'Try again.')
-    need(filesOf(s, a.ref).length < PER, `At most ${PER} files on one paper.`); need(s.files.length < DAILY, 'The demonstration keeps no more files today.')
+    need(filesOf(s, a.ref).length < PER, `At most ${PER} files on one paper.`); need(s.files.length < DAILY, 'The demonstration keeps no more files. Remove old ones first.')
     s.files.unshift({ id: id(s, 'FL'), key: a.key, ref: a.ref, name, type: a.type, size: a.size, at: s.now, by: who }); log(s, who, `Added a file to ${a.ref}`, a.ref)
   },
   fileDel(s, who, a) { const f = s.files.find(x => x.id === a.id)!; need(f, 'Not found.'); need(f.by === who, 'Only the person who added it can remove it.'); need(!settled(s, f.ref), 'Somebody already agreed. The files stay with the paper.'); s.files = s.files.filter(x => x !== f); log(s, who, `Removed a file from ${f.ref}`, f.ref) },
@@ -746,7 +768,7 @@ towels(s, who, a) { only(who, 'attendant'); posInt(a.qty, 'Quantity'); need(a.qt
 
 /* Holds that passed 48 hours free the home again. */
 export function tick(s: State, now: number): State {
-  s.now = Math.max(now, s.now)
+  s.now = Math.max(now, s.now); roll(s, dayKey(s.now))
   for (const u of s.units) if (u.status === 'held' && u.until && u.until < s.now && !s.receipts.some(r => r.unit === u.id && r.status === 'sent')) Object.assign(u, { status: 'available', buyer: undefined, source: undefined, until: undefined, disc: 0 })
   return s
 }

@@ -35,7 +35,7 @@ export function seedLeave(s: State, at: number) {
   const back = (y: number, d: number) => { const x = new Date(at); return new Date(x.getFullYear() - y, x.getMonth(), x.getDate() - d, 9).getTime() }
   const link = new Map<string, RoleId>()
   for (const r of ROLES) { const j = JOB[r.id]; if (!j) continue; const e = s.staff.filter(x => x.div === r.div && x.job === j[0])[j[1]]; e.name = r.person; link.set(e.id, r.id) }
-  s.staff.find(e => e.job === 'Cleaner')!.name = 'Genet Worku'
+  s.staff.find(e => e.job === 'Cleaner')!.name = 'Genet Worku'; s.staff.forEach((e, i) => { e.tin = '0000000' + (101 + i) })
   s.people = [...s.staff.map((e, i) => ({ id: e.id, role: link.get(e.id), name: e.name, job: e.job, div: e.div, from: i % 9 === 8 ? back(0, 150) : back(1 + (i * 5) % 9, 20 + (i * 37) % 300), used: i % 9 === 8 ? 0 : (i * 3) % 11 })),
     ...ROLES.filter(r => !JOB[r.id]).map((r, i) => ({ id: 'P' + (1 + i), role: r.id, name: r.person, job: r.title, div: r.div, from: back(3 + i, 60 + i * 20), used: 2 + i }))]
   const by = (r: RoleId) => s.people.find(p => p.role === r)!, plain = (job: string, n = 0) => s.people.filter(p => p.job === job && !p.role)[n]

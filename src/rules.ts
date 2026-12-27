@@ -1,7 +1,9 @@
 import { ranFor, ready, unlabelled } from './assets'
 import { at as dayAt, kindName, maySay, person } from './leave'
 import { LEAD, waitingWeb } from './web'
-import { askWhom, overOf, START } from './control'
+import { askWhom, overOf, pagesOf, START } from './control'
+import { TAX, taxWork } from './tax'
+import { payMonth } from './books'
 import { DESK, figures, forOrders, roadGoods, stage } from './flow'
 import type { Boq, Control, Div, Member, Req, ReqType, Role, RoleId, Sale, Shipment, State, Step, Unit } from './types'
 
@@ -72,6 +74,8 @@ export const ROLES: Role[] = [
   { id: 'bath', title: 'Moroccan Bath Specialist', person: 'Rediet A.', div: 'fitness', job: 'Baths of the day and the products used', home: '/room', pages: ['/room', '/tasks'] },
   { id: 'attendant', title: 'Gym and Spa Attendant', person: 'Mulugeta Y.', div: 'fitness', job: 'Rounds, towels, sauna and steam', home: '/rounds', pages: ['/rounds', '/tasks'] },
 ]
+/* Whoever keeps the books or the salaries also has the tax reports, and everybody can look back at the past days. */
+for (const r of ROLES) { const i = Math.max(r.pages.indexOf('/accounts'), r.pages.indexOf('/payroll')); if (i >= 0) r.pages.splice(i + 1, 0, '/taxes'); r.pages.push('/history') }
 /* Everybody asks for days off. Equipment is for those who keep the books and the head of the company. */
 for (const r of ROLES) { r.pages = [...r.pages, '/leave']; if (['ceo', 'cfo', 'coo', 'finance'].includes(r.id) || /^(md|fin|acct)_/.test(r.id)) r.pages.push('/assets') }
 /* The same job stands in five showrooms. base() is the job, locOf() is the place. */
@@ -375,7 +379,13 @@ export function todos(s: State, who: RoleId): Todo[] {
   const web = waitingWeb(s, who); if (web.length) add('web', `${web.length} ${web.length === 1 ? 'request' : 'requests'} from the website`, `Newest from ${web[0].name}`, LEAD[web[0].kind].to, 'Answer')
   for (const l of s.leaves) if (maySay(s, l, who)) add(l.id, `${person(s, l.who)!.name}, ${kindName(l.kind).toLowerCase()}`, `${l.days} ${l.days === 1 ? 'day' : 'days'} from ${date(dayAt(l.from))}`, '/leave', 'Decide')
   if (who === 'acct_' + d) { const b = unlabelled(s, d).filter(ready).length, w = !ranFor(s, d) && new Date(s.now).getDate() >= 25; if (b) add('gear', `Give a label to ${b} new ${b === 1 ? 'machine' : 'machines'}`, 'The bill is in the books', '/assets?tab=new', 'Open'); if (w) add('wear', 'Write the wear of this month', 'Once a month, before the month closes', '/assets?tab=wear', 'Open') }
-  if (who === 'hr' && !s.payruns.some(p => p.month === s.day.slice(0, 7) && p.status !== 'stopped')) add('pay', 'Prepare the salaries of this month', `${s.staff.length} people`, '/payroll', 'Prepare')
+  if (pagesOf(s, who).includes('/taxes')) {
+    /* One line for each kind of report, also when it is due for several companies. In the last week it stands on top, because the day is set by law. */
+    const W = taxWork(s, who), first = W.filter((x, i) => W.findIndex(y => y.kind === x.kind && y.stage === x.stage && y.month === x.month) === i), n = o.length
+    for (const x of first) { const all = W.filter(y => y.kind === x.kind && y.stage === x.stage && y.month === x.month); add(`tax ${x.kind} ${x.div} ${x.month}`, `${{ open: 'Prepare', ready: 'Check', agreed: 'Send', sent: '' }[x.stage]}: ${TAX[x.kind].name}`, `${all.length > 1 ? `${all.length} companies` : DIV[x.div].short}, last day ${date(dayAt(x.last))}`, `/taxes?month=${x.month}&open=${x.kind}.${x.div}`, 'Open', x.last < s.day) }
+    if (first.some(x => dayAt(x.last) < s.now + 7 * DAY)) o.unshift(...o.splice(n))
+  }
+  if (who === 'hr' && !s.payruns.some(p => p.month === payMonth(s) && p.status !== 'stopped')) add('pay', 'Prepare the salaries of this month', `${s.staff.length} people`, '/payroll', 'Prepare')
   if (who === 'reception') { const n = s.members.filter(m => mState(s, m) === 'expiring').length; if (n) add('exp', `Call ${n} members whose plan ends soon`, 'Within 7 days', '/members?f=expiring', 'Show') }
   return o
 }

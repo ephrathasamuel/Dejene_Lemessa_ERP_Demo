@@ -2,7 +2,8 @@ import { EAN, seedAssets, seedLeave } from './seed-parts'
 import { START } from './control'
 import { QUOTE_DAYS, sum, TRUCKS } from './flow'
 import type { Boq, Booking, Member, Move, Req, ReqType, RoleId, Sku, State, Unit } from './types'
-import { opening, post as book, payRow, shipPay, splitVat, testReg } from './books'
+import { opening, payRow, post as book, shipPay, splitVat, testReg } from './books'
+import { oldPapers, pastDays, pastSteps } from './seed-days'
 import { BOOK, FLOAT, buildRoute, certLines, DAY, dayKey, fingerprint, HOUR, landed, PLANS, SERVICES, STAGE_PLAN, unitOverdue, withheld, birr } from './rules'
 
 /* Every name, amount and quantity here is invented. Unit counts, sizes and price range follow the public listing. */
@@ -111,7 +112,7 @@ export function seed(at = Date.now()): State {
   ]
 
   const s: State = {
-    v: 13, assets: [], deps: [], people: [], leaves: [], files: [], control: structuredClone(START), day, now: at, seq: 540, reqs: [], receipts: [], backs: [], leads: [
+    v: 14, firms: {}, filings: [], assets: [], deps: [], people: [], leaves: [], files: [], control: structuredClone(START), day, now: at, seq: 540, reqs: [], receipts: [], backs: [], leads: [
       { id: 'WEB 531', at: ago(1, 20), kind: 'quote', name: 'Sample Site Engineer', phone: '0911003301', note: 'For a house of two floors in Semit.', lines: [{ sku: 'PPR25', qty: 120 }, { sku: 'ELB25', qty: 60 }, { sku: 'WC01', qty: 3 }], status: 'new' },
       { id: 'WEB 529', at: ago(1, 18), kind: 'gym', name: 'Sample New Member', phone: '0911003303', plan: 'Quarterly', status: 'new' },
       { id: 'WEB 527', at: ago(1, 15), kind: 'home', name: 'Sample Family Buyer', phone: '0911003302', beds: 3, floor: 'high', visit: true, status: 'new' }], skus, moves: [], interco: [], ships: [], sales: [], customers: [], cheques: [], closes: [], boq, reports: [], certs: [],
@@ -125,11 +126,8 @@ export function seed(at = Date.now()): State {
   const mk = (back: number) => { const d = new Date(d0.getFullYear(), d0.getMonth() - back, 1); return dayKey(d.getTime()).slice(0, 7) }
   const allPays = units.flatMap(u => u.pays.map(p => ({ ...p, u: u.id })))
   s.history.construction = [5, 4, 3, 2, 1].map(b => allPays.filter(p => dayKey(p.at).slice(0, 7) === mk(b)).reduce((a, p) => a + p.amount, 0))
-  for (const p of allPays) if (dayKey(p.at).slice(0, 7) === mk(0)) s.money.push({ at: p.at, div: 'construction', dir: 'in', amount: p.amount, text: `Buyer payment, home ${p.u}`, ref: 'opening' })
-  const share = Math.max(0.06, (d0.getDate() - 1) / 30)
-  s.money.push({ at: Math.max(new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), t0 - DAY), div: 'trading', dir: 'in', amount: Math.round(77e6 * share), text: 'Showroom and credit receipts this month', ref: 'opening' })
-  s.money.push({ at: Math.max(new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), t0 - DAY), div: 'fitness', dir: 'in', amount: Math.round(2.8e6 * share), text: 'Memberships and spa this month', ref: 'opening' })
-  for (const [div, a] of [['trading', 54e6], ['construction', 71e6], ['fitness', 1.7e6]] as const) s.money.push({ at: Math.max(new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), t0 - DAY), div, dir: 'out', amount: Math.round(a * share), text: 'Payments this month', ref: 'opening' })
+  for (const p of allPays) if ([mk(0), mk(1)].includes(dayKey(p.at).slice(0, 7))) s.money.push({ at: p.at, div: 'construction', dir: 'in', amount: p.amount, text: `Buyer payment, home ${p.u}`, ref: 'opening' })
+  pastDays(s, t0)
 
   /* Shipments */
   const docs = (n: number): [string, boolean][] => ['Proforma invoice', 'Bank approval', 'Insurance certificate', 'Commercial invoice', 'Packing list', 'Bill of lading', 'Certificate of origin', 'Customs declaration'].map((x, i) => [x, i < n])
@@ -233,8 +231,8 @@ export function seed(at = Date.now()): State {
   tradeWork(s, t0, at)
   seedAssets(s, t0); seedLeave(s, at); for (const k of s.skus) k.ean = EAN[k.id]
   for (const p of s.payruns) for (const r of p.rows) r.name = s.staff.find(e => e.id === r.id)!.name
-  opening(s)
-  staffWork(s, t0, at)
+  oldPapers(s, t0); opening(s)
+  staffWork(s, t0, at); pastSteps(s, t0)
   return s
 }
 
@@ -247,7 +245,7 @@ function staffWork(s: State, t0: number, at: number) {
     ['trading', 'goods', '5512', 'Sample Print House', 'Showroom signs', 27_000, true, true, '5230', 'returned', 1], ['construction', 'goods', '3304', 'Sample Safety Supply', 'Helmets and gloves', 36_500, true, true, '5200', 'posted', 6], ['trading', 'service', '0391', 'Sample Security', 'Guards, December', 54_000, true, true, '5200', 'posted', 12], ['fitness', 'goods', '8820', 'Sample Water Supply', 'Drinking water', 7_800, true, true, '5200', 'posted', 3], ['trading', 'service', '0447', 'Sample Truck Care', 'New engine, delivery truck', 265_000, true, true, '5220', 'posted', 2], ['fitness', 'goods', '2207', 'Sample Sport House', 'Two rowing machines', 160_000, true, true, '1500', 'posted', 2],
   ]
   P.forEach(([div, kind, doc, party, what, net, vat, tin, acc, status, d], i) => {
-    const v = vat ? Math.round(net * 0.15) : 0, p = { id: 'BI ' + (201 + i), batch: 'BT 19' + d, div, kind, doc, party, what, tin, acc, net, vat: v, wht: withheld(kind, net, tin), at: early(d, 15), due: early(d, 15) + (status === 'posted' ? 14 : 30) * DAY, by: BOOK[div], status, note: status === 'returned' ? 'The paper says 26,000. Please check the amount.' : undefined }
+    const v = vat ? Math.round(net * 0.15) : 0, p = { id: 'BI ' + (201 + i), batch: 'BT 19' + d, div, kind, doc, party, what, tin, tno: tin && party !== 'Sample Truck Care' ? '00000006' + (11 + i) : undefined, acc, net, vat: v, wht: withheld(kind, net, tin), at: early(d, 15), due: early(d, 15) + (status === 'posted' ? 14 : 30) * DAY, by: BOOK[div], status, note: status === 'returned' ? 'The paper says 26,000. Please check the amount.' : undefined }
     s.papers.push(p); if (status === 'posted') book(s, div, p.id, `${what}, ${party}`, [[acc, net], [1600, v], [2120, -p.wht], [2000, -(net + v - p.wht)]])
   })
   const N = ['Ashenafi Tola', 'Bekele Worku', 'Chala Desta', 'Desta Girma', 'Endale Haile', 'Fekadu Lemma', 'Gemechu Bekele', 'Habtamu Ayele', 'Iyasu Tefera', 'Jemal Abdu', 'Kebede Alemu', 'Lemi Regassa', 'Mulu Tadesse', 'Negash Kebede', 'Obsa Tolossa', 'Petros Yilma', 'Roba Hassen', 'Shimelis Assefa', 'Tigist Bekele', 'Worknesh Demissie']

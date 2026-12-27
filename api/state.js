@@ -430,6 +430,8 @@ var shared = {
 var PAGE_NAME = {
 	"/trading": "Trading today",
 	"/orders": "Orders",
+	"/taxes": "Tax reports",
+	"/history": "History",
 	"/dispatch": "Warehouse gate",
 	"/inventory": "Inventory",
 	"/stock": "Stock",
@@ -462,6 +464,7 @@ var offer = (id) => {
 		"/payroll",
 		"/invoices",
 		"/bank",
+		"/taxes",
 		"/trail",
 		"/audit",
 		"/assets"
@@ -470,6 +473,7 @@ var offer = (id) => {
 		"/accounts",
 		"/invoices",
 		"/bank",
+		"/taxes",
 		"/trail",
 		"/assets"
 	];
@@ -500,6 +504,7 @@ var DOOR = [
 	[["/members"], "checkin renew join freeze memberBack"],
 	[["/spa", "/shift"], "book bookMove classJoin"],
 	[["/payroll"], "staffSet payOut"],
+	[["/taxes"], "taxReady taxOk taxBack taxSent"],
 	[["/assets"], "assetNew depRun assetSet assetSeen assetOut"]
 ];
 function doorShut(s, who, t) {
@@ -509,6 +514,304 @@ function doorShut(s, who, t) {
 	return had.length > 0 && !had.some((p) => now.includes(p));
 }
 var overOf = (c, type, id, over) => over ? c.over[`${type}:${id}`] ?? over : 0;
+// src/tax.ts
+var TAX = {
+	vat: {
+		name: "VAT report",
+		about: "VAT on sales less VAT on purchases",
+		to: "Ministry of Revenues"
+	},
+	held: {
+		name: "Tax held back from suppliers",
+		about: "3% of large bills, 30% without a tax number",
+		to: "Ministry of Revenues"
+	},
+	wages: {
+		name: "Income tax of the staff",
+		about: "Taken from the salaries of the month",
+		to: "Ministry of Revenues"
+	},
+	pension: {
+		name: "Pension report",
+		about: "7% from the staff, 11% from the company",
+		to: "Pension fund of private companies"
+	}
+};
+var KINDS_TAX = Object.keys(TAX);
+var SALARY = ["wages", "pension"];
+var maker = (k, d) => SALARY.includes(k) ? "hr" : `acct_${d}`;
+var checker = (k, d) => SALARY.includes(k) ? "finance" : FIN[d];
+var p2$1 = (n) => String(n).padStart(2, "0");
+var key = (d) => `${d.getFullYear()}-${p2$1(d.getMonth() + 1)}-${p2$1(d.getDate())}`;
+var monthOfTime = (t) => key(new Date(t)).slice(0, 7);
+var addMonth = (m, n) => key(new Date(Number(m.slice(0, 4)), Number(m.slice(5)) - 1 + n, 1, 12)).slice(0, 7);
+function lastDay(k, m) {
+	const y = Number(m.slice(0, 4)), n = Number(m.slice(5));
+	return key(k === "vat" ? new Date(y, n + 1, 0, 12) : k === "pension" ? new Date(y, n, 10, 12) : new Date(y, n, 30, 12));
+}
+var isTin = (x) => typeof x === "string" && /^\d{10}$/.test(x);
+var sampleTin = (x) => x.startsWith("0000");
+var OLD = "Opening";
+var isPay = (ref) => ref.startsWith("TX ");
+var inMonth = (s, d, m) => s.journal.filter((e) => e.div === d && e.ref !== OLD && !isPay(e.ref) && monthOfTime(e.at) === m).sort((a, b) => a.at - b.at);
+var on = (e, a) => e.lines.reduce((n, l) => n + (l[0] === a ? l[1] : 0), 0);
+var sum$1 = (s, d, m, a) => inMonth(s, d, m).reduce((n, e) => n + on(e, a), 0);
+function taxMonths(s) {
+	const now = s.day.slice(0, 7), all = [
+		...s.journal.filter((e) => e.ref !== OLD).map((e) => monthOfTime(e.at)),
+		...s.payruns.filter((p) => p.status === "paid").map((p) => p.month),
+		now
+	].sort(), out = [];
+	for (let m = now; m >= all[0] && out.length < 24; m = addMonth(m, -1)) out.push(m);
+	return out;
+}
+function credit(s, d, month) {
+	let c = Math.max(0, s.journal.filter((e) => e.div === d && e.ref === OLD).reduce((n, e) => n + on(e, "1600") + on(e, "2100"), 0));
+	for (const m of taxMonths(s).reverse()) {
+		if (m >= month) break;
+		c = Math.max(0, c + sum$1(s, d, m, "1600") + sum$1(s, d, m, "2100"));
+	}
+	return c;
+}
+var vatOf = (s, d, m) => ({
+	out: -sum$1(s, d, m, "2100"),
+	inn: sum$1(s, d, m, "1600"),
+	before: credit(s, d, m)
+});
+function report(s, kind, div, month) {
+	const tables = [], sums = [], problems = [], firm = s.firms[div], stop = (text, x = {}) => problems.push({
+		text,
+		stop: true,
+		...x
+	}), say = (text) => problems.push({
+		text,
+		stop: false
+	});
+	const day = (t) => key(new Date(t));
+	let due = 0, sample = false;
+	const tin = (x) => {
+		if (x && sampleTin(x)) sample = true;
+		return x || "";
+	};
+	if (month >= s.day.slice(0, 7)) stop("This month is still running. The report can be prepared when it is over.");
+	if (!isTin(firm)) stop("The tax number of the company is missing.", { fix: "firm" });
+	else tin(firm);
+	if (kind === "vat") {
+		const L = inMonth(s, div, month), inv = (ref, vat) => s.invoices.find((v) => v.ref === ref && v.div === div && Math.abs(v.vat) === Math.abs(vat)), sales = [], buys = [];
+		for (const e of L) {
+			const o = -on(e, "2100"), i = on(e, "1600");
+			if (o) {
+				const v = inv(e.ref, o), who = v?.to || "", c = s.customers.find((x) => x.name === who)?.tin || s.quotes.find((x) => x.customer === who && x.tin)?.tin, net = v ? Math.sign(o) * v.net : Math.round(o / .15);
+				sales.push([
+					day(e.at),
+					v?.id || e.ref,
+					who || "Daily sales",
+					tin(c),
+					v?.what || e.text,
+					net,
+					o
+				]);
+			}
+			if (i) {
+				const p = s.papers.find((x) => x.id === e.ref);
+				if (p?.tin && !isTin(p.tno) && !problems.some((x) => x.id === p.id)) stop(`The tax number of ${p.party} is missing.`, {
+					fix: "paper",
+					id: p.id
+				});
+				buys.push([
+					day(e.at),
+					p?.doc || e.ref,
+					p?.party || "Customs office",
+					p ? tin(p.tno) : "",
+					p?.what || e.text,
+					p ? Math.sign(i) * p.net : Math.round(i / .15),
+					i
+				]);
+			}
+		}
+		const col = (t, n) => t.reduce((a, r) => a + r[n], 0), { out, inn, before } = vatOf(s, div, month);
+		tables.push({
+			name: "Sales with VAT",
+			head: [
+				"Date",
+				"Number",
+				"Customer",
+				"Tax number",
+				"What for",
+				"Before VAT",
+				"VAT"
+			],
+			nums: [5, 6],
+			rows: sales
+		}, {
+			name: "Purchases with VAT",
+			head: [
+				"Date",
+				"Number",
+				"Supplier",
+				"Tax number",
+				"What for",
+				"Before VAT",
+				"VAT"
+			],
+			nums: [5, 6],
+			rows: buys
+		});
+		due = out - inn - before;
+		sums.push(["Sales before VAT", col(sales, 5)], ["VAT on sales", out], ["Purchases before VAT", col(buys, 5)], ["VAT on purchases", inn], ["Brought forward from the month before", before], [due >= 0 ? "VAT to pay" : "Carried forward to the next month", Math.abs(due)]);
+		const wait = s.invoices.filter((v) => v.div === div && v.status === "waiting" && monthOfTime(v.at) === month).length;
+		if (wait) stop(`${num(wait)} invoices of this month are not registered yet.`);
+		const free = s.money.filter((m) => m.div === "construction" && div === "construction" && m.dir === "in" && !m.own && m.text.startsWith("Buyer payment") && monthOfTime(m.at) === month).reduce((a, m) => a + m.amount, 0);
+		if (free) say(`Br ${num(free)} came from home buyers without VAT. Ask your tax advisor if that is right.`);
+	} else if (kind === "held") {
+		const by = /* @__PURE__ */ new Map();
+		for (const e of inMonth(s, div, month)) {
+			const n = -on(e, "2120");
+			if (n) {
+				const x = by.get(e.ref);
+				by.set(e.ref, {
+					at: x?.at ?? e.at,
+					tax: (x?.tax || 0) + n
+				});
+			}
+		}
+		const rows = [];
+		for (const [ref, x] of by) {
+			if (!x.tax) continue;
+			const p = s.papers.find((v) => v.id === ref), c = s.certs.find((v) => v.id === ref), net = p?.net ?? c?.gross ?? Math.round(x.tax / .03), no = p ? p.tno : s.firms[c?.contractor || ""];
+			if (!isTin(no) && (p ? p.tin : true)) stop(`The tax number of ${p?.party || c?.contractor || ref} is missing.`, {
+				fix: p ? "paper" : "firm",
+				id: p?.id || c?.contractor
+			});
+			rows.push([
+				day(x.at),
+				p?.party || c?.contractor || ref,
+				tin(no),
+				p?.doc || ref,
+				p ? p.kind === "goods" ? "Goods" : "Service" : "Contractor",
+				net,
+				`${Math.round(x.tax / net * 100)}%`,
+				x.tax
+			]);
+			due += x.tax;
+		}
+		tables.push({
+			name: "Suppliers",
+			head: [
+				"Date",
+				"Supplier",
+				"Tax number",
+				"Paper number",
+				"Kind",
+				"Before VAT",
+				"Rate",
+				"Tax held back"
+			],
+			nums: [5, 7],
+			rows
+		});
+		sums.push(["Suppliers and papers", rows.length], ["Bought before VAT", rows.reduce((a, r) => a + r[5], 0)], ["Tax to pay", due]);
+	} else {
+		const run = s.payruns.find((p) => p.month === month && p.status === "paid"), list = (run?.rows || []).filter((r) => r.div === div), of = (n) => list.reduce((a, r) => a + n(r), 0);
+		if (!run) stop("The salaries of this month are not paid yet.");
+		const T = (id, name) => {
+			const x = s.staff.find((e) => e.id === id)?.tin;
+			if (!isTin(x)) stop(`The tax number of ${name} is missing.`, {
+				fix: "staff",
+				id
+			});
+			return tin(x);
+		};
+		if (kind === "wages") {
+			due = of((r) => r.tax);
+			tables.push({
+				name: "Staff",
+				head: [
+					"Name",
+					"Tax number",
+					"Work",
+					"Basic pay",
+					"Transport",
+					"Overtime",
+					"Taxed pay",
+					"Income tax",
+					"Paid to staff"
+				],
+				nums: [
+					3,
+					4,
+					5,
+					6,
+					7,
+					8
+				],
+				rows: list.map((r) => [
+					r.name,
+					T(r.id, r.name),
+					r.job,
+					r.basic - r.absent,
+					r.transport,
+					r.overtime,
+					r.taxable,
+					r.tax,
+					r.net
+				])
+			});
+			sums.push(["People", list.length], ["Taxed pay", of((r) => r.taxable)], ["Transport, not taxed", of((r) => r.transport)], ["Tax to pay", due]);
+		} else {
+			due = of((r) => r.pension + r.employer);
+			tables.push({
+				name: "Staff",
+				head: [
+					"Name",
+					"Tax number",
+					"Work",
+					"Basic pay",
+					"Staff 7%",
+					"Company 11%",
+					"Both"
+				],
+				nums: [
+					3,
+					4,
+					5,
+					6
+				],
+				rows: list.map((r) => [
+					r.name,
+					T(r.id, r.name),
+					r.job,
+					r.basic - r.absent,
+					r.pension,
+					r.employer,
+					r.pension + r.employer
+				])
+			});
+			sums.push(["People", list.length], ["Pay counted for the pension", of((r) => r.basic - r.absent)], ["From the staff, 7%", of((r) => r.pension)], ["From the company, 11%", of((r) => r.employer)], ["Pension to pay", due]);
+		}
+	}
+	if (sample) say("Some tax numbers are samples. The report says so until the real ones are written.");
+	return {
+		kind,
+		div,
+		month,
+		tables,
+		sums,
+		due,
+		problems,
+		last: lastDay(kind, month),
+		sample
+	};
+}
+var markOf = (r) => fingerprint({
+	id: `${r.kind} ${r.div} ${r.month}`,
+	type: "journal",
+	amount: r.due,
+	version: 1,
+	data: [r.tables.map((t) => t.rows), r.sums],
+	lines: []
+});
+var filingOf = (s, k, d, m) => s.filings.find((f) => f.kind === k && f.div === d && f.month === m);
 var TRUCKS = [
 	{
 		id: "Pickup",
@@ -646,10 +949,692 @@ var creditOpen = (s, name) => s.orders.filter((o) => o.status === "open" && o.pa
 var creditRoom = (s, c, skip) => c.limit - c.balance - creditOpen(s, c.name) - s.sales.filter((x) => x.status === "waiting" && x.id !== skip && x.customer === c.name && ["Credit", "Cheque"].includes(x.method)).reduce((a, x) => a + x.total, 0);
 var advances = (s) => s.orders.filter((o) => o.pay !== "Credit" && o.ok && (o.status !== "stopped" || o.back && !o.back.paid)).reduce((a, o) => a + o.total - o.billed, 0);
 var onRoad = (s, truck) => truck !== "Customer car" && s.trips.some((t) => t.status === "road" && t.truck === truck);
+// src/seed-parts.ts
+function seedAssets(s, t0) {
+	const L = [
+		[
+			"trading",
+			"vehicle",
+			"Truck 1, 4 tonnes",
+			"Main warehouse",
+			"Girma T.",
+			34,
+			68e5
+		],
+		[
+			"trading",
+			"vehicle",
+			"Truck 2, 10 tonnes",
+			"Main warehouse",
+			"Kassahun B.",
+			21,
+			114e5
+		],
+		[
+			"trading",
+			"vehicle",
+			"Pickup",
+			"Main warehouse",
+			"Dawit M.",
+			46,
+			43e5
+		],
+		[
+			"trading",
+			"machine",
+			"Forklift, 3 tonnes",
+			"Main warehouse",
+			"Abebe M.",
+			27,
+			365e4
+		],
+		[
+			"trading",
+			"machine",
+			"Pipe cutting machine",
+			"Main warehouse",
+			"Abebe M.",
+			61,
+			54e4,
+			214
+		],
+		[
+			"trading",
+			"fit",
+			"Shelves and display bathroom",
+			"Showroom 1",
+			"Robel A.",
+			30,
+			145e4
+		],
+		[
+			"trading",
+			"fit",
+			"Shelves and display bathroom",
+			"Showroom 4",
+			"Dereje A.",
+			14,
+			128e4
+		],
+		[
+			"trading",
+			"office",
+			"Six computers and printers",
+			"Showrooms",
+			"Elias T.",
+			19,
+			51e4
+		],
+		[
+			"trading",
+			"office",
+			"Old cash printer",
+			"Showroom 1",
+			"Nardos W.",
+			60,
+			24e3
+		],
+		[
+			"construction",
+			"machine",
+			"Tower crane, 50 m",
+			"Tower site",
+			"Samuel W.",
+			23,
+			46e6
+		],
+		[
+			"construction",
+			"machine",
+			"Site lift, two cabins",
+			"Tower site",
+			"Samuel W.",
+			20,
+			145e5
+		],
+		[
+			"construction",
+			"machine",
+			"Concrete pump",
+			"Tower site",
+			"Tesfaye G.",
+			29,
+			128e5
+		],
+		[
+			"construction",
+			"machine",
+			"Generator, 250 kVA",
+			"Site yard",
+			"Tadesse H.",
+			38,
+			52e5
+		],
+		[
+			"construction",
+			"machine",
+			"Steel bending machine",
+			"Site yard",
+			"Tesfaye G.",
+			44,
+			86e4,
+			201
+		],
+		[
+			"construction",
+			"vehicle",
+			"Site pickup",
+			"Tower site",
+			"Samuel W.",
+			31,
+			41e5
+		],
+		[
+			"construction",
+			"office",
+			"Survey instrument",
+			"Site office",
+			"Yared K.",
+			16,
+			74e4
+		],
+		[
+			"fitness",
+			"gym",
+			"Treadmills, twelve",
+			"Gym floor",
+			"Kaleab T.",
+			17,
+			96e5
+		],
+		[
+			"fitness",
+			"gym",
+			"Strength machines, eighteen",
+			"Gym floor",
+			"Kaleab T.",
+			17,
+			134e5
+		],
+		[
+			"fitness",
+			"gym",
+			"Sauna and steam room",
+			"Spa",
+			"Senait M.",
+			26,
+			87e5
+		],
+		[
+			"fitness",
+			"gym",
+			"Moroccan bath, stone tables",
+			"Spa",
+			"Rediet A.",
+			26,
+			59e5
+		],
+		[
+			"fitness",
+			"gym",
+			"Spinning bikes, fifteen",
+			"Class room",
+			"Natnael G.",
+			11,
+			435e4
+		],
+		[
+			"fitness",
+			"fit",
+			"Reception and changing rooms",
+			"Ground floor",
+			"Meron A.",
+			26,
+			62e5
+		],
+		[
+			"fitness",
+			"office",
+			"Entrance gate and computers",
+			"Reception",
+			"Meron A.",
+			9,
+			92e4
+		]
+	];
+	const now = new Date(s.now), month = dayKey(new Date(now.getFullYear(), now.getMonth() - 1, 15).getTime()).slice(0, 7), sum = {
+		trading: 0,
+		construction: 0,
+		fitness: 0
+	};
+	s.assets = L.map(([div, kind, name, place, keeper, old, cost, ago], i) => {
+		const bought = new Date(now.getFullYear(), now.getMonth() - old, 5 + i % 20, 10).getTime(), a = {
+			id: "FA " + (101 + i),
+			div,
+			kind,
+			name,
+			place,
+			keeper,
+			bought,
+			cost,
+			life: KINDS[kind][1],
+			worn: 0,
+			status: i === 17 ? "repair" : "use",
+			seen: t0 - (ago || 12 + i * 5) * DAY,
+			seenBy: {
+				trading: "acct_trading",
+				construction: "acct_construction",
+				fitness: "acct_fitness"
+			}[div]
+		};
+		const m = monthly(a), before = Math.max(0, monthOf(s.now) - monthOf(bought) - 1);
+		a.worn = Math.min(cost, m * before);
+		if (i === 17) a.note = "One cable is broken, the part is ordered.";
+		if (m * (before - 1) < cost && before > 0) sum[div] += Math.min(m, cost - m * (before - 1));
+		return a;
+	});
+	s.deps = [
+		"trading",
+		"construction",
+		"fitness"
+	].map((div) => ({
+		div,
+		month,
+		amount: sum[div],
+		at: new Date(now.getFullYear(), now.getMonth(), 0, 16).getTime(),
+		by: {
+			trading: "acct_trading",
+			construction: "acct_construction",
+			fitness: "acct_fitness"
+		}[div]
+	}));
+}
+var wearYear = (s, d) => s.assets.filter((a) => a.div === d).reduce((n, a) => n + Math.min(a.worn, monthly(a) * Math.min(5, Math.max(0, monthOf(s.now) - monthOf(a.bought) - 1))), 0);
+var JOB = {
+	importer: ["Import officer", 0],
+	store: ["Warehouse keeper", 0],
+	stock: ["Inventory controller", 0],
+	dispatch: ["Dispatch officer", 0],
+	cashier: ["Cashier", 0],
+	fin_trading: ["Finance head", 0],
+	acct_trading: ["Accountant", 0],
+	book_trading: ["Bookkeeper", 0],
+	collector: ["Collection officer", 0],
+	seller: ["Showroom sales", 0],
+	seller2: ["Showroom sales", 1],
+	seller3: ["Showroom sales", 2],
+	seller4: ["Showroom sales", 3],
+	seller5: ["Showroom sales", 4],
+	showroom: ["Showroom supervisor", 0],
+	showroom2: ["Showroom supervisor", 1],
+	showroom3: ["Showroom supervisor", 2],
+	showroom4: ["Showroom supervisor", 3],
+	showroom5: ["Showroom supervisor", 4],
+	pm: ["Project manager", 0],
+	engineer: ["Site engineer", 0],
+	fin_construction: ["Finance head", 0],
+	acct_construction: ["Accountant", 0],
+	book_construction: ["Bookkeeper", 0],
+	cashier_construction: ["Cashier", 0],
+	qs: ["Quantity surveyor", 0],
+	foreman: ["Foreman", 0],
+	purchaser: ["Purchaser", 0],
+	timekeeper: ["Timekeeper", 0],
+	sales_head: ["Sales manager", 0],
+	site_store: ["Site store keeper", 0],
+	agent: ["Sales agent", 0],
+	sup_fitness: ["Gym supervisor", 0],
+	fin_fitness: ["Finance head", 0],
+	acct_fitness: ["Accountant", 0],
+	book_fitness: ["Bookkeeper", 0],
+	cashier_fitness: ["Cashier", 0],
+	attendant: ["Attendant", 0],
+	reception: ["Reception", 0],
+	trainer: ["Trainer", 0],
+	therapist: ["Therapist", 0],
+	bath: ["Therapist", 1]
+};
+function seedLeave(s, at) {
+	const back = (y, d) => {
+		const x = new Date(at);
+		return new Date(x.getFullYear() - y, x.getMonth(), x.getDate() - d, 9).getTime();
+	};
+	const link = /* @__PURE__ */ new Map();
+	for (const r of ROLES) {
+		const j = JOB[r.id];
+		if (!j) continue;
+		const e = s.staff.filter((x) => x.div === r.div && x.job === j[0])[j[1]];
+		e.name = r.person;
+		link.set(e.id, r.id);
+	}
+	s.staff.find((e) => e.job === "Cleaner").name = "Genet Worku";
+	s.staff.forEach((e, i) => {
+		e.tin = "0000000" + (101 + i);
+	});
+	s.people = [...s.staff.map((e, i) => ({
+		id: e.id,
+		role: link.get(e.id),
+		name: e.name,
+		job: e.job,
+		div: e.div,
+		from: i % 9 === 8 ? back(0, 150) : back(1 + i * 5 % 9, 20 + i * 37 % 300),
+		used: i % 9 === 8 ? 0 : i * 3 % 11
+	})), ...ROLES.filter((r) => !JOB[r.id]).map((r, i) => ({
+		id: "P" + (1 + i),
+		role: r.id,
+		name: r.person,
+		job: r.title,
+		div: r.div,
+		from: back(3 + i, 60 + i * 20),
+		used: 2 + i
+	}))];
+	const by = (r) => s.people.find((p) => p.role === r), plain = (job, n = 0) => s.people.filter((p) => p.job === job && !p.role)[n];
+	const D = (n) => {
+		let d = next(s.day, n);
+		while (!working(d)) d = next(d);
+		return d;
+	}, end = (from, work) => {
+		let d = from;
+		while (count("annual", from, d) < work) d = next(d);
+		return d;
+	};
+	let n = 60;
+	const add = (who, kind, from, to, status, note, asked, extra = {}) => s.leaves.unshift({
+		id: "LV " + ++n,
+		who: who.id,
+		kind,
+		from,
+		to,
+		days: count(kind, from, to),
+		note,
+		at: at - asked * DAY,
+		by: who.role || "hr",
+		status,
+		...status === "yes" || status === "no" ? {
+			done: at - (asked - 1) * DAY,
+			doneBy: who.div === "trading" ? "md_trading" : who.div === "construction" ? "md_construction" : "md_fitness"
+		} : {},
+		...extra
+	});
+	const guard = plain("Site guard"), loader = plain("Loader"), driver = plain("Driver", 1), clean = plain("Cleaner");
+	for (const p of [
+		guard,
+		loader,
+		driver,
+		clean,
+		by("seller"),
+		by("engineer"),
+		by("cashier_fitness"),
+		by("reception"),
+		by("seller3")
+	]) if (at - p.from < 31968e6) p.from = back(2, 40);
+	add(guard, "sick", next(s.day, -44), next(s.day, 6), "yes", "Operation, the doctor paper is with HR.", 43);
+	add(clean, "maternity", next(s.day, -30), end(next(s.day, -30), 120), "yes", "", 50);
+	const m = s.day.slice(0, 8) + "02", from = working(m) ? m : next(m);
+	add(driver, "unpaid", from, end(from, 3), "yes", "Family matter in Jimma.", 28);
+	add(loader, "annual", next(s.day, -3), end(next(s.day, -3), 6), "yes", "", 12);
+	add(by("seller3"), "annual", D(2), end(D(2), 4), "yes", "", 6, { doneBy: "showroom3" });
+	add(by("seller"), "annual", D(12), end(D(12), 5), "waiting", "Christmas with my family in Gondar.", 1);
+	add(by("engineer"), "family", D(5), end(D(5), 3), "waiting", "My wedding.", 1);
+	add(by("cashier_fitness"), "annual", D(9), end(D(9), 3), "waiting", "", 2);
+	add(by("reception"), "annual", D(4), end(D(4), 2), "no", "", 5, {
+		doneBy: "sup_fitness",
+		answer: "Two people are already away in that week."
+	});
+}
+var EAN = {
+	PPR25: "2000000000251",
+	UPVC110: "2000000001104",
+	MIX01: "2000000003016",
+	SHW01: "2000000004013",
+	WC01: "2000000005010",
+	BAS01: "2000000006017"
+};
+// src/books.ts
+var ACC = {
+	1e3: ["Cash in hand", "asset"],
+	1010: ["Bank and Telebirr", "asset"],
+	1100: ["Customers owe us", "asset"],
+	1200: ["Goods in stock", "asset"],
+	1210: ["Goods on the way from suppliers", "asset"],
+	1300: ["Building under construction", "asset"],
+	1310: ["Advances to contractors", "asset"],
+	1400: ["Owed by our own companies", "asset"],
+	1500: ["Equipment and vehicles", "asset"],
+	1510: ["Wear of equipment so far", "asset"],
+	1600: ["VAT paid on purchases", "asset"],
+	1610: ["Withholding tax paid at customs", "asset"],
+	2e3: ["Suppliers", "debt"],
+	2100: ["VAT collected", "debt"],
+	2110: ["Payroll tax and pension to pay", "debt"],
+	2120: ["Tax held back from suppliers", "debt"],
+	2200: ["Buyer payments held", "debt"],
+	2210: ["Memberships paid in advance", "debt"],
+	2220: ["Customers paid before delivery", "debt"],
+	2300: ["Held back from contractors", "debt"],
+	2400: ["Owed to our own companies", "debt"],
+	3e3: ["Owners' capital", "owner"],
+	4e3: ["Sales", "income"],
+	4010: ["Sales to our own companies", "income"],
+	4100: ["Membership income", "income"],
+	4110: ["Spa income", "income"],
+	4200: ["Kept from cancelled homes", "income"],
+	4300: ["Gain or loss on sold equipment", "income"],
+	5e3: ["Cost of goods sold", "cost"],
+	5010: ["Broken goods and cost differences", "cost"],
+	5100: ["Salaries and employer pension", "cost"],
+	5200: ["Rent, power and office costs", "cost"],
+	5210: ["Transport and fuel", "cost"],
+	5220: ["Repairs and cleaning", "cost"],
+	5230: ["Advertising", "cost"],
+	5300: ["Wear of equipment", "cost"]
+};
+var LOCKED = [
+	"1100",
+	"1200",
+	"1210",
+	"1300",
+	"1400",
+	"1500",
+	"1510",
+	"2110",
+	"2200",
+	"2210",
+	"2220",
+	"2400",
+	"4300",
+	"5300"
+];
+function post$1(s, div, ref, text, lines) {
+	const l = lines.map(([a, n]) => [String(a), Math.round(n)]).filter((x) => x[1] !== 0);
+	if (l.reduce((a, x) => a + x[1], 0)) throw new Error(`The entry for ${ref} does not balance.`);
+	if (l.length) s.journal.unshift({
+		id: "JE " + ++s.seq,
+		at: s.now,
+		div,
+		ref,
+		text,
+		lines: l
+	});
+}
+function balances(s, div) {
+	const b = {};
+	for (const e of s.journal) if (e.div === div) for (const [a, n] of e.lines) b[a] = (b[a] || 0) + n;
+	return b;
+}
+var bal = (s, div, acc) => balances(s, div)[acc] || 0;
+var splitVat = (total) => {
+	const net = Math.round(total / (1 + VAT));
+	return {
+		net,
+		vat: total - net
+	};
+};
+var earnedNow = (s) => Math.round(-bal(s, "fitness", "2210") - deferred(s));
+function shipPay(s, h, customs) {
+	const c = landed(s, h), abroad = Math.round(c.goods + c.freight + c.ins), here = Math.round(c.duty + c.surtax + c.local);
+	return customs ? {
+		stock: here,
+		vat: Math.round(c.vat),
+		wht: Math.round(c.wht),
+		total: here + Math.round(c.vat) + Math.round(c.wht)
+	} : {
+		stock: abroad,
+		vat: 0,
+		wht: 0,
+		total: abroad
+	};
+}
+var BANDS = [
+	[2e3, 0],
+	[4e3, .15],
+	[7e3, .2],
+	[1e4, .25],
+	[14e3, .3],
+	[1e400, .35]
+];
+function incomeTax(x) {
+	let t = 0, from = 0;
+	for (const [to, r] of BANDS) {
+		if (x > from) t += (Math.min(x, to) - from) * r;
+		from = to;
+	}
+	return Math.round(t);
+}
+function payRow(e) {
+	const overtime = Math.round(e.basic / 208 * 1.5 * e.overtime), absent = Math.round(e.basic / 26 * e.absent), taxable = Math.max(0, e.basic - absent + overtime), tax = incomeTax(taxable), base = Math.max(0, e.basic - absent), pension = Math.round(base * .07);
+	return {
+		id: e.id,
+		name: e.name,
+		job: e.job,
+		div: e.div,
+		basic: e.basic,
+		transport: e.transport,
+		overtime,
+		absent,
+		taxable,
+		tax,
+		pension,
+		employer: Math.round(base * .11),
+		net: taxable + e.transport - tax - pension
+	};
+}
+function payMonth(s) {
+	const now = s.day.slice(0, 7), last = addMonth(now, -1);
+	return Number(s.day.slice(8)) <= 10 && s.payruns.length && !s.payruns.some((p) => p.month === last && p.status === "paid") ? last : now;
+}
+var payStaff = (s, month, skip) => s.staff.map((e) => {
+	const off = Math.min(26 - e.absent, offPay(s, e.id, month, skip));
+	return off > 0 ? {
+		...payRow({
+			...e,
+			absent: e.absent + off
+		}),
+		off
+	} : payRow(e);
+});
+var paySum = (rows) => rows.reduce((a, r) => ({
+	gross: a.gross + r.taxable + r.transport,
+	tax: a.tax + r.tax,
+	pension: a.pension + r.pension,
+	employer: a.employer + r.employer,
+	net: a.net + r.net
+}), {
+	gross: 0,
+	tax: 0,
+	pension: 0,
+	employer: 0,
+	net: 0
+});
+var testReg = (v) => "TEST " + fingerprint({
+	id: v.id,
+	type: "journal",
+	amount: v.total,
+	version: 1,
+	data: v.ref,
+	lines: []
+});
+function invoice(s, div, kind, to, what, total, vat, ref, against) {
+	const v = {
+		id: `${kind === "credit" ? "CN" : kind === "receipt" ? "RC" : "INV"} ${++s.seq}`,
+		div,
+		at: s.now,
+		kind,
+		to,
+		what,
+		net: total - vat,
+		vat,
+		total,
+		ref,
+		status: "waiting",
+		against
+	};
+	if (s.invoiceLine) {
+		v.status = "registered";
+		v.reg = testReg(v);
+	}
+	s.invoices.unshift(v);
+	return v;
+}
+function opening(s) {
+	const at = Math.min(s.now, ...s.journal.map((e) => e.at)) - 6e4, entry = (div, l) => {
+		const b = {};
+		for (const [a, n] of l) b[a] = (b[a] || 0) + Math.round(n);
+		for (const e of s.journal) if (e.div === div && e.ref !== "Opening") for (const [a, n] of e.lines) b[a] = (b[a] || 0) - n;
+		const x = Object.entries(b);
+		x.push(["3000", -x.reduce((a, b) => a + b[1], 0)]);
+		s.journal.push({
+			id: "JE " + ++s.seq,
+			at,
+			div,
+			ref: "Opening",
+			text: "Balances brought in",
+			lines: x.filter((z) => z[1])
+		});
+	};
+	const gearOf = (d) => [
+		["1500", ofDiv(s, d).reduce((a, x) => a + x.cost, 0)],
+		["1510", -ofDiv(s, d).reduce((a, x) => a + x.worn, 0)],
+		["5300", wearYear(s, d)]
+	];
+	const sum = (d) => s.history[d].reduce((a, b) => a + b, 0) + monthMoney(s, d);
+	const sales = sum("trading") / 1.15, gym = sum("fitness") / 1.15, X = s.interco.reduce((a, x) => a + x.sold - x.credit, 0), Xc = s.interco.reduce((a, x) => a + x.cost, 0), boq = s.boq.reduce((a, b) => a + b.actual, 0);
+	const done = (d, a) => s.journal.reduce((n, e) => n + (e.div === d ? e.lines.reduce((x, l) => x + (l[0] === a ? l[1] : 0), 0) : 0), 0);
+	entry("trading", [
+		["1000", 42e4],
+		["1010", cashOf(s, "trading") - 42e4],
+		["1100", s.customers.reduce((a, c) => a + c.balance, 0)],
+		["1200", goods(s)],
+		["1210", s.ships.reduce((a, h) => a + h.booked, 0)],
+		["1400", X],
+		...gearOf("trading"),
+		["1600", done("trading", "1600")],
+		["1610", 94e4],
+		["2220", -advances(s)],
+		["2000", -94e5],
+		["2100", done("trading", "2100")],
+		["2110", done("trading", "2110")],
+		["2120", done("trading", "2120")],
+		["4000", -sales],
+		["4010", -X],
+		["5000", sales * .74 + Xc],
+		["5010", 612e3],
+		["5100", 585e4],
+		["5200", 113e5]
+	]);
+	entry("construction", [
+		["1000", s.float],
+		["1010", cashOf(s, "construction") - s.float],
+		["1300", boq],
+		["1310", 485e5],
+		...gearOf("construction"),
+		["1600", done("construction", "1600")],
+		["2110", done("construction", "2110")],
+		["2120", done("construction", "2120")],
+		["2000", -312e5],
+		["2200", -s.units.reduce((a, u) => a + unitPaid(u), 0)],
+		["2300", -217e5],
+		["2400", -X],
+		["5100", 412e4],
+		["5200", 248e4]
+	]);
+	entry("fitness", [
+		["1000", 64e3],
+		["1010", cashOf(s, "fitness") - 64e3],
+		...gearOf("fitness"),
+		["1600", done("fitness", "1600")],
+		["2000", -61e4],
+		["2100", done("fitness", "2100")],
+		["2110", done("fitness", "2110")],
+		["2120", done("fitness", "2120")],
+		["2210", -deferred(s)],
+		["4100", -gym * .76],
+		["4110", -gym * .24],
+		["5100", 334e4],
+		["5200", 495e4]
+	]);
+}
 // src/rules.ts
 var HOUR = 36e5;
 var DAY = 24 * HOUR;
 var VAT = .15;
+var DIV = {
+	trading: {
+		name: "Trading",
+		short: "Trading",
+		color: "var(--trading)"
+	},
+	construction: {
+		name: "Construction and Real Estate",
+		short: "Construction",
+		color: "var(--construction)"
+	},
+	fitness: {
+		name: "Fitness and Spa",
+		short: "Fitness",
+		color: "var(--fitness)"
+	}
+};
 var central = [
 	"/central",
 	"/approvals",
@@ -1412,6 +2397,11 @@ var ROLES = [
 		pages: ["/rounds", "/tasks"]
 	}
 ];
+for (const r of ROLES) {
+	const i = Math.max(r.pages.indexOf("/accounts"), r.pages.indexOf("/payroll"));
+	if (i >= 0) r.pages.splice(i + 1, 0, "/taxes");
+	r.pages.push("/history");
+}
 for (const r of ROLES) {
 	r.pages = [...r.pages, "/leave"];
 	if ([
@@ -2194,652 +3184,79 @@ function mayFile(s, who, ref) {
 }
 var filesOf = (s, ref) => s.files.filter((f) => f.ref === ref);
 var settled = (s, ref) => !!s.reqs.find((r) => r.id === ref)?.steps.some((x) => x.status === "done") || !!s.leaves.some((l) => l.id === ref && l.status !== "waiting");
-// src/seed-parts.ts
-function seedAssets(s, t0) {
-	const L = [
-		[
-			"trading",
-			"vehicle",
-			"Truck 1, 4 tonnes",
-			"Main warehouse",
-			"Girma T.",
-			34,
-			68e5
-		],
-		[
-			"trading",
-			"vehicle",
-			"Truck 2, 10 tonnes",
-			"Main warehouse",
-			"Kassahun B.",
-			21,
-			114e5
-		],
-		[
-			"trading",
-			"vehicle",
-			"Pickup",
-			"Main warehouse",
-			"Dawit M.",
-			46,
-			43e5
-		],
-		[
-			"trading",
-			"machine",
-			"Forklift, 3 tonnes",
-			"Main warehouse",
-			"Abebe M.",
-			27,
-			365e4
-		],
-		[
-			"trading",
-			"machine",
-			"Pipe cutting machine",
-			"Main warehouse",
-			"Abebe M.",
-			61,
-			54e4,
-			214
-		],
-		[
-			"trading",
-			"fit",
-			"Shelves and display bathroom",
-			"Showroom 1",
-			"Robel A.",
-			30,
-			145e4
-		],
-		[
-			"trading",
-			"fit",
-			"Shelves and display bathroom",
-			"Showroom 4",
-			"Dereje A.",
-			14,
-			128e4
-		],
-		[
-			"trading",
-			"office",
-			"Six computers and printers",
-			"Showrooms",
-			"Elias T.",
-			19,
-			51e4
-		],
-		[
-			"trading",
-			"office",
-			"Old cash printer",
-			"Showroom 1",
-			"Nardos W.",
-			60,
-			24e3
-		],
-		[
-			"construction",
-			"machine",
-			"Tower crane, 50 m",
-			"Tower site",
-			"Samuel W.",
-			23,
-			46e6
-		],
-		[
-			"construction",
-			"machine",
-			"Site lift, two cabins",
-			"Tower site",
-			"Samuel W.",
-			20,
-			145e5
-		],
-		[
-			"construction",
-			"machine",
-			"Concrete pump",
-			"Tower site",
-			"Tesfaye G.",
-			29,
-			128e5
-		],
-		[
-			"construction",
-			"machine",
-			"Generator, 250 kVA",
-			"Site yard",
-			"Tadesse H.",
-			38,
-			52e5
-		],
-		[
-			"construction",
-			"machine",
-			"Steel bending machine",
-			"Site yard",
-			"Tesfaye G.",
-			44,
-			86e4,
-			201
-		],
-		[
-			"construction",
-			"vehicle",
-			"Site pickup",
-			"Tower site",
-			"Samuel W.",
-			31,
-			41e5
-		],
-		[
-			"construction",
-			"office",
-			"Survey instrument",
-			"Site office",
-			"Yared K.",
-			16,
-			74e4
-		],
-		[
-			"fitness",
-			"gym",
-			"Treadmills, twelve",
-			"Gym floor",
-			"Kaleab T.",
-			17,
-			96e5
-		],
-		[
-			"fitness",
-			"gym",
-			"Strength machines, eighteen",
-			"Gym floor",
-			"Kaleab T.",
-			17,
-			134e5
-		],
-		[
-			"fitness",
-			"gym",
-			"Sauna and steam room",
-			"Spa",
-			"Senait M.",
-			26,
-			87e5
-		],
-		[
-			"fitness",
-			"gym",
-			"Moroccan bath, stone tables",
-			"Spa",
-			"Rediet A.",
-			26,
-			59e5
-		],
-		[
-			"fitness",
-			"gym",
-			"Spinning bikes, fifteen",
-			"Class room",
-			"Natnael G.",
-			11,
-			435e4
-		],
-		[
-			"fitness",
-			"fit",
-			"Reception and changing rooms",
-			"Ground floor",
-			"Meron A.",
-			26,
-			62e5
-		],
-		[
-			"fitness",
-			"office",
-			"Entrance gate and computers",
-			"Reception",
-			"Meron A.",
-			9,
-			92e4
-		]
-	];
-	const now = new Date(s.now), month = dayKey(new Date(now.getFullYear(), now.getMonth() - 1, 15).getTime()).slice(0, 7), sum = {
-		trading: 0,
-		construction: 0,
-		fitness: 0
-	};
-	s.assets = L.map(([div, kind, name, place, keeper, old, cost, ago], i) => {
-		const bought = new Date(now.getFullYear(), now.getMonth() - old, 5 + i % 20, 10).getTime(), a = {
-			id: "FA " + (101 + i),
-			div,
-			kind,
-			name,
-			place,
-			keeper,
-			bought,
-			cost,
-			life: KINDS[kind][1],
-			worn: 0,
-			status: i === 17 ? "repair" : "use",
-			seen: t0 - (ago || 12 + i * 5) * DAY,
-			seenBy: {
-				trading: "acct_trading",
-				construction: "acct_construction",
-				fitness: "acct_fitness"
-			}[div]
-		};
-		const m = monthly(a), before = Math.max(0, monthOf(s.now) - monthOf(bought) - 1);
-		a.worn = Math.min(cost, m * before);
-		if (i === 17) a.note = "One cable is broken, the part is ordered.";
-		if (m * (before - 1) < cost && before > 0) sum[div] += Math.min(m, cost - m * (before - 1));
-		return a;
-	});
-	s.deps = [
-		"trading",
-		"construction",
-		"fitness"
-	].map((div) => ({
-		div,
-		month,
-		amount: sum[div],
-		at: new Date(now.getFullYear(), now.getMonth(), 0, 16).getTime(),
-		by: {
-			trading: "acct_trading",
-			construction: "acct_construction",
-			fitness: "acct_fitness"
-		}[div]
+// src/days.ts
+var DIVS = [
+	"trading",
+	"construction",
+	"fitness"
+];
+var noon = (day) => new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8)), 12).getTime();
+function roll(s, day) {
+	if (day <= s.day) return s;
+	const days = Math.round((noon(day) - noon(s.day)) / DAY), was = s.day.slice(0, 7), now = day.slice(0, 7);
+	if (now !== was) {
+		const full = Object.fromEntries(DIVS.map((d) => [d, monthMoney(s, d)]));
+		for (let m = was; m < now; m = addMonth(m, 1)) for (const d of DIVS) s.history[d] = [...s.history[d], m === was ? full[d] : 0].slice(-5);
+		if (s.payruns.some((p) => p.month === was && p.status === "paid")) for (const e of s.staff) {
+			e.absent = 0;
+			e.overtime = 0;
+		}
+	}
+	for (const c of s.classes) {
+		const x = new Date(c.start);
+		x.setDate(x.getDate() + days);
+		c.start = x.getTime();
+		c.booked = Math.max(0, c.booked - c.names.length);
+		c.names = [];
+		delete c.came;
+	}
+	s.marks = {};
+	s.sheet = null;
+	s.safety = [];
+	s.plan = s.plan.filter((p) => p.result !== "done").map((p) => ({
+		team: p.team,
+		work: p.work,
+		place: p.place
 	}));
+	for (const c of s.customers) if (c.balance > 0 && c.late > 0) c.late += days;
+	s.day = day;
+	if (now !== was) trim(s, addMonth(now, -3));
+	return s;
 }
-var wearYear = (s, d) => s.assets.filter((a) => a.div === d).reduce((n, a) => n + Math.min(a.worn, monthly(a) * Math.min(5, Math.max(0, monthOf(s.now) - monthOf(a.bought) - 1))), 0);
-var JOB = {
-	importer: ["Import officer", 0],
-	store: ["Warehouse keeper", 0],
-	stock: ["Inventory controller", 0],
-	dispatch: ["Dispatch officer", 0],
-	cashier: ["Cashier", 0],
-	fin_trading: ["Finance head", 0],
-	acct_trading: ["Accountant", 0],
-	book_trading: ["Bookkeeper", 0],
-	collector: ["Collection officer", 0],
-	seller: ["Showroom sales", 0],
-	seller2: ["Showroom sales", 1],
-	seller3: ["Showroom sales", 2],
-	seller4: ["Showroom sales", 3],
-	seller5: ["Showroom sales", 4],
-	showroom: ["Showroom supervisor", 0],
-	showroom2: ["Showroom supervisor", 1],
-	showroom3: ["Showroom supervisor", 2],
-	showroom4: ["Showroom supervisor", 3],
-	showroom5: ["Showroom supervisor", 4],
-	pm: ["Project manager", 0],
-	engineer: ["Site engineer", 0],
-	fin_construction: ["Finance head", 0],
-	acct_construction: ["Accountant", 0],
-	book_construction: ["Bookkeeper", 0],
-	cashier_construction: ["Cashier", 0],
-	qs: ["Quantity surveyor", 0],
-	foreman: ["Foreman", 0],
-	purchaser: ["Purchaser", 0],
-	timekeeper: ["Timekeeper", 0],
-	sales_head: ["Sales manager", 0],
-	site_store: ["Site store keeper", 0],
-	agent: ["Sales agent", 0],
-	sup_fitness: ["Gym supervisor", 0],
-	fin_fitness: ["Finance head", 0],
-	acct_fitness: ["Accountant", 0],
-	book_fitness: ["Bookkeeper", 0],
-	cashier_fitness: ["Cashier", 0],
-	attendant: ["Attendant", 0],
-	reception: ["Reception", 0],
-	trainer: ["Trainer", 0],
-	therapist: ["Therapist", 0],
-	bath: ["Therapist", 1]
-};
-function seedLeave(s, at) {
-	const back = (y, d) => {
-		const x = new Date(at);
-		return new Date(x.getFullYear() - y, x.getMonth(), x.getDate() - d, 9).getTime();
-	};
-	const link = /* @__PURE__ */ new Map();
-	for (const r of ROLES) {
-		const j = JOB[r.id];
-		if (!j) continue;
-		const e = s.staff.filter((x) => x.div === r.div && x.job === j[0])[j[1]];
-		e.name = r.person;
-		link.set(e.id, r.id);
-	}
-	s.staff.find((e) => e.job === "Cleaner").name = "Genet Worku";
-	s.people = [...s.staff.map((e, i) => ({
-		id: e.id,
-		role: link.get(e.id),
-		name: e.name,
-		job: e.job,
-		div: e.div,
-		from: i % 9 === 8 ? back(0, 150) : back(1 + i * 5 % 9, 20 + i * 37 % 300),
-		used: i % 9 === 8 ? 0 : i * 3 % 11
-	})), ...ROLES.filter((r) => !JOB[r.id]).map((r, i) => ({
-		id: "P" + (1 + i),
-		role: r.id,
-		name: r.person,
-		job: r.title,
-		div: r.div,
-		from: back(3 + i, 60 + i * 20),
-		used: 2 + i
-	}))];
-	const by = (r) => s.people.find((p) => p.role === r), plain = (job, n = 0) => s.people.filter((p) => p.job === job && !p.role)[n];
-	const D = (n) => {
-		let d = next(s.day, n);
-		while (!working(d)) d = next(d);
-		return d;
-	}, end = (from, work) => {
-		let d = from;
-		while (count("annual", from, d) < work) d = next(d);
-		return d;
-	};
-	let n = 60;
-	const add = (who, kind, from, to, status, note, asked, extra = {}) => s.leaves.unshift({
-		id: "LV " + ++n,
-		who: who.id,
-		kind,
-		from,
-		to,
-		days: count(kind, from, to),
-		note,
-		at: at - asked * DAY,
-		by: who.role || "hr",
-		status,
-		...status === "yes" || status === "no" ? {
-			done: at - (asked - 1) * DAY,
-			doneBy: who.div === "trading" ? "md_trading" : who.div === "construction" ? "md_construction" : "md_fitness"
-		} : {},
-		...extra
-	});
-	const guard = plain("Site guard"), loader = plain("Loader"), driver = plain("Driver", 1), clean = plain("Cleaner");
-	for (const p of [
-		guard,
-		loader,
-		driver,
-		clean,
-		by("seller"),
-		by("engineer"),
-		by("cashier_fitness"),
-		by("reception"),
-		by("seller3")
-	]) if (at - p.from < 31968e6) p.from = back(2, 40);
-	add(guard, "sick", next(s.day, -44), next(s.day, 6), "yes", "Operation, the doctor paper is with HR.", 43);
-	add(clean, "maternity", next(s.day, -30), end(next(s.day, -30), 120), "yes", "", 50);
-	const m = s.day.slice(0, 8) + "02", from = working(m) ? m : next(m);
-	add(driver, "unpaid", from, end(from, 3), "yes", "Family matter in Jimma.", 28);
-	add(loader, "annual", next(s.day, -3), end(next(s.day, -3), 6), "yes", "", 12);
-	add(by("seller3"), "annual", D(2), end(D(2), 4), "yes", "", 6, { doneBy: "showroom3" });
-	add(by("seller"), "annual", D(12), end(D(12), 5), "waiting", "Christmas with my family in Gondar.", 1);
-	add(by("engineer"), "family", D(5), end(D(5), 3), "waiting", "My wedding.", 1);
-	add(by("cashier_fitness"), "annual", D(9), end(D(9), 3), "waiting", "", 2);
-	add(by("reception"), "annual", D(4), end(D(4), 2), "no", "", 5, {
-		doneBy: "sup_fitness",
-		answer: "Two people are already away in that week."
-	});
-}
-var EAN = {
-	PPR25: "2000000000251",
-	UPVC110: "2000000001104",
-	MIX01: "2000000003016",
-	SHW01: "2000000004013",
-	WC01: "2000000005010",
-	BAS01: "2000000006017"
-};
-// src/books.ts
-var ACC = {
-	1e3: ["Cash in hand", "asset"],
-	1010: ["Bank and Telebirr", "asset"],
-	1100: ["Customers owe us", "asset"],
-	1200: ["Goods in stock", "asset"],
-	1210: ["Goods on the way from suppliers", "asset"],
-	1300: ["Building under construction", "asset"],
-	1310: ["Advances to contractors", "asset"],
-	1400: ["Owed by our own companies", "asset"],
-	1500: ["Equipment and vehicles", "asset"],
-	1510: ["Wear of equipment so far", "asset"],
-	1600: ["VAT paid on purchases", "asset"],
-	1610: ["Withholding tax paid at customs", "asset"],
-	2e3: ["Suppliers", "debt"],
-	2100: ["VAT collected", "debt"],
-	2110: ["Payroll tax and pension to pay", "debt"],
-	2120: ["Tax held back from suppliers", "debt"],
-	2200: ["Buyer payments held", "debt"],
-	2210: ["Memberships paid in advance", "debt"],
-	2220: ["Customers paid before delivery", "debt"],
-	2300: ["Held back from contractors", "debt"],
-	2400: ["Owed to our own companies", "debt"],
-	3e3: ["Owners' capital", "owner"],
-	4e3: ["Sales", "income"],
-	4010: ["Sales to our own companies", "income"],
-	4100: ["Membership income", "income"],
-	4110: ["Spa income", "income"],
-	4200: ["Kept from cancelled homes", "income"],
-	4300: ["Gain or loss on sold equipment", "income"],
-	5e3: ["Cost of goods sold", "cost"],
-	5010: ["Broken goods and cost differences", "cost"],
-	5100: ["Salaries and employer pension", "cost"],
-	5200: ["Rent, power and office costs", "cost"],
-	5210: ["Transport and fuel", "cost"],
-	5220: ["Repairs and cleaning", "cost"],
-	5230: ["Advertising", "cost"],
-	5300: ["Wear of equipment", "cost"]
-};
-var LOCKED = [
-	"1100",
-	"1200",
-	"1210",
-	"1300",
-	"1400",
-	"1500",
-	"1510",
-	"2110",
-	"2200",
-	"2210",
-	"2220",
-	"2400",
-	"4300",
-	"5300"
-];
-function post$1(s, div, ref, text, lines) {
-	const l = lines.map(([a, n]) => [String(a), Math.round(n)]).filter((x) => x[1] !== 0);
-	if (l.reduce((a, x) => a + x[1], 0)) throw new Error(`The entry for ${ref} does not balance.`);
-	if (l.length) s.journal.unshift({
-		id: "JE " + ++s.seq,
-		at: s.now,
-		div,
-		ref,
-		text,
-		lines: l
-	});
-}
-function balances(s, div) {
-	const b = {};
-	for (const e of s.journal) if (e.div === div) for (const [a, n] of e.lines) b[a] = (b[a] || 0) + n;
-	return b;
-}
-var bal = (s, div, acc) => balances(s, div)[acc] || 0;
-var splitVat = (total) => {
-	const net = Math.round(total / (1 + VAT));
-	return {
-		net,
-		vat: total - net
-	};
-};
-var earnedNow = (s) => Math.round(-bal(s, "fitness", "2210") - deferred(s));
-function shipPay(s, h, customs) {
-	const c = landed(s, h), abroad = Math.round(c.goods + c.freight + c.ins), here = Math.round(c.duty + c.surtax + c.local);
-	return customs ? {
-		stock: here,
-		vat: Math.round(c.vat),
-		wht: Math.round(c.wht),
-		total: here + Math.round(c.vat) + Math.round(c.wht)
-	} : {
-		stock: abroad,
-		vat: 0,
-		wht: 0,
-		total: abroad
-	};
-}
-var BANDS = [
-	[2e3, 0],
-	[4e3, .15],
-	[7e3, .2],
-	[1e4, .25],
-	[14e3, .3],
-	[1e400, .35]
-];
-function incomeTax(x) {
-	let t = 0, from = 0;
-	for (const [to, r] of BANDS) {
-		if (x > from) t += (Math.min(x, to) - from) * r;
-		from = to;
-	}
-	return Math.round(t);
-}
-function payRow(e) {
-	const overtime = Math.round(e.basic / 208 * 1.5 * e.overtime), absent = Math.round(e.basic / 26 * e.absent), taxable = Math.max(0, e.basic - absent + overtime), tax = incomeTax(taxable), base = Math.max(0, e.basic - absent), pension = Math.round(base * .07);
-	return {
-		id: e.id,
-		name: e.name,
-		job: e.job,
-		div: e.div,
-		basic: e.basic,
-		transport: e.transport,
-		overtime,
-		absent,
-		taxable,
-		tax,
-		pension,
-		employer: Math.round(base * .11),
-		net: taxable + e.transport - tax - pension
-	};
-}
-var payStaff = (s, month, skip) => s.staff.map((e) => {
-	const off = Math.min(26 - e.absent, offPay(s, e.id, month, skip));
-	return off > 0 ? {
-		...payRow({
-			...e,
-			absent: e.absent + off
-		}),
-		off
-	} : payRow(e);
-});
-var paySum = (rows) => rows.reduce((a, r) => ({
-	gross: a.gross + r.taxable + r.transport,
-	tax: a.tax + r.tax,
-	pension: a.pension + r.pension,
-	employer: a.employer + r.employer,
-	net: a.net + r.net
-}), {
-	gross: 0,
-	tax: 0,
-	pension: 0,
-	employer: 0,
-	net: 0
-});
-var testReg = (v) => "TEST " + fingerprint({
-	id: v.id,
-	type: "journal",
-	amount: v.total,
-	version: 1,
-	data: v.ref,
-	lines: []
-});
-function invoice(s, div, kind, to, what, total, vat, ref, against) {
-	const v = {
-		id: `${kind === "credit" ? "CN" : kind === "receipt" ? "RC" : "INV"} ${++s.seq}`,
-		div,
-		at: s.now,
-		kind,
-		to,
-		what,
-		net: total - vat,
-		vat,
-		total,
-		ref,
-		status: "waiting",
-		against
-	};
-	if (s.invoiceLine) {
-		v.status = "registered";
-		v.reg = testReg(v);
-	}
-	s.invoices.unshift(v);
-	return v;
-}
-function opening(s) {
-	const at = s.now, entry = (div, l) => {
-		const x = l.map(([a, n]) => [a, Math.round(n)]);
-		x.push(["3000", -x.reduce((a, b) => a + b[1], 0)]);
+function trim(s, from) {
+	const old = (t) => dayKey(t).slice(0, 7) < from, at = new Date(Number(from.slice(0, 4)), Number(from.slice(5)) - 1, 1).getTime() - 1;
+	for (const d of DIVS) {
+		const gone = s.journal.filter((e) => e.div === d && (old(e.at) || e.ref === "Opening"));
+		if (gone.length < 2) continue;
+		const b = {};
+		for (const e of gone) for (const [a, n] of e.lines) b[a] = (b[a] || 0) + n;
+		s.journal = s.journal.filter((e) => !gone.includes(e));
 		s.journal.push({
-			id: "JE " + ++s.seq,
+			id: gone[gone.length - 1].id,
 			at,
-			div,
+			div: d,
 			ref: "Opening",
-			text: "Balances brought in this morning",
-			lines: x.filter((z) => z[1])
+			text: "Balances brought in",
+			lines: Object.entries(b).filter((x) => x[1])
 		});
-	};
-	const gearOf = (d) => [
-		["1500", ofDiv(s, d).reduce((a, x) => a + x.cost, 0)],
-		["1510", -ofDiv(s, d).reduce((a, x) => a + x.worn, 0)],
-		["5300", wearYear(s, d)]
-	];
-	const sum = (d) => s.history[d].reduce((a, b) => a + b, 0) + s.money.filter((m) => m.div === d && m.dir === "in").reduce((a, m) => a + m.amount, 0);
-	const sales = sum("trading") / 1.15, gym = sum("fitness") / 1.15, X = s.interco.reduce((a, x) => a + x.sold - x.credit, 0), Xc = s.interco.reduce((a, x) => a + x.cost, 0), boq = s.boq.reduce((a, b) => a + b.actual, 0);
-	entry("trading", [
-		["1000", 42e4],
-		["1010", cashOf(s, "trading") - 42e4],
-		["1100", s.customers.reduce((a, c) => a + c.balance, 0)],
-		["1200", goods(s)],
-		["1210", s.ships.reduce((a, h) => a + h.booked, 0)],
-		["1400", X],
-		...gearOf("trading"),
-		["1600", 218e4],
-		["1610", 94e4],
-		["2220", -advances(s)],
-		["2000", -94e5],
-		["2100", -326e4],
-		["4000", -sales],
-		["4010", -X],
-		["5000", sales * .74 + Xc],
-		["5010", 612e3],
-		["5100", 585e4],
-		["5200", 113e5]
-	]);
-	entry("construction", [
-		["1000", s.float],
-		["1010", cashOf(s, "construction") - s.float],
-		["1300", boq],
-		["1310", 485e5],
-		...gearOf("construction"),
-		["2000", -312e5],
-		["2200", -s.units.reduce((a, u) => a + unitPaid(u), 0)],
-		["2300", -217e5],
-		["2400", -X],
-		["5100", 412e4],
-		["5200", 248e4]
-	]);
-	entry("fitness", [
-		["1000", 64e3],
-		["1010", cashOf(s, "fitness") - 64e3],
-		...gearOf("fitness"),
-		["1600", 96e3],
-		["2000", -61e4],
-		["2100", -292e3],
-		["2210", -deferred(s)],
-		["4100", -gym * .76],
-		["4110", -gym * .24],
-		["5100", 334e4],
-		["5200", 495e4]
-	]);
+	}
+	for (const m of s.money) if (old(m.at) && m.ref !== "opening") s.cash[m.div] += m.dir === "in" ? m.amount : -m.amount;
+	s.money = s.money.filter((m) => !old(m.at));
+	s.log = s.log.filter((x) => !old(x.at));
+	s.checkins = s.checkins.filter((x) => !old(x.at));
+	s.card = s.card.filter((x) => !old(x.at) || x.doc === "Opening");
+	s.rounds = s.rounds.filter((x) => !old(x.at));
+	s.sales = s.sales.filter((x) => !old(x.at) || x.status === "waiting");
+	s.invoices = s.invoices.filter((x) => !old(x.at) || x.status === "waiting");
+	s.feed = s.feed.filter((x) => !old(x.at) || x.status === "open");
+	s.closes = s.closes.filter((x) => x.day.slice(0, 7) >= from);
+	s.slips = s.slips.filter((x) => !old(x.at) || !x.filed);
+	s.drops = s.drops.filter((x) => !old(x.at) || x.status === "sent");
+	s.papers = s.papers.filter((x) => !old(x.at) || x.status !== "paid");
+	s.bookings = s.bookings.filter((x) => !old(x.start));
+	s.files = s.files.filter((x) => !old(x.at));
+	s.faults = s.faults.filter((x) => !old(x.at) || !x.fixed);
+	s.calls = s.calls.filter((x) => !old(x.at));
 }
 // src/engine.ts
 var RuleError = class extends Error {};
@@ -3126,6 +3543,14 @@ var pays = (who, div) => {
 	need(div && FIN[div], "Choose a company.");
 	only(who, FIN[div]);
 };
+var filed = (s, who, k, same = true) => {
+	const f = s.filings.find((x) => x.id === k);
+	need(f, "Not found.");
+	only(who, checker(f.kind, f.div));
+	need(!f.sent, "This report was already sent.");
+	if (same) need(markOf(report(s, f.kind, f.div, f.month)) === f.mark, "A figure changed after the report was prepared. It has to be prepared again.");
+	return f;
+};
 var words = (x, n, msg) => {
 	const v = String(x ?? "").trim();
 	need(v.length >= n, msg);
@@ -3144,6 +3569,7 @@ function paper(s, r, self) {
 	need(what.length > 2, `Write what paper ${doc} is for.`);
 	posInt(r.net, `The amount of paper ${doc}`);
 	need(r.net <= 5e7, "That amount is too large.");
+	need(r.tin === false || !r.tno || isTin(String(r.tno).trim()), "A tax number has ten digits.");
 	need(!s.papers.some((p) => p.id !== self && p.doc.toLowerCase() === doc.toLowerCase() && p.party.toLowerCase() === party.toLowerCase()), `Paper ${doc} from ${party} was already typed in.`);
 	return {
 		div: r.div,
@@ -3152,6 +3578,7 @@ function paper(s, r, self) {
 		party,
 		what,
 		tin: r.tin !== false,
+		tno: r.tin !== false && r.tno ? String(r.tno).trim() : void 0,
 		net: r.net,
 		vat: r.vat ? Math.round(r.net * .15) : 0,
 		wht: withheld(r.kind, r.net, r.tin !== false)
@@ -4176,60 +4603,112 @@ var H = {
 		post$1(s, "fitness", "Income", "Membership days used", [[2210, n], [4100, -n]]);
 		log(s, who, `Moved ${birr(n)} to membership income`, "Income");
 	},
-	taxPay(s, who, a) {
-		pays(who, a.div);
-		const d = a.div, k = id(s, "TX");
-		if (a.kind === "payroll") {
-			const n = -bal(s, d, "2110");
-			need(n > 0, "Nothing to pay.");
-			need(cashOf(s, d) >= n, "Not enough money.");
-			post$1(s, d, k, "Payroll tax and pension paid", [[2110, n], [1010, -n]]);
-			s.money.push({
-				at: s.now,
-				div: d,
-				dir: "out",
-				amount: n,
-				text: "Payroll tax and pension",
-				ref: k
-			});
-		} else if (a.kind === "held") {
-			const n = -bal(s, d, "2120");
-			need(n > 0, "Nothing to pay.");
-			need(cashOf(s, d) >= n, "Not enough money.");
-			post$1(s, d, k, "Tax held back from suppliers, paid", [[2120, n], [1010, -n]]);
-			s.money.push({
-				at: s.now,
-				div: d,
-				dir: "out",
-				amount: n,
-				text: "Tax held back from suppliers",
-				ref: k
-			});
-		} else {
-			const out = -bal(s, d, "2100"), inn = bal(s, d, "1600"), n = out - inn;
-			need(n > 0, "No VAT is due. The rest is carried forward.");
-			need(cashOf(s, d) >= n, "Not enough money.");
-			post$1(s, d, k, "VAT paid", [
-				[2100, out],
-				[1600, -inn],
+	taxReady(s, who, a) {
+		need(KINDS_TAX.includes(a.kind) && [
+			"trading",
+			"construction",
+			"fitness"
+		].includes(a.div) && taxMonths(s).includes(a.month), "Choose a report.");
+		only(who, maker(a.kind, a.div));
+		const k = a.kind, d = a.div, had = filingOf(s, k, d, a.month);
+		const r = report(s, k, d, a.month), bad = r.problems.find((p) => p.stop), mark = markOf(r);
+		need(!had?.sent, "This report was already sent.");
+		need(!bad, bad?.text || "");
+		need(!had || had.back || had.mark !== mark, "This report is already prepared.");
+		const f = {
+			id: had?.id || id(s, "RP"),
+			kind: k,
+			div: d,
+			month: a.month,
+			due: r.due,
+			mark,
+			by: who,
+			at: s.now
+		};
+		s.filings = [f, ...s.filings.filter((x) => x !== had)];
+		log(s, who, `Prepared ${f.id}, ${TAX[k].name}`, f.id);
+	},
+	taxOk(s, who, a) {
+		const f = filed(s, who, a.id);
+		need(!f.ok && !f.back, "This report does not wait for you.");
+		f.ok = {
+			by: who,
+			at: s.now
+		};
+		log(s, who, `Agreed to ${f.id}, ${TAX[f.kind].name}`, f.id);
+	},
+	taxBack(s, who, a) {
+		const f = filed(s, who, a.id, false), note = words(a.note, 4, "Write what must be corrected.");
+		f.back = note;
+		f.ok = void 0;
+		log(s, who, `Sent back ${f.id}: ${note}`, f.id);
+	},
+	taxSent(s, who, a) {
+		const f = filed(s, who, a.id), d = f.div;
+		need(f.ok, "Agree to the report first.");
+		const ref = words(a.ref, 4, "Write the number the tax office gave you.").toUpperCase();
+		need(!s.filings.some((x) => x.sent?.ref === ref), "This number was already used.");
+		need(!s.filings.find((x) => x.kind === f.kind && x.div === d && x.month < f.month && !x.sent) && !(f.kind === "vat" && taxMonths(s).some((m) => m < f.month && !filingOf(s, "vat", d, m)?.sent)), "Send the report of the earlier month first.");
+		const n = Math.max(0, f.due);
+		need(cashOf(s, d) >= n, "Not enough money.");
+		const tx = id(s, "TX"), v = vatOf(s, d, f.month);
+		if (f.kind === "vat") {
+			const use = Math.min(v.out, v.inn + v.before);
+			post$1(s, d, tx, `${TAX.vat.name} ${f.month}`, [
+				[2100, v.out],
+				[1600, -use],
 				[1010, -n]
 			]);
-			s.money.push({
-				at: s.now,
-				div: d,
-				dir: "out",
-				amount: n,
-				text: "VAT",
-				ref: k
-			});
+		} else if (n) post$1(s, d, tx, `${TAX[f.kind].name} ${f.month}`, [[f.kind === "held" ? 2120 : 2110, n], [1010, -n]]);
+		if (n) s.money.push({
+			at: s.now,
+			div: d,
+			dir: "out",
+			amount: n,
+			text: TAX[f.kind].name,
+			ref: tx
+		});
+		f.sent = {
+			by: who,
+			at: s.now,
+			ref,
+			...n ? { tx } : {}
+		};
+		log(s, who, `Sent ${f.id}, ${TAX[f.kind].name}`, f.id);
+	},
+	tinSet(s, who, a) {
+		const tin = String(a.tin || "").replace(/\s/g, "");
+		need(isTin(tin), "A tax number has ten digits.");
+		if (a.what === "staff") {
+			only(who, "hr");
+			const e = s.staff.find((x) => x.id === a.id);
+			need(e, "Not found.");
+			need(!s.staff.some((x) => x !== e && x.tin === tin), "Another person has this tax number.");
+			e.tin = tin;
+			log(s, who, `Wrote the tax number of ${e.id}`, e.id);
+		} else if (a.what === "paper") {
+			const p = s.papers.find((x) => x.id === a.id);
+			books(who, p?.div);
+			need(p.tin, "This bill was taken in without a tax number.");
+			for (const x of s.papers) if (x.div === p.div && x.party === p.party && x.tin) x.tno = tin;
+			log(s, who, `Wrote the tax number of ${p.party}`, p.id);
+		} else {
+			const div = [
+				"trading",
+				"construction",
+				"fitness"
+			].includes(a.id) ? a.id : s.certs.some((c) => c.contractor === a.id) ? "construction" : "";
+			need(div, "Not found.");
+			if (who !== "finance" && who !== "hr") books(who, div);
+			s.firms[a.id] = tin;
+			log(s, who, `Wrote the tax number of ${a.id === div ? DIV[div].name : a.id}`, "TIN");
 		}
-		log(s, who, `Recorded ${a.kind === "payroll" ? "payroll tax and pension" : a.kind === "held" ? "supplier tax" : "VAT"} payment`, k);
 	},
 	staffSet(s, who, a) {
 		only(who, "hr");
 		const e = s.staff.find((x) => x.id === a.id);
 		need(e, "Not found.");
-		need(!s.payruns.some((p) => p.month === s.day.slice(0, 7) && !["stopped", "returned"].includes(p.status)), "This month is already prepared.");
+		need(!s.payruns.some((p) => p.month === payMonth(s) && !["stopped", "returned"].includes(p.status)), "This month is already prepared.");
 		need(Number.isInteger(a.absent) && a.absent >= 0 && a.absent <= 26, "Absent days must be between 0 and 26.");
 		need(Number.isFinite(a.overtime) && a.overtime >= 0 && a.overtime <= 80, "Overtime must be between 0 and 80 hours.");
 		e.absent = a.absent;
@@ -4238,7 +4717,7 @@ var H = {
 	},
 	payNew(s, who) {
 		only(who, "hr");
-		const month = s.day.slice(0, 7);
+		const month = payMonth(s);
 		need(!s.payruns.some((p) => p.month === month && p.status !== "stopped"), "This month is already prepared.");
 		const rows = payStaff(s, month), t = payLines(rows), k = id(s, "PR"), q = raise(s, who, "payroll", "trading", `Payroll for ${s.staff.length} people`, "Absence and overtime are checked.", t.amount, {
 			run: k,
@@ -5859,7 +6338,7 @@ var H = {
 		need(Number.isInteger(a.size) && a.size > 0 && a.size <= 64e4, `This file is too large. At most ${Math.round(MAX / 1e3)} KB.`);
 		need(/^[0-9a-f]{32}$/.test(a.key) && !s.files.some((f) => f.key === a.key), "Try again.");
 		need(filesOf(s, a.ref).length < 12, `At most 12 files on one paper.`);
-		need(s.files.length < 120, "The demonstration keeps no more files today.");
+		need(s.files.length < 120, "The demonstration keeps no more files. Remove old ones first.");
 		s.files.unshift({
 			id: id(s, "FL"),
 			key: a.key,
@@ -5899,6 +6378,7 @@ var H = {
 };
 function tick(s, now) {
 	s.now = Math.max(now, s.now);
+	roll(s, dayKey(s.now));
 	for (const u of s.units) if (u.status === "held" && u.until && u.until < s.now && !s.receipts.some((r) => r.unit === u.id && r.status === "sent")) Object.assign(u, {
 		status: "available",
 		buyer: void 0,
@@ -5915,6 +6395,292 @@ function act(prev, who, a, now = Date.now()) {
 	need(!doorShut(s, who, a.t), "Your access to this work was taken away. Ask the head of your company.");
 	h(s, who, a);
 	return s;
+}
+// src/seed-days.ts
+var PAST = "opening";
+var rnd = (seed) => () => {
+	seed = seed * 16807 % 0x7fffffff;
+	return seed / 0x7fffffff;
+};
+var start = (t0, back) => {
+	const d = new Date(t0);
+	return new Date(d.getFullYear(), d.getMonth() - back, 1).getTime();
+};
+function spread(total, days, r, sunday) {
+	const w = days.map((t) => new Date(t).getDay() === 0 ? sunday : .7 + r() * .6), all = w.reduce((a, b) => a + b, 0) || 1, out = w.map((x) => Math.round(total * x / all));
+	out[w.findIndex((x) => x > 0)] += total - out.reduce((a, b) => a + b, 0);
+	return out;
+}
+var write = (s, at, f) => {
+	const now = s.now, seq = s.seq;
+	s.now = at;
+	f();
+	s.now = now;
+	s.seq = seq;
+	s.journal[0].id = "JE " + (100 + s.journal.length);
+};
+function pastDays(s, t0) {
+	const r = rnd(1907), m0 = start(t0, 0), list = (a, b) => {
+		const o = [];
+		for (let t = new Date(a); t.getTime() < b; t.setDate(t.getDate() + 1)) o.push(t.getTime());
+		return o;
+	};
+	const before = list(start(t0, 1), m0), here = list(m0, t0), share = Math.max(.06, (new Date(t0).getDate() - 1) / 30), days = here.some((t) => new Date(t).getDay()) ? here : [t0];
+	const put = (total, on, div, dir, text, sunday) => spread(Math.round(total), on, r, sunday).forEach((n, i) => {
+		if (!n) return;
+		const at = on[i] + (on[i] === t0 ? 6e4 : 18 * HOUR);
+		s.money.push({
+			at,
+			div,
+			dir,
+			amount: n,
+			text,
+			ref: PAST
+		});
+		if (dir === "out" || div === "construction") return;
+		const v = splitVat(n), ref = `DS ${dayKey(at).slice(2).replace(/-/g, "")}`;
+		write(s, at, () => div === "trading" ? post$1(s, div, ref, "Sales of the day, all showrooms", [
+			[1010, n],
+			[4e3, -v.net],
+			[2100, -v.vat]
+		]) : post$1(s, div, ref, "Memberships and spa of the day", [
+			[1010, n],
+			[4100, -Math.round(v.net * .76)],
+			[4110, -(v.net - Math.round(v.net * .76))],
+			[2100, -v.vat]
+		]));
+	});
+	const month = (div) => s.history[div][s.history[div].length - 1];
+	put(month("trading"), before, "trading", "in", "Showroom and credit receipts", 0);
+	put(month("fitness"), before, "fitness", "in", "Memberships and spa", .6);
+	for (const [div, n] of [
+		["trading", 61e6],
+		["construction", 66e6],
+		["fitness", 19e5]
+	]) put(n, before, div, "out", "Payments", 0);
+	put(77e6 * share, days, "trading", "in", "Showroom and credit receipts", days[0] === t0 ? 1 : 0);
+	put(28e5 * share, days, "fitness", "in", "Memberships and spa", .6);
+	for (const [div, n] of [
+		["trading", 54e6],
+		["construction", 71e6],
+		["fitness", 17e5]
+	]) put(n * share, days, div, "out", "Payments", days[0] === t0 ? 1 : 0);
+}
+function oldPapers(s, t0) {
+	s.firms = {
+		trading: "0000000001",
+		construction: "0000000002",
+		fitness: "0000000003"
+	};
+	s.certs.forEach((c) => {
+		s.firms[c.contractor] ??= "00000007" + (11 + Object.keys(s.firms).length);
+	});
+	const m1 = start(t0, 1), at = (d, h = 15) => m1 + (d - 1) * DAY + h * HOUR, now = new Date(t0).getDate();
+	const customs = (when, ref, vat) => write(s, when, () => post$1(s, "trading", ref, `Customs, shipment ${ref}`, [[1600, vat], [1010, -vat]]));
+	customs(at(12, 11), "SH 2605", 6914e3);
+	if (now > 9) customs(start(t0, 0) + 7 * DAY + 11 * HOUR, "SH 2606", 527e4);
+	for (const x of s.sales) if (x.status === "done") write(s, x.at, () => post$1(s, "trading", x.id, `Sale to ${x.customer}`, [
+		[x.method === "Credit" ? 1100 : x.method === "Cash" ? 1e3 : 1010, x.total],
+		[4e3, -x.net],
+		[2100, -(x.total - x.net)]
+	]));
+	const P = [
+		[
+			"trading",
+			"service",
+			"0372",
+			"Sample Security",
+			"Guards, the month before",
+			54e3,
+			"5200",
+			5,
+			true
+		],
+		[
+			"trading",
+			"service",
+			"0402",
+			"Sample Transport",
+			"Trucks to the showrooms",
+			86e3,
+			"5210",
+			18,
+			true
+		],
+		[
+			"trading",
+			"goods",
+			"5388",
+			"Sample Print House",
+			"Price lists",
+			31500,
+			"5230",
+			21,
+			true
+		],
+		[
+			"construction",
+			"goods",
+			"3107",
+			"Sample Cement Supplier",
+			"Cement, 1,200 bags",
+			138e4,
+			"5200",
+			9,
+			true
+		],
+		[
+			"construction",
+			"service",
+			"0061",
+			"Sample Crane Service",
+			"Crane, monthly check",
+			42e3,
+			"5220",
+			16,
+			true
+		],
+		[
+			"construction",
+			"service",
+			"0019",
+			"Sample Watchman",
+			"Night guard of the yard",
+			12e3,
+			"5200",
+			24,
+			false
+		],
+		[
+			"fitness",
+			"service",
+			"1098",
+			"Sample Laundry",
+			"Towels, four weeks",
+			25200,
+			"5220",
+			14,
+			true
+		],
+		[
+			"fitness",
+			"goods",
+			"8671",
+			"Sample Sport House",
+			"Mats and small weights",
+			64e3,
+			"5200",
+			20,
+			true
+		]
+	];
+	const no = {
+		"Sample Transport": "611",
+		"Sample Print House": "615",
+		"Sample Security": "617",
+		"Sample Sport House": "620",
+		"Sample Crane Service": "613"
+	};
+	P.forEach(([div, kind, doc, party, what, net, acc, d, tin], i) => {
+		const vat = tin ? Math.round(net * .15) : 0, wht = withheld(kind, net, tin), id = "BI " + (181 + i), pay = net + vat - wht;
+		s.papers.push({
+			id,
+			batch: "BT 17" + i,
+			div,
+			kind,
+			doc,
+			party,
+			what,
+			tin,
+			tno: tin ? "0000000" + (no[party] || 640 + i) : void 0,
+			acc,
+			net,
+			vat,
+			wht,
+			at: at(d),
+			due: at(d) + 14 * DAY,
+			by: BOOK[div],
+			status: "paid"
+		});
+		write(s, at(d), () => post$1(s, div, id, `${what}, ${party}`, [
+			[acc, net],
+			[1600, vat],
+			[2120, -wht],
+			[1010, -pay]
+		]));
+	});
+	const run = s.payruns[0], sent = now > 9;
+	for (const div of [
+		"trading",
+		"construction",
+		"fitness"
+	]) {
+		const t = paySum(run.rows.filter((r) => r.div === div));
+		write(s, run.at, () => post$1(s, div, run.id, `Salaries ${run.month}`, [
+			[5100, t.gross + t.employer],
+			[2110, -(t.tax + t.pension + t.employer)],
+			[1010, -t.net]
+		]));
+		if (!sent) continue;
+		const r = report(s, "pension", div, run.month), n = [
+			"trading",
+			"construction",
+			"fitness"
+		].indexOf(div), day = start(t0, 0) + 6 * DAY, tx = `TX ${501 + n}`;
+		write(s, day + 11 * HOUR, () => post$1(s, div, tx, `Pension report ${run.month}`, [[2110, r.due], [1010, -r.due]]));
+		s.filings.push({
+			id: `RP ${501 + n}`,
+			kind: "pension",
+			div,
+			month: run.month,
+			due: r.due,
+			mark: markOf(r),
+			by: "hr",
+			at: day + 9 * HOUR,
+			ok: {
+				by: "finance",
+				at: day + 10 * HOUR
+			},
+			sent: {
+				by: "finance",
+				at: day + 11 * HOUR,
+				ref: `SAMPLE ${4401 + n}`,
+				tx
+			}
+		});
+	}
+}
+function pastSteps(s, t0) {
+	const add = (at, who, text, ref) => {
+		if (at && who && at <= s.now && at >= start(t0, 1) && !s.log.some((x) => x.ref === ref && x.text === text)) s.log.push({
+			at,
+			role: who,
+			text,
+			ref
+		});
+	};
+	for (const p of s.papers) {
+		if (p.batch !== "Attendance") add(p.at, p.by, `Typed 1 papers, Br ${(p.net + p.vat).toLocaleString("en-US")}`, p.id);
+		if (["posted", "paid"].includes(p.status)) add(Math.min(p.at + 2 * HOUR, s.now), ACCT[p.div], `Checked paper ${p.id} into the books`, p.id);
+		if (p.status === "paid") add(p.at + 3 * DAY, FIN[p.div], `Paid ${p.id}, Br ${(p.net + p.vat - p.wht).toLocaleString("en-US")}`, p.id);
+	}
+	for (const o of s.orders) add(o.at, o.by, `Sent request ${o.id} to the warehouse`, o.id);
+	for (const t of s.trips) {
+		add(t.at, "store", `Picked the goods, delivery note ${t.id}`, t.order);
+		add(t.sentAt, "dispatch", `${t.truck} left with ${t.id}`, t.order);
+		add(t.gotAt, "dispatch", `Signed slip of ${t.id} is back`, t.id);
+	}
+	for (const r of s.reports) add(r.at, "engineer", `Sent daily report ${r.id}`, r.id);
+	for (const c of s.closes) add((/* @__PURE__ */ new Date(c.day + "T18:30")).getTime(), c.by, `Closed ${TILLS[c.loc].name} cash at Br ${c.counted.toLocaleString("en-US")}`, "Cash");
+	for (const c of s.counts) add(c.done, "store", `Counted ${c.id}`, c.id);
+	for (const a of s.assets) add(a.seen, a.seenBy, `Saw ${a.name} at ${a.place}`, a.id);
+	for (const l of s.leaves) if (l.done) add(l.done, l.doneBy, `${l.status === "yes" ? "Agreed to" : "Said no to"} the days off of ${s.people.find((p) => p.id === l.who)?.name}`, l.id);
+	for (const f of s.filings) {
+		add(f.at, f.by, `Prepared ${f.id}, Pension report`, f.id);
+		add(f.ok?.at, f.ok?.by, `Agreed to ${f.id}, Pension report`, f.id);
+		add(f.sent?.at, f.sent?.by, `Sent ${f.id}, Pension report`, f.id);
+	}
+	s.log = s.log.filter((x) => role(x.role)).sort((a, b) => b.at - a.at);
 }
 // src/seed.ts
 function rng(seed) {
@@ -6646,7 +7412,9 @@ function seed(at = Date.now()) {
 		}
 	];
 	const s = {
-		v: 13,
+		v: 14,
+		firms: {},
+		filings: [],
 		assets: [],
 		deps: [],
 		people: [],
@@ -6794,7 +7562,7 @@ function seed(at = Date.now()) {
 		2,
 		1
 	].map((b) => allPays.filter((p) => dayKey(p.at).slice(0, 7) === mk(b)).reduce((a, p) => a + p.amount, 0));
-	for (const p of allPays) if (dayKey(p.at).slice(0, 7) === mk(0)) s.money.push({
+	for (const p of allPays) if ([mk(0), mk(1)].includes(dayKey(p.at).slice(0, 7))) s.money.push({
 		at: p.at,
 		div: "construction",
 		dir: "in",
@@ -6802,35 +7570,7 @@ function seed(at = Date.now()) {
 		text: `Buyer payment, home ${p.u}`,
 		ref: "opening"
 	});
-	const share = Math.max(.06, (d0.getDate() - 1) / 30);
-	s.money.push({
-		at: Math.max(new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), t0 - DAY),
-		div: "trading",
-		dir: "in",
-		amount: Math.round(77e6 * share),
-		text: "Showroom and credit receipts this month",
-		ref: "opening"
-	});
-	s.money.push({
-		at: Math.max(new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), t0 - DAY),
-		div: "fitness",
-		dir: "in",
-		amount: Math.round(28e5 * share),
-		text: "Memberships and spa this month",
-		ref: "opening"
-	});
-	for (const [div, a] of [
-		["trading", 54e6],
-		["construction", 71e6],
-		["fitness", 17e5]
-	]) s.money.push({
-		at: Math.max(new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(), t0 - DAY),
-		div,
-		dir: "out",
-		amount: Math.round(a * share),
-		text: "Payments this month",
-		ref: "opening"
-	});
+	pastDays(s, t0);
 	const docs = (n) => [
 		"Proforma invoice",
 		"Bank approval",
@@ -7689,8 +8429,10 @@ function seed(at = Date.now()) {
 	seedLeave(s, at);
 	for (const k of s.skus) k.ean = EAN[k.id];
 	for (const p of s.payruns) for (const r of p.rows) r.name = s.staff.find((e) => e.id === r.id).name;
+	oldPapers(s, t0);
 	opening(s);
 	staffWork(s, t0, at);
+	pastSteps(s, t0);
 	return s;
 }
 function staffWork(s, t0, at) {
@@ -7836,6 +8578,7 @@ function staffWork(s, t0, at) {
 			party,
 			what,
 			tin,
+			tno: tin && party !== "Sample Truck Care" ? "00000006" + (11 + i) : void 0,
 			acc,
 			net,
 			vat: v,
@@ -8632,7 +9375,8 @@ function scope(s, who) {
 			...p,
 			rows: []
 		})),
-		reqs: s.reqs.filter((r) => r.type !== "payroll")
+		reqs: s.reqs.filter((r) => r.type !== "payroll"),
+		filings: s.filings.filter((f) => !SALARY.includes(f.kind))
 	};
 	s = {
 		...s,
@@ -8656,6 +9400,8 @@ function scope(s, who) {
 		invoices: own(s.invoices),
 		assets: own(s.assets),
 		deps: own(s.deps),
+		filings: own(s.filings),
+		firms: books || build ? s.firms : {},
 		calls: own(s.calls),
 		buys: own(s.buys),
 		log: s.log.filter((x) => role(x.role).div === d),
@@ -8714,7 +9460,7 @@ function scope(s, who) {
 }
 // server/api.ts
 var P = "dl-demo:";
-var KEEP = 172800;
+var KEEP = 864e4;
 var json = (b, status = 200) => new Response(JSON.stringify(b), {
 	status,
 	headers: {
@@ -8729,22 +9475,26 @@ async function save(kv, rev, s) {
 	if (rev > 5) await kv.del(P + (rev - 5));
 	return true;
 }
+async function wipe(kv, s) {
+	for (const f of s.files || []) await kv.del(P + "file:" + f.key);
+}
 async function load(kv, ahead = false) {
 	let rev = Number(await kv.get(P + "rev")) || 0;
 	if (ahead) while (await kv.get(P + (rev + 1))) rev++;
 	const raw = rev ? await kv.get(P + rev) : null, now = Date.now(), v = seed(now).v;
-	if (raw) {
-		const s = JSON.parse(raw);
-		if (s.v === v && s.day === dayKey(now)) return {
-			rev,
+	const old = raw ? JSON.parse(raw) : null, go = old?.v === v;
+	if (old && go && old.day >= dayKey(now)) return {
+		rev,
+		s: old
+	};
+	const s = go ? tick(old, now) : seed(now);
+	if (await save(kv, rev + 1, s)) {
+		if (old && !go) await wipe(kv, old);
+		return {
+			rev: rev + 1,
 			s
 		};
 	}
-	const s = seed(now);
-	if (await save(kv, rev + 1, s)) return {
-		rev: rev + 1,
-		s
-	};
 	await wait(150);
 	return load(kv, true);
 }
@@ -8931,6 +9681,7 @@ async function handle(req, kv) {
 			}
 			if (await save(kv, rev + 1, next)) {
 				if (gone) await kv.del(BLOB + gone);
+				if (a.t === "reset") await wipe(kv, s);
 				return json({
 					rev: rev + 1,
 					state: view(next, who)

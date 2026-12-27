@@ -11,7 +11,7 @@ import { mayFile, sniff } from '../src/files'
 import { enquire, WebError } from '../src/web'
 
 export interface KV { get(k: string): Promise<string | null>; add(k: string, v: string): Promise<boolean>; set(k: string, v: string): Promise<void>; del(k: string): Promise<void> }
-const P = 'dl-demo:', KEEP = 172_800 // two days
+const P = 'dl-demo:', KEEP = 100 * 86_400 // seconds. Every change starts the 100 days again
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
@@ -20,12 +20,16 @@ async function save(kv: KV, rev: number, s: State) {
   if (!await kv.add(P + rev, JSON.stringify(s))) return false
   await kv.set(P + 'rev', String(rev)); if (rev > 5) await kv.del(P + (rev - 5)); return true
 }
+/* The photos of data that is gone leave as well. */
+async function wipe(kv: KV, s: State) { for (const f of s.files || []) await kv.del(P + 'file:' + f.key) }
 async function load(kv: KV, ahead = false): Promise<{ rev: number; s: State }> {
   let rev = Number(await kv.get(P + 'rev')) || 0
   if (ahead) while (await kv.get(P + (rev + 1))) rev++
   const raw = rev ? await kv.get(P + rev) : null, now = Date.now(), v = seed(now).v
-  if (raw) { const s = JSON.parse(raw) as State; if (s.v === v && s.day === dayKey(now)) return { rev, s } }
-  const s = seed(now); if (await save(kv, rev + 1, s)) return { rev: rev + 1, s }
+  const old = raw ? JSON.parse(raw) as State : null, go = old?.v === v
+  if (old && go && old.day >= dayKey(now)) return { rev, s: old }
+  /* A new day goes on with the data of yesterday. Only a new version of the program starts with fresh samples. */
+  const s = go ? tick(old!, now) : seed(now); if (await save(kv, rev + 1, s)) { if (old && !go) await wipe(kv, old); return { rev: rev + 1, s } }
   await wait(150); return load(kv, true)
 }
 /* A signed pass. The secret is made once and stays in the store, so it is never in the code. */
@@ -113,7 +117,7 @@ export async function handle(req: Request, kv: KV | null): Promise<Response> {
         if (a.t === 'fileDel') gone = s.files.find(x => x.id === a.id)?.key || ''
         try { next = act(tick(s, now), who, a, now) } catch (e) { return json({ error: e instanceof RuleError ? e.message : 'That step is not possible.', rev, state: view(s, who) }, 409) }
       }
-      if (await save(kv, rev + 1, next)) { if (gone) await kv.del(BLOB + gone); return json({ rev: rev + 1, state: view(next, who) }) }
+      if (await save(kv, rev + 1, next)) { if (gone) await kv.del(BLOB + gone); if (a.t === 'reset') await wipe(kv, s); return json({ rev: rev + 1, state: view(next, who) }) }
       await wait(60 + Math.random() * 160)
     }
     return json({ error: 'Many people are saving at once. Try again.' }, 503)

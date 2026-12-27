@@ -56,8 +56,11 @@ export interface Dep { div: Div; month: string; amount: number; at: number; by: 
 /* Everybody who can take days off. used is what was taken before this program. */
 export interface Person { id: string; role?: RoleId; name: string; job: string; div: Div | 'central'; from: number; used: number }
 export interface Leave { id: string; who: string; kind: string; from: string; to: string; days: number; note: string; at: number; by: RoleId; status: 'waiting' | 'yes' | 'no' | 'gone'; done?: number; doneBy?: RoleId; answer?: string }
+/* A monthly tax report: prepared, agreed by a second person, then sent with the number the tax office gave. */
+export type TaxKind = 'vat' | 'held' | 'wages' | 'pension'
+export interface Filing { id: string; kind: TaxKind; div: Div; month: string; due: number; mark: string; by: RoleId; at: number; ok?: { by: RoleId; at: number }; back?: string; sent?: { by: RoleId; at: number; ref: string; tx?: string } }
 export interface FileNote { id: string; key: string; ref: string; name: string; type: string; size: number; at: number; by: RoleId }
-export interface Staff { id: string; name: string; job: string; div: Div; basic: number; transport: number; account: string; absent: number; overtime: number }
+export interface Staff { id: string; name: string; job: string; div: Div; basic: number; transport: number; account: string; tin?: string; absent: number; overtime: number }
 export interface PayRow { id: string; name: string; job: string; div: Div; basic: number; transport: number; overtime: number; absent: number; taxable: number; tax: number; pension: number; employer: number; net: number; off?: number }
 export interface PayRun { id: string; month: string; status: 'waiting' | 'approved' | 'paid' | 'stopped' | 'returned'; rows: PayRow[]; reqId?: string; at: number }
 export interface Invoice { id: string; div: Div; at: number; kind: 'invoice' | 'receipt' | 'credit'; to: string; what: string; net: number; vat: number; total: number; ref: string; status: 'waiting' | 'registered'; reg?: string; against?: string }
@@ -66,7 +69,7 @@ export interface Key { serial: string; role: RoleId; jwk: { kty: string; crv: st
 
 /* The daily work of the staff: papers typed in, petty cash, day workers, the site store, check ups and spa products. */
 export type PaperKind = 'goods' | 'service' | 'wages'
-export interface Paper { id: string; batch: string; div: Div; kind: PaperKind; doc: string; party: string; what: string; tin: boolean; acc: string; net: number; vat: number; wht: number; at: number; due: number; by: RoleId; status: 'entered' | 'returned' | 'posted' | 'paid'; note?: string; ok?: RoleId[] }
+export interface Paper { id: string; batch: string; div: Div; kind: PaperKind; doc: string; party: string; what: string; tin: boolean; tno?: string; acc: string; net: number; vat: number; wht: number; at: number; due: number; by: RoleId; status: 'entered' | 'returned' | 'posted' | 'paid'; note?: string; ok?: RoleId[] }
 export interface Slip { id: string; at: number; loc: string; to: string; what: string; acc: string; amount: number; filed?: boolean }
 /* Cash taken to the bank by a cashier. It counts only after the finance head has seen the bank slip. */
 export interface Drop { id: string; at: number; loc: string; amount: number; ref: string; by: RoleId; status: 'sent' | 'seen' }
@@ -115,4 +118,6 @@ export interface State {
   float: number; drops: Drop[]; calls: Call[]; buys: Buy[]; plan: Plan[]; safety: string[]; faults: Fault[]; rounds: Round[]
   quotes: Quote[]; orders: Order[]; trips: Trip[]; lots: Lot[]; card: StockLine[]; counts: Count[]; counted: Record<string, number>; leads: Lead[]; control: Control; receipts: Receipt[]; backs: Back[]
   assets: Asset[]; deps: Dep[]; people: Person[]; leaves: Leave[]; files: FileNote[]
+  /* Tax numbers of our companies and of contractors, by name. */
+  firms: Record<string, string>; filings: Filing[]
 }
