@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { AlertTriangle, Check, Download, FileSpreadsheet, FileText, Package } from 'lucide-react'
+import { AlertTriangle, Check, Download, ExternalLink, FileSpreadsheet, FileText, Package } from 'lucide-react'
 import { useApp } from './store'
 import { Card, Empty, Field, KV, More, Page, Pick, Seg, Sheet, Stat, Tag } from './ui'
 import { useLang } from './lang'
 import { t } from './i18n/t'
 import { pagesOf } from './control'
 import { birr, br, cashOf, date, DIV, hm, num, role } from './rules'
-import { checker, filingOf, isTin, KINDS_TAX, maker, markOf, report, SALARY, sampleTin, stageOf, TAX, taxMonths, type Problem, type Report, type Stage } from './tax'
+import { checker, filingOf, isTin, KINDS_TAX, maker, markOf, PORTAL, report, SALARY, sampleTin, stageOf, TAX, taxMonths, type Problem, type Report, type Stage } from './tax'
 import { dayLong, end, ethiopian, fileName, longMonth, taxPdf, taxSheet } from './taxfile'
 import { zip } from './xlsx'
 import type { Div, TaxKind } from './types'
@@ -25,7 +25,7 @@ export function Taxes() {
   const list = kinds.map(k => ({ k, r: report(s, k, d, m), f: filingOf(s, k, d, m) })), left = list.filter(x => !x.f?.sent), next = left.map(x => x.r.last).sort()[0], late = next && next < s.day, running = m >= s.day.slice(0, 7)
   const pack = async () => { setBusy(true); try { const files: [string, Uint8Array][] = []; for (const { r, f } of list) { files.push([fileName(r) + '.pdf', new Uint8Array(await (await taxPdf(s, r, f, am)).arrayBuffer())], [fileName(r) + '.xlsx', taxSheet(s, r, f, am)]) } keep(new Blob([zip(files) as BlobPart], { type: 'application/zip' }), `Tax-reports-${DIV[d].short}-${m}.zip`); say('All reports are downloaded.') } catch { say('The download did not work. Try again.', true) } finally { setBusy(false) } }
   const cur = list.find(x => x.k === open)
-  return <Page title="Tax reports" tone={all.length > 1 ? 'central' : all[0]} sub="Filled from the books and the paid salaries." right={<button className="btn" disabled={busy} onClick={pack}><Package size={16} />{busy ? 'Working' : 'Download all'}</button>}>
+  return <Page title="Tax reports" tone={all.length > 1 ? 'central' : all[0]} sub="Filled from the books and the paid salaries." right={<><Portal /><button className="btn" disabled={busy} onClick={pack}><Package size={16} />{busy ? 'Working' : 'Download all'}</button></>}>
     <div className="bar"><div className="filters">{all.length > 1 && <Seg label="Company" value={d} onChange={v => setD(v as Div)} items={DIVS.map(x => [x, DIV[x].short])} />}<div style={{ width: 210 }}><Pick label="Month" value={m} onChange={setM} items={months.map(x => [x, longMonth(x)])} /></div></div><span className="quiet" translate="no">{ethiopian(m + '-01', am)} {t('to')} {ethiopian(end(m), am)}</span></div>
     <div className="stats three"><Stat label="Still to pay" value={br(left.reduce((a, x) => a + Math.max(0, x.r.due), 0))} note={running ? 'So far, the month is running' : `${left.length} of ${list.length} not sent`} /><Stat label="Send before the end of" value={next ? date(new Date(next + 'T12:00').getTime()) : 'All sent'} note={late ? 'Already passed' : undefined} tone={late ? 'bad' : undefined} /><Stat label="In cash and bank" value={br(cashOf(s, d))} /></div>
     <Card className="flush"><ul className="rows">{list.map(({ k, r, f }) => { const st = stageOf(f), bad = r.problems.filter(p => p.stop).length; return <li key={k}><button onClick={() => setOpen(k)}><span className="rmain"><b>{TAX[k].name}</b><small>{f?.sent ? `Sent on ${date(f.sent.at)}` : `Last day ${dayLong(r.last)}`}</small></span><span className="rnum">{say2(r)}</span><span className="rtag">{f?.back ? <Tag k="bad">Sent back</Tag> : st === 'open' && running ? <Tag>Month is running</Tag> : st === 'open' && bad ? <Tag k="warn">Something is missing</Tag> : <Tag k={TAG[st][0]}>{TAG[st][1]}</Tag>}</span></button></li> })}</ul></Card>
@@ -33,6 +33,9 @@ export function Taxes() {
     {cur && <One key={cur.k + d + m} r={cur.r} onClose={() => setOpen(null)} />}
   </Page>
 }
+
+/* The portal opens beside this program. No figure and no name goes with the click. */
+const Portal = () => <a className="btn" href={PORTAL} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />Open the tax office portal</a>
 
 function One({ r, onClose }: { r: Report; onClose: () => void }) {
   const { s, who, run, say } = useApp(), am = useLang() === 'am', f = filingOf(s, r.kind, r.div, r.month), st = stageOf(f), changed = !!f && !f.sent && f.mark !== markOf(r), [ref, setRef] = useState(''), [note, setNote] = useState(''), [no, setNo] = useState(false), [busy, setBusy] = useState(false)
@@ -49,7 +52,7 @@ function One({ r, onClose }: { r: Report; onClose: () => void }) {
     {who === make && again && !running && <button className="btn main" disabled={stop.length > 0} onClick={() => run({ t: 'taxReady', kind: r.kind, div: r.div, month: r.month }, 'Prepared. The second person can look at it now.')}>Prepare the report</button>}
     {who === check && f && !again && !f.ok && !no && <div className="acts"><button className="btn main" onClick={() => run({ t: 'taxOk', id: f.id }, 'Agreed. It can be sent now.')}>I agree</button><button className="btn" onClick={() => setNo(true)}>Send back</button></div>}
     {who === check && f && !f.sent && !again && no && <div className="decide"><Field label="What must be corrected"><input value={note} maxLength={120} onChange={e => setNote(e.target.value)} /></Field><div className="acts"><button className="btn main" onClick={() => { if (run({ t: 'taxBack', id: f.id, note }, 'Sent back.')) setNo(false) }}>Send back</button><button className="btn" onClick={() => setNo(false)}>Cancel</button></div></div>}
-    {who === check && f?.ok && !f.sent && !again && !no && <div className="decide"><h3>After sending it to the tax office</h3><p className="quiet">This program does not send it by itself. Write the number you received.{r.due > 0 ? ` ${birr(r.due)} leaves the bank account of the company.` : ''}</p><Field label="Number from the tax office"><input name="ref" value={ref} maxLength={40} onChange={e => setRef(e.target.value)} /></Field><button className="btn main" onClick={() => run({ t: 'taxSent', id: f.id, ref }, 'Recorded as sent.')}>{r.due > 0 ? 'Record as sent and paid' : 'Record as sent'}</button></div>}
+    {who === check && f?.ok && !f.sent && !again && !no && <div className="decide"><h3>After sending it to the tax office</h3><p className="quiet">This program does not send it by itself. Write the number you received.{r.due > 0 ? ` ${birr(r.due)} leaves the bank account of the company.` : ''}</p>{r.kind !== 'pension' && <Portal />}<Field label="Number from the tax office"><input name="ref" value={ref} maxLength={40} onChange={e => setRef(e.target.value)} /></Field><button className="btn main" onClick={() => run({ t: 'taxSent', id: f.id, ref }, 'Recorded as sent.')}>{r.due > 0 ? 'Record as sent and paid' : 'Record as sent'}</button></div>}
     {r.tables.map(T => <section key={T.name} className="taxt"><h3>{T.name} <em>{T.rows.length}</em></h3>{T.rows.length ? <More list={T.rows} n={6}>{shown => <div className="scroll"><table className="tbl"><thead><tr>{T.head.map((h, i) => <th key={i} className={T.nums.includes(i) ? 'n' : ''}>{h}</th>)}</tr></thead><tbody>{shown.map((row, j) => <tr key={j}>{row.map((c, i) => (i === 0 ? <th key={i}>{/^\d{4}-/.test(String(c)) ? dayLong(String(c)) : c}</th> : <td key={i} className={T.nums.includes(i) ? 'n' : ''}>{typeof c === 'number' ? num(c) : c}</td>))}</tr>)}</tbody></table></div>}</More> : <Empty>Nothing in this month.</Empty>}</section>)}
   </Sheet>
 }

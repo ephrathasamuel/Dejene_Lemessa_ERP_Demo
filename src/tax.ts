@@ -9,6 +9,8 @@ export const TAX: Record<TaxKind, { name: string; about: string; to: string }> =
   wages: { name: 'Income tax of the staff', about: 'Taken from the salaries of the month', to: 'Ministry of Revenues' },
   pension: { name: 'Pension report', about: '7% from the staff, 11% from the company', to: 'Pension fund of private companies' },
 }
+/* The sign in page of the tax office. It answered on 27 December 2026. */
+export const PORTAL = 'https://etax.mor.gov.et'
 export const KINDS_TAX = Object.keys(TAX) as TaxKind[]
 export const SALARY: TaxKind[] = ['wages', 'pension']
 export const maker = (k: TaxKind, d: Div): RoleId => (SALARY.includes(k) ? 'hr' : `acct_${d}` as RoleId)

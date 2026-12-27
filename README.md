@@ -23,8 +23,9 @@ Anyone with the link can change the shared copy, so protect the address or share
 ## Public pages
 * `/catalogue`, `/apartments` and `/membership` need no account. Visitors search products and ask for a quotation, ask about a home, or register for the gym. Limits are in `src/web.ts`, pages in `src/public.tsx`, the staff list in `src/webdesk.tsx`.
 * Photos are in `public/photos`, free samples or the companies' own. Replace a file under the same name to change it. Sources:
-  * rawpixel, CC0: images 5912508 (tap), 5925137 (shower), 5903477 (toilet), 6042971 (basin), 6043329 (tub), 6042774 (suite and tiles)
-  * Golden Palace and No.1 Fitness: tower, lounge, parking, gym, spa, reception and both logos come from goldenpalacere.com through web.archive.org. The client should confirm their use.
+  * rawpixel, CC0: images 5912508 (tap), 5925137 (shower), 5903477 (toilet), 6042971 (basin), 6043329 (tub), 6042774 (suite), 6019082 (tiles)
+  * Unsplash, free license: waiting area, https://unsplash.com/photos/pt0nGH-NvoA. A sample, not a picture of Golden Palace.
+  * Golden Palace and No.1 Fitness: tower, parking, gym, spa, reception and both logos come from goldenpalacere.com through web.archive.org. The client should confirm their use.
   * Trading logo: our own drawing, a placeholder until the client sends the real one (`public/logos/trading-light.png` and `trading-dark.png`).
 
 ## Rules the managers set
@@ -42,7 +43,7 @@ Anyone with the link can change the shared copy, so protect the address or share
 * Shared data `server/`, bundled into `api/state.js` by the build
 * Equipment and its wear `src/assets.ts`, days off `src/leave.ts`, bar codes `src/codes.ts`, attached files `src/files.ts` and `server/api.ts`
 * Attached photos and PDF files are kept in the same store as the shared data, at most 640 KB each, 120 files together, as long as the shared data.
-* Tax reports: rules `src/tax.ts`, page `src/taxes.tsx`, PDF and Excel files `src/taxfile.ts`, `src/pdf.ts`, `src/xlsx.ts`. One person prepares, a second one agrees, then the number of the tax office is written down. Contents and last days follow published summaries (PwC, 2merkato, KPMG); an accountant must compare them with the official forms. The program does not send anything itself.
+* Tax reports: rules `src/tax.ts`, page `src/taxes.tsx`, PDF and Excel files `src/taxfile.ts`, `src/pdf.ts`, `src/xlsx.ts`. One person prepares, a second one agrees, then the number of the tax office is written down. Contents and last days follow published summaries (PwC, 2merkato, KPMG); an accountant must compare them with the official forms. The program does not send anything itself; the page opens the portal of the tax office, https://etax.mor.gov.et (`PORTAL` in `src/tax.ts`).
 * The change of the day `src/days.ts`, page History `src/past.tsx`, sample past `src/seed-days.ts`. Letters for the PDF in `public/fonts` come from IBM Plex Sans and Noto Sans Ethiopic (Open Font License).
 * The rules for days off come from public summaries of Labour Proclamation 1156/2019. The years of use of equipment are samples. Both need a professional check.
 * Invoices, bank lines and certificates are test versions. See "What is sample and what is confirmed" in the demo.

@@ -33,7 +33,7 @@ function Site({ tone, title, lead, children }: { tone: string; title: string; le
     <nav aria-label="Companies">{([['trading', '/catalogue', 'Products'], ['construction', '/apartments', 'Homes'], ['fitness', '/membership', 'Gym and spa']] as const).map(([k, to, n]) => <Link key={k} to={to} aria-current={k === tone ? 'page' : undefined}>{n}</Link>)}</nav>
     <div className="tools"><LangSwitch /><ThemeSwitch /><Link className="btn main" to="/login">Sign in</Link></div></header>
     <main><Link to="/" className="back"><ArrowLeft size={17} />Back</Link><Logo d={tone} /><h1>{title}</h1><p className="lead">{lead}</p>{children}</main>
-    <footer className="foot"><span>Demonstration. Golden Palace and No.1 pictures are their own. Product photos and drawings are samples.</span><Link to="/about" className="lnk">What is sample and what is confirmed</Link></footer></div>
+    <footer className="foot"><span>Demonstration. Golden Palace and No.1 pictures are their own, apart from the waiting area, which is a sample. Product photos and drawings are samples.</span><Link to="/about" className="lnk">What is sample and what is confirmed</Link></footer></div>
 }
 /* Name and phone, the same on every form. The parts above it differ. */
 function Ask({ kind, data, send, ready = true, who, onSent }: { kind: Lead['kind']; data: Record<string, unknown>; send: string; ready?: boolean; who: string; onSent?: () => void }) {
@@ -86,7 +86,7 @@ const HOMES: [number, string, string][] = [[1, '1 bedroom', 'from 86 m²'], [2, 
 export function Apartments() {
   const [beds, setBeds] = useState(1), [floor, setFloor] = useState('any'), [visit, setVisit] = useState(true)
   return <Site tone="construction" title="Homes at Golden Palace" lead="187 homes above Hayahulet, on floors 11 to 27. 102 were available on 24 December 2026.">
-    <div className="shots">{[['tower', 'The building'], ['lounge', 'A place to rest'], ['parking', 'Parking below']].map(([k, n]) => <figure key={k}><Shot k={k} /><figcaption>{n}</figcaption></figure>)}</div>
+    <div className="shots">{[['tower', 'The building'], ['waiting', 'Waiting area, sample picture'], ['parking', 'Parking below']].map(([k, n]) => <figure key={k}><Shot k={k} /><figcaption>{n}</figcaption></figure>)}</div>
     <div className="pform"><div><h2>Which home fits you?</h2><div className="choose">{HOMES.map(([n, x, m]) => <button type="button" key={n} aria-pressed={beds === n} onClick={() => setBeds(n)}><Plan n={n} /><b>{x}</b><small>{m}</small></button>)}</div>
       <dl className="big3"><div><dt>To reserve</dt><dd>5%</dd></div><div><dt>At contract</dt><dd>25%</dd></div><div><dt>The rest</dt><dd>By stage</dd></div></dl><p className="quiet">You pay as the building grows. The payment plan and the drawings are samples until the company confirms them.</p></div>
       <aside className="card"><h2>Ask about a home</h2><Field label="Floor"><Pick label="Floor" value={floor} onChange={setFloor} items={FLOORS} /></Field><label className="check"><input type="checkbox" checked={visit} onChange={e => setVisit(e.target.checked)} />I want to visit the building</label><Ask kind="home" data={{ beds, floor, visit }} send="Send the enquiry" who="The sales team" /></aside></div>

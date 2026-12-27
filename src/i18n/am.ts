@@ -4178,6 +4178,12 @@ VAT, tax held back, income tax of the staff and pension, filled from the books.|
 The contents and last days follow published summaries, not the official form.|ይዘቱና የመጨረሻ ቀኖቹ የታተሙ ማጠቃለያዎችን ይከተላሉ እንጂ ይፋዊውን ቅጽ አይደለም።
 The pension date is the earlier of two published dates.|የጡረታው ቀን ከሁለት የታተሙ ቀኖች ቀዳሚው ነው።
 All tax numbers are samples.|ሁሉም የግብር መለያዎች ናሙና ናቸው።
+Waiting area|የእንግዳ መቆያ ቦታ
+Waiting area, sample picture|የእንግዳ መቆያ ቦታ፣ የናሙና ፎቶ
+Golden Palace and No.# pictures are their own, apart from the waiting area, which is a sample.|የጎልደን ፓላስ እና የNo.# ፎቶዎች የራሳቸው ናቸው፤ የእንግዳ መቆያው ፎቶ ግን ናሙና ነው።
+Open the tax office portal|የግብር ቢሮውን ድረ ገጽ ክፈት
+The waiting area is a free sample from Unsplash, not a picture of the building.|የእንግዳ መቆያው ፎቶ ከUnsplash የተወሰደ ነፃ ናሙና ነው፤ የሕንፃው ፎቶ አይደለም።
+A button opens the portal of the tax office, the figures are typed in there.|አንድ ቁልፍ የግብር ቢሮውን ድረ ገጽ ይከፍታል፤ ቁጥሮቹ እዚያ ይጻፋሉ።
 `
 export const D: Record<string, string> = {}
 for (const l of TEXT.split('\n')) { const i = l.indexOf('|'); if (i > 0) D[l.slice(0, i)] = l.slice(i + 1) }

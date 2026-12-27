@@ -52,23 +52,23 @@ export function Landing() {
       <section id="construction" className="sec t-construction flip"><div className="stext"><Logo d="construction" /><h2>Golden Palace Real Estate</h2><p className="lead">187 homes above Hayahulet, on floors 11 to 27.</p>
         <dl className="big3"><div><dt>Available</dt><dd>102</dd></div><div><dt>Reserved</dt><dd>50</dd></div><div><dt>Sold</dt><dd>35</dd></div></dl>
         <ul className="goods"><li><b>1 bedroom</b><span>from 86 m²</span></li><li><b>3 bedrooms</b><span>up to 165 m²</span></li><li><b>First payment</b><span>5% of the price</span></li><li><b>Golden Expo</b><span>31 December 2026 to 3 January 2027</span></li></ul><Link className="btn main big" to="/apartments">Ask about a home<ArrowRight size={18} /></Link></div>
-        <Tower /><Doors rows={[['tower', 'The building', '/apartments'], ['lounge', 'A place to rest', '/apartments'], ['parking', 'Parking below', '/apartments']]} /></section>
+        <Tower /><Doors rows={[['tower', 'The building', '/apartments'], ['waiting', 'Waiting area', '/apartments'], ['parking', 'Parking below', '/apartments']]} /></section>
       <section id="fitness" className="sec t-fitness"><div className="stext"><Logo d="fitness" /><h2>No.1 Fitness and Spa</h2><p className="lead">Train hard, then choose your temperature. In Semit 72 since 2022.</p>
         <ul className="goods"><li><b>Train</b><span>Gym, spin, aerobics and personal training</span></li><li><b>Rest</b><span>Sauna, steam, Jacuzzi, ice bath, Moroccan bath, hammam and massage</span></li><li><b>Follow up</b><span>Trainers check each member again every four to six weeks</span></li></ul><Link className="btn main big" to="/membership">Become a member<ArrowRight size={18} /></Link></div>
         <Heat /><Doors rows={[['reception', 'Reception', '/membership'], ['gym', 'Gym', '/membership'], ['spa', 'Spa', '/membership']]} /></section>
       <section id="portal" className="portal"><div><h2>One system behind the group</h2><p className="lead">Each unit has its own workspace. Requests go up, decisions come down, and the books of the three companies are compared every day.</p></div>
         <ul>{UNITS.map(k => { const { I, name, line } = DOOR[k]; return <li key={k}><Link to={'/login?unit=' + k} className={'t-' + k}><i><I size={24} strokeWidth={1.7} /></i><span><b>{name}</b><small>{line}</small></span><ArrowRight size={20} /></Link></li> })}</ul></section>
     </main>
-    <footer className="foot"><span>Demonstration. Company facts come from public pages, 24 December 2026. Golden Palace and No.1 pictures are their own. Product photos are samples.</span><Link to="/about" className="lnk">What is sample and what is confirmed</Link></footer>
+    <footer className="foot"><span>Demonstration. Company facts come from public pages, 24 December 2026. Golden Palace and No.1 pictures are their own, apart from the waiting area, which is a sample. Product photos are samples.</span><Link to="/about" className="lnk">What is sample and what is confirmed</Link></footer>
   </div>
 }
 
 /* Photos that open the page behind them. */
 const Doors = ({ rows }: { rows: string[][] }) => <div className="shots">{rows.map(([k, n, to]) => <Link key={k} to={to}><Shot k={k} /><span>{n}<ArrowRight size={17} /></span></Link>)}</div>
-/* Pipe ends beside each other at one scale. */
+/* Pipe ends at one scale: the small ones above, the two large ones below. */
 function Pipes() {
-  const P: [number, string, number][] = [[20, 'PPR', 0.17], [25, 'PPR', 0.17], [32, 'PPR', 0.17], [50, 'UPVC', 0.06], [63, 'HDPE', 0.1], [110, 'UPVC', 0.05]], K = 1.55; let x = 4
-  return <figure className="fig pipes"><svg viewBox="0 0 560 220" role="img" aria-label="Six common pipe sizes drawn at one scale, from 20 to 110 millimetres">{P.map(([d, m, w], i) => { const r = d * K / 2, cx = x + r; x += r * 2 + 16; return <g key={d}><circle cx={cx} cy={176 - r} r={r - r * w} className={'m-' + m} strokeWidth={r * w * 2} style={{ animationDelay: i * 70 + 'ms' }} /><text x={cx} y={198} textAnchor="middle">{d}</text></g> })}</svg>
+  const P: [number, string, number, number][][] = [[[20, 'PPR', 0.17, 60], [25, 'PPR', 0.17, 158], [32, 'PPR', 0.17, 272], [50, 'UPVC', 0.06, 420]], [[63, 'HDPE', 0.1, 114], [110, 'UPVC', 0.05, 358]]], base = [134, 440], K = 2.35
+  return <figure className="fig pipes"><svg viewBox="0 0 500 470" role="img" aria-label="Six common pipe sizes drawn at one scale, from 20 to 110 millimetres">{P.map((row, j) => row.map(([d, m, w, cx], i) => { const r = d * K / 2; return <g key={d}><circle cx={cx} cy={base[j] - r} r={r - r * w} className={'m-' + m} strokeWidth={r * w * 2} style={{ animationDelay: (j * 4 + i) * 70 + 'ms' }} /><text x={cx} y={base[j] + 23} textAnchor="middle">{d}</text></g> }))}</svg>
     <figcaption>Common sizes at one scale, in millimetres. <span><i className="m-PPR" />PPR</span><span><i className="m-HDPE" />HDPE</span><span><i className="m-UPVC" />UPVC</span></figcaption></figure>
 }
 /* A cut through the building: 17 floors of 11 homes, the lower floors, the ground and four basements. */
@@ -79,7 +79,8 @@ function Tower() {
       <rect x={20} y={361} width={380} height={2} className="land" />{Array.from({ length: 4 }, (_, i) => <rect key={'b' + i} x={78} y={369 + i * 14} width={267} height={10.5} rx={2.5} className="base" />)}<text x={66} y={400} textAnchor="end">4 below</text></svg>
     <figcaption>One window is one home. The colours show how many, not which ones. <span><i className="sold" />Sold</span><span><i className="res" />Reserved</span><span><i className="free" />Available</span></figcaption></figure>
 }
+/* One colour family from light to deep, because the figures are one scale from cool to hot. */
 function Heat() {
-  const T: [string, number, string][] = [['Ice bath', 10, '#5b9bd8'], ['Jacuzzi', 38, '#3fa79a'], ['Steam', 45, '#c9a04a'], ['Hammam', 48, '#d58a45'], ['Sauna', 80, '#cf5f45']]
-  return <figure className="fig heat"><ul>{T.map(([n, d, c]) => <li key={n}><b translate="no">{d}°</b><i style={{ height: d * 2.6, background: c }} /><span>{n}</span></li>)}</ul><figcaption>Typical temperatures in °C. The spa sets its own.</figcaption></figure>
+  const T: [string, number][] = [['Ice bath', 10], ['Jacuzzi', 38], ['Steam', 45], ['Hammam', 48], ['Sauna', 80]]
+  return <figure className="fig heat"><ul>{T.map(([n, d], i) => <li key={n}><b translate="no">{d}°</b><i className={'h' + i} style={{ height: `calc(var(--tall) * ${d / 80})` }} /><span>{n}</span></li>)}</ul><figcaption>Typical temperatures in °C. The spa sets its own.</figcaption></figure>
 }
