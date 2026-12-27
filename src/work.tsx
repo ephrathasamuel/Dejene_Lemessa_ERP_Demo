@@ -15,7 +15,7 @@ export const PS: Record<Paper['status'], ['info' | 'warn' | 'good' | 'mute', str
 const Dot = ({ d }: { d: Div }) => <i className="dot" style={{ background: DIV[d].color }} />
 
 /* ---------- The bookkeeper of one company: many papers, few movements ---------- */
-interface Row { div: Div; kind: 'goods' | 'service'; doc: string; party: string; what: string; net: number | ''; vat: boolean; tin: boolean }
+interface Row { div: Div; kind: 'goods' | 'service'; doc: string; party: string; what: string; net: number | ''; vat: boolean; tin: boolean; tno?: string }
 const blank = (r: { div: Div } & Partial<Row>): Row => ({ div: r.div, kind: r.kind || 'goods', doc: '', party: '', what: '', net: '', vat: r.vat ?? true, tin: true })
 const gross = (r: Row) => { const n = Number(r.net) || 0; return n + (r.vat ? Math.round(n * 0.15) : 0) }
 const SAMPLE: Record<Div, Omit<Row, 'tin' | 'div'>[]> = {
@@ -31,20 +31,20 @@ function Cells({ r, set }: { r: Row; set: (x: Partial<Row>) => void }) {
     <label><span>Kind</span><Pick label="Kind" value={r.kind} onChange={v => set({ kind: v as Row['kind'] })} items={[['goods', 'Goods'], ['service', 'Service']]} /></label>
     <label><span>Before VAT</span><Num value={r.net} min={1} onChange={n => set({ net: n })} /></label>
     <label className="tick"><span>VAT</span><input type="checkbox" checked={r.vat} onChange={e => set({ vat: e.target.checked })} /></label>
-    <label className="tick"><span>Tax number</span><input type="checkbox" checked={r.tin} onChange={e => set({ tin: e.target.checked })} /></label>
+    <label><span>Tax number</span><input name="tno" inputMode="numeric" maxLength={10} title="Empty means the supplier has no tax number" value={r.tno || ''} onChange={e => { const v = e.target.value.replace(/\D/g, ''); set({ tno: v, tin: v.length > 0 }) }} /></label>
   </>
 }
 export function Entry() {
   const { s, who, run } = useApp(), div = role(who!).div as Div, [rows, setRows] = useState<Row[]>([blank({ div })]), [total, setTotal] = useState<number | ''>(''), [fix, setFix] = useState<string | null>(null), box = useRef<HTMLDivElement>(null), jump = useRef(false)
   const used = rows.filter(r => r.doc || r.party || r.what || r.net), sum = used.reduce((a, r) => a + gross(r), 0), off = (Number(total) || 0) - sum, set = (i: number, x: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? learn({ ...r, ...x }, x) : r)))
   /* A known supplier brings the rest of the line, exactly as it was written last time. */
-  const past = s.papers.filter(p => p.div === div && p.kind !== 'wages'), often = [...new Map(past.map(p => [p.party, p])).values()].slice(0, 6), learn = (r: Row, x: Partial<Row>): Row => { const p = x.party && !r.what ? past.find(v => v.party.toLowerCase() === x.party!.trim().toLowerCase()) : undefined; return p ? { ...r, what: p.what, kind: p.kind === 'service' ? 'service' : 'goods', vat: p.vat > 0, tin: p.tin } : r }
-  const again = (p: Paper) => { const r = { ...blank({ div }), party: p.party, what: p.what, kind: (p.kind === 'service' ? 'service' : 'goods') as Row['kind'], vat: p.vat > 0, tin: p.tin }, l = rows[rows.length - 1]; jump.current = true; setRows(l.doc || l.party || l.what || l.net ? [...rows, r] : [...rows.slice(0, -1), r]) }
+  const past = s.papers.filter(p => p.div === div && p.kind !== 'wages'), often = [...new Map(past.map(p => [p.party, p])).values()].slice(0, 6), learn = (r: Row, x: Partial<Row>): Row => { const p = x.party && !r.what ? past.find(v => v.party.toLowerCase() === x.party!.trim().toLowerCase()) : undefined; return p ? { ...r, what: p.what, kind: p.kind === 'service' ? 'service' : 'goods', vat: p.vat > 0, tin: p.tin, tno: p.tno } : r }
+  const again = (p: Paper) => { const r = { ...blank({ div }), party: p.party, what: p.what, kind: (p.kind === 'service' ? 'service' : 'goods') as Row['kind'], vat: p.vat > 0, tin: p.tin, tno: p.tno }, l = rows[rows.length - 1]; jump.current = true; setRows(l.doc || l.party || l.what || l.net ? [...rows, r] : [...rows.slice(0, -1), r]) }
   const file = s.slips.filter(x => !x.filed && TILLS[x.loc].div === div), mine = s.papers.filter(p => p.by === who), back = mine.filter(p => p.status === 'returned'), today = mine.filter(p => dayKey(p.at) === s.day && p.status !== 'returned'), p = s.papers.find(x => x.id === fix)
   const add = () => { jump.current = true; setRows([...rows, blank(rows[rows.length - 1])]) }
   useEffect(() => { if (!jump.current) return; jump.current = false; const all = box.current?.querySelectorAll<HTMLInputElement>('input[name=doc]'); all?.[all.length - 1]?.focus() }, [rows.length])
   const key = (e: React.KeyboardEvent, i: number) => { if (e.key !== 'Enter' || (e.target as HTMLElement).tagName !== 'INPUT') return; e.preventDefault(); if (i === rows.length - 1) { if (rows[i].doc) add() } else box.current?.querySelectorAll<HTMLInputElement>('input[name=doc]')[i + 1]?.focus() }
-  return <Page title="Paper entry" tone={div} sub={`${DIV[div].name}. Enter opens the next line.`} right={<button className="btn" onClick={() => { const x = SAMPLE[div].map(v => ({ ...v, div, tin: true })); setRows(x); setTotal(x.reduce((a, r) => a + gross(r), 0)) }}>Fill sample papers</button>}>
+  return <Page title="Paper entry" tone={div} sub={`${DIV[div].name}. Enter opens the next line.`} right={<button className="btn" onClick={() => { const x = SAMPLE[div].map((v, i) => ({ ...v, div, tin: true, tno: s.papers.find(p => p.party === v.party && p.tno)?.tno || '000000065' + i })); setRows(x); setTotal(x.reduce((a, r) => a + gross(r), 0)) }}>Fill sample papers</button>}>
     {back.length > 0 && <section className="turn"><h2>Sent back <em>{back.length}</em></h2><ul>{back.map(x => <li key={x.id}><button onClick={() => setFix(x.id)}><span><b>{x.party}, {x.doc}</b><small>{x.note}</small></span><i>Correct it<ArrowRight size={15} /></i></button></li>)}</ul></section>}
     <div className="chips often"><span>Suppliers you use often</span>{often.map(p => <button key={p.party} type="button" onClick={() => again(p)}>{p.party}</button>)}</div>
     <section className="card typed"><div className="tgrid" ref={box}><div className="thead" aria-hidden="true">{['Paper number', 'Supplier', 'What for', 'Kind', 'Before VAT', 'VAT', 'Tax number', 'Total'].map(x => <span key={x}>{x}</span>)}<span /></div>
@@ -58,7 +58,7 @@ export function Entry() {
   </Page>
 }
 function Fix({ p, onClose }: { p: Paper; onClose: () => void }) {
-  const { run } = useApp(), [r, setR] = useState<Row>({ div: p.div, kind: p.kind === 'service' ? 'service' : 'goods', doc: p.doc, party: p.party, what: p.what, net: p.net, vat: p.vat > 0, tin: p.tin })
+  const { run } = useApp(), [r, setR] = useState<Row>({ div: p.div, kind: p.kind === 'service' ? 'service' : 'goods', doc: p.doc, party: p.party, what: p.what, net: p.net, vat: p.vat > 0, tin: p.tin, tno: p.tno })
   return <Sheet title={`Correct paper ${p.doc}`} onClose={onClose}><p className="note"><CircleAlert size={16} />{p.note}</p><div className="stackf"><Cells r={r} set={x => setR({ ...r, ...x })} /></div><div className="rtop"><span className="quiet">Total with VAT</span><b className="big">{birr(gross(r))}</b></div><button className="btn main" onClick={() => { if (run({ t: 'paperFix', id: p.id, rows: [{ ...r, net: Number(r.net) }] }, 'Corrected and sent again.')) onClose() }}>Send again</button></Sheet>
 }
 const PaperLine = ({ p }: { p: Paper }) => <li><span><b><Dot d={p.div} />{p.party}</b><small>{p.what}, {p.doc}</small></span><b>{birr(p.net + p.vat)}</b><span className="rtag"><Tag k={PS[p.status][0]}>{PS[p.status][1]}</Tag></span><TrailLink id={p.id} /></li>

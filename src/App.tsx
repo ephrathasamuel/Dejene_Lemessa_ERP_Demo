@@ -21,6 +21,8 @@ import { Guide, wish } from './guide'
 import { Accounts, Bank, Invoices, Payroll } from './office'
 import { Equipment } from './equipment'
 import { DaysOff } from './daysoff'
+import { Taxes } from './taxes'
+import { History } from './past'
 import { Landing } from './landing'
 import { Rules } from './rulebook'
 import { pagesOf } from './control'
@@ -32,20 +34,20 @@ import { ThemeSwitch } from './theme'
 /* Six places at most. Each opens with its own few tabs, so nobody reads a long menu. */
 const GROUPS: { id: string; name: string; I: LucideIcon; pages: [string, string][] }[] = [
   { id: 'home', name: 'Overview', I: Network, pages: [['/central', 'Group overview'], ['/head', 'My company']] },
-  { id: 'requests', name: 'Requests', I: Inbox, pages: [['/approvals', 'Approvals'], ['/tasks', 'Instructions'], ['/leave', 'Days off'], ['/control', 'Rules and targets'], ['/trail', 'Paper trail'], ['/audit', 'Activity record']] },
-  { id: 'money', name: 'Money', I: Landmark, pages: [['/fin', 'Money today'], ['/till', 'Cash desk'], ['/desk', 'My desk'], ['/entry', 'Paper entry'], ['/finance', 'Group finance'], ['/accounts', 'Accounts'], ['/payroll', 'Payroll'], ['/invoices', 'Invoices'], ['/bank', 'Bank'], ['/assets', 'Equipment']] },
+  { id: 'requests', name: 'Requests', I: Inbox, pages: [['/approvals', 'Approvals'], ['/tasks', 'Instructions'], ['/leave', 'Days off'], ['/control', 'Rules and targets'], ['/trail', 'Paper trail'], ['/history', 'History'], ['/audit', 'Activity record']] },
+  { id: 'money', name: 'Money', I: Landmark, pages: [['/fin', 'Money today'], ['/till', 'Cash desk'], ['/desk', 'My desk'], ['/entry', 'Paper entry'], ['/finance', 'Group finance'], ['/accounts', 'Accounts'], ['/payroll', 'Payroll'], ['/taxes', 'Tax reports'], ['/invoices', 'Invoices'], ['/bank', 'Bank'], ['/assets', 'Equipment']] },
   { id: 'trading', name: 'Trading', I: Boxes, pages: [['/floor', 'Showroom 1'], ['/collect', 'Collection'], ['/trading', 'Today'], ['/orders', 'Orders'], ['/dispatch', 'Warehouse gate'], ['/inventory', 'Inventory'], ['/stock', 'Stock'], ['/imports', 'Imports'], ['/sales', 'Sales and cash']] },
   { id: 'construction', name: 'Construction', I: Building2, pages: [['/crewplan', 'Teams'], ['/measure', 'Measuring'], ['/buy', 'Buying'], ['/homes', 'Buyers'], ['/project', 'Project cost'], ['/units', 'Apartments'], ['/site', 'Site'], ['/sitestore', 'Site store'], ['/attendance', 'Attendance']] },
   { id: 'fitness', name: 'Fitness', I: Dumbbell, pages: [['/shift', 'The shift'], ['/rounds', 'My rounds'], ['/members', 'Members'], ['/spa', 'Spa and classes'], ['/coach', 'My members'], ['/room', 'My treatments']] },
 ]
-const PAGES: Record<string, () => React.ReactElement> = { '/central': Central, '/control': Rules, '/approvals': Approvals, '/tasks': Tasks, '/finance': Finance, '/audit': Audit, '/accounts': Accounts, '/assets': Equipment, '/leave': DaysOff, '/payroll': Payroll, '/invoices': Invoices, '/bank': Bank, '/trading': Trading, '/imports': Imports, '/stock': Stock, '/sales': Sales, '/project': Project, '/site': Site, '/units': Units, '/members': Members, '/spa': Spa, '/entry': Entry, '/desk': Desk, '/till': Till, '/sitestore': SiteStore, '/attendance': Attendance, '/coach': Coach, '/room': Room, '/head': Head, '/fin': Fin, '/trail': Trail, '/collect': Collect, '/floor': Floor, '/measure': Measure, '/crewplan': CrewPlan, '/buy': Buying, '/homes': Homes, '/shift': Shift, '/rounds': Rounds, '/orders': Orders, '/dispatch': Dispatch, '/inventory': Inventory }
+const PAGES: Record<string, () => React.ReactElement> = { '/central': Central, '/control': Rules, '/approvals': Approvals, '/tasks': Tasks, '/finance': Finance, '/audit': Audit, '/accounts': Accounts, '/assets': Equipment, '/leave': DaysOff, '/payroll': Payroll, '/taxes': Taxes, '/history': History, '/invoices': Invoices, '/bank': Bank, '/trading': Trading, '/imports': Imports, '/stock': Stock, '/sales': Sales, '/project': Project, '/site': Site, '/units': Units, '/members': Members, '/spa': Spa, '/entry': Entry, '/desk': Desk, '/till': Till, '/sitestore': SiteStore, '/attendance': Attendance, '/coach': Coach, '/room': Room, '/head': Head, '/fin': Fin, '/trail': Trail, '/collect': Collect, '/floor': Floor, '/measure': Measure, '/crewplan': CrewPlan, '/buy': Buying, '/homes': Homes, '/shift': Shift, '/rounds': Rounds, '/orders': Orders, '/dispatch': Dispatch, '/inventory': Inventory }
 
 const LINK: Record<string, [string, string]> = { checking: ['Connecting', 'Looking for the shared copy'], shared: ['Shared, live', 'Everybody on this address sees the same data'], device: ['This device only', 'Changes stay in this browser'], lost: ['No connection', 'Changes are not saved until it returns'] }
 const Toast = () => { const { toast } = useApp(); return toast && <div className={'toast' + (toast.bad ? ' bad' : '')} role={toast.bad ? 'alert' : 'status'} key={toast.n}>{toast.text}</div> }
 
 function Shell() {
   const { s, who, link } = useApp(), loc = useLocation(), [acc, setAcc] = useState(false), [guide, setGuide] = useState(false)
-  useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
+  useEffect(() => { window.scrollTo(0, 0); const a = document.querySelector<HTMLElement>('.tabs .active'), n = a?.parentElement; if (a && n) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2 }, [loc.pathname, who])
   if (loc.pathname === '/about') return <div className="solo"><About /></div>
   const open = { '/catalogue': Catalogue, '/apartments': Apartments, '/membership': Membership }[loc.pathname]; if (open) { const P = open; return <P /> }
   if (!who) return loc.pathname === '/' ? <Landing /> : loc.pathname === '/login' ? <><Login /><Toast /></> : <Navigate to={wish.as ? '/login?as=' + wish.as : '/login'} replace state={{ next: wish.as ? wish.next : loc.pathname + loc.search }} />

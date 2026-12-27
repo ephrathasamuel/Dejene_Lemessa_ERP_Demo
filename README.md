@@ -12,7 +12,7 @@ Clickable demonstration with sample data. Three divisions under one central mana
 3. For shared data, open Storage in the Vercel project, add an Upstash Redis store and connect it. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Deploy again.
 4. The top bar should say "Shared, live". Without the store it says "This device only" and still works.
 
-Anyone with the link can change the shared copy, so protect the address or share it with care. The data starts fresh each morning.
+Anyone with the link can change the shared copy, so protect the address or share it with care. The data goes on from day to day. The Chief Executive Officer can start it again with fresh samples, and so does a new version that changes the shape of the data (`v` in `src/seed.ts`). Details stay for at least three months; if nobody changes anything for 100 days the store removes the copy.
 
 ## Signing in
 * 50 jobs in central management and three companies. Each person first chooses the company they work for, then signs in. An account of another company is refused.
@@ -41,6 +41,8 @@ Anyone with the link can change the shared copy, so protect the address or share
 * CSV files `src/csv.tsx`, accounts `src/auth.ts`
 * Shared data `server/`, bundled into `api/state.js` by the build
 * Equipment and its wear `src/assets.ts`, days off `src/leave.ts`, bar codes `src/codes.ts`, attached files `src/files.ts` and `server/api.ts`
-* Attached photos and PDF files are kept in the same store as the shared data, at most 640 KB each and two days.
+* Attached photos and PDF files are kept in the same store as the shared data, at most 640 KB each, 120 files together, as long as the shared data.
+* Tax reports: rules `src/tax.ts`, page `src/taxes.tsx`, PDF and Excel files `src/taxfile.ts`, `src/pdf.ts`, `src/xlsx.ts`. One person prepares, a second one agrees, then the number of the tax office is written down. Contents and last days follow published summaries (PwC, 2merkato, KPMG); an accountant must compare them with the official forms. The program does not send anything itself.
+* The change of the day `src/days.ts`, page History `src/past.tsx`, sample past `src/seed-days.ts`. Letters for the PDF in `public/fonts` come from IBM Plex Sans and Noto Sans Ethiopic (Open Font License).
 * The rules for days off come from public summaries of Labour Proclamation 1156/2019. The years of use of equipment are samples. Both need a professional check.
 * Invoices, bank lines and certificates are test versions. See "What is sample and what is confirmed" in the demo.

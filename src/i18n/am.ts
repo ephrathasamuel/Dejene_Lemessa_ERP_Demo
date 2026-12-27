@@ -4033,12 +4033,165 @@ Two rowing machines|ሁለት የመቅዘፊያ ማሽኖች
 Your own days and the people who report to you|የእርስዎ ቀናትና ሠራተኞችዎ
 Answered.|ተመልሷል።
 Place # #|ቦታ # #
+Tax reports|የግብር ሪፖርቶች
+# companies, last day #|# ኩባንያዎች፣ የመጨረሻ ቀን #
+Trading, last day #|ንግድ፣ የመጨረሻ ቀን #
+Construction, last day #|ግንባታ፣ የመጨረሻ ቀን #
+Fitness, last day #|ፊትነስ፣ የመጨረሻ ቀን #
+History|ያለፉ ቀናት
+VAT report|የተ.እ.ታ ሪፖርት
+Income tax of the staff|የሠራተኞች የገቢ ግብር
+Pension report|የጡረታ ሪፖርት
+VAT on sales less VAT on purchases|የሽያጭ ተ.እ.ታ ሲቀነስ የግዢ ተ.እ.ታ
+# of large bills, # without a tax number|ከትልልቅ ደረሰኞች #፣ የግብር መለያ ከሌለ #
+Taken from the salaries of the month|ከወሩ ደመወዝ የተወሰደ
+# from the staff, # from the company|# ከሠራተኛው፣ # ከኩባንያው
+Ministry of Revenues|የገቢዎች ሚኒስቴር
+Pension fund of private companies|የግል ድርጅቶች ሠራተኞች የጡረታ ፈንድ
+Filled from the books and the paid salaries.|ከሒሳብ መዝገቡና ከተከፈለው ደመወዝ የተሞላ።
+Download all|ሁሉንም አውርድ
+All reports are downloaded.|ሁሉም ሪፖርቶች ወርደዋል።
+The download did not work. Try again.|ማውረዱ አልተሳካም። እንደገና ይሞክሩ።
+Still to pay|ገና የሚከፈል
+So far, the month is running|እስካሁን፣ ወሩ አላለቀም
+# of # not sent|ከ#2 ውስጥ #1 አልተላከም
+Send before the end of|የሚላክበት የመጨረሻ ቀን
+All sent|ሁሉም ተልኳል
+Already passed|ቀኑ አልፏል
+Month|ወር
+Sent on #|የተላከው #
+Last day #|የመጨረሻ ቀን #
+# carried forward|# ወደ ቀጣይ ወር ተላልፏል
+Nothing to pay|የሚከፈል የለም
+Month is running|ወሩ አላለቀም
+Something is missing|የጎደለ አለ
+Not prepared|አልተዘጋጀም
+Waits for a second person|ሁለተኛ ሰው ይጠብቃል
+The figures and files are ready to copy into the tax office portal. Its own form may ask for more, so compare the first report with your tax advisor.|ቁጥሮቹና ፋይሎቹ ወደ ግብር ቢሮው ድረ ገጽ ለመገልበጥ ዝግጁ ናቸው። የቢሮው ቅጽ ተጨማሪ ሊጠይቅ ስለሚችል የመጀመሪያውን ሪፖርት ከግብር አማካሪዎ ጋር ያመሳክሩ።
+Prepares it|ያዘጋጃል
+Agrees to it|ይስማማል
+Sends and pays it|ይልካል፣ ይከፍላል
+Prepared, # #|ተዘጋጅቷል፣ # #
+Agreed, # #|ተስማምቷል፣ # #
+Says draft until the second person agrees|ሁለተኛው ሰው እስኪስማማ ረቂቅ ይላል
+A figure changed after the report was prepared. It has to be prepared again.|ሪፖርቱ ከተዘጋጀ በኋላ አንድ ቁጥር ተቀይሯል። እንደገና መዘጋጀት አለበት።
+Prepare the report|ሪፖርቱን አዘጋጅ
+Prepared. The second person can look at it now.|ተዘጋጅቷል። ሁለተኛው ሰው አሁን ሊያየው ይችላል።
+Agreed. It can be sent now.|ተስማምተዋል። አሁን መላክ ይቻላል።
+After sending it to the tax office|ለግብር ቢሮው ከላኩ በኋላ
+This program does not send it by itself. Write the number you received.|ይህ ፕሮግራም ራሱ አይልክም። የተቀበሉትን ቁጥር ይጻፉ።
+Number from the tax office|ከግብር ቢሮው የተሰጠ ቁጥር
+Number of the tax office|የግብር ቢሮው ቁጥር
+Recorded as sent.|እንደተላከ ተመዝግቧል።
+Record as sent and paid|እንደተላከና እንደተከፈለ መዝግብ
+Record as sent|እንደተላከ መዝግብ
+Nothing in this month.|በዚህ ወር ምንም የለም።
+The tax number is saved.|የግብር መለያው ተቀምጧል።
+Sales with VAT|ተ.እ.ታ ያለባቸው ሽያጮች
+Purchases with VAT|ተ.እ.ታ ያለባቸው ግዢዎች
+VAT on sales|የሽያጭ ተ.እ.ታ
+Purchases before VAT|ግዢ ከተ.እ.ታ በፊት
+VAT on purchases|የግዢ ተ.እ.ታ
+Brought forward from the month before|ካለፈው ወር የመጣ
+VAT to pay|የሚከፈል ተ.እ.ታ
+Carried forward to the next month|ወደ ቀጣይ ወር የሚተላለፍ
+Suppliers and papers|አቅራቢዎችና ደረሰኞች
+Bought before VAT|የተገዛው ከተ.እ.ታ በፊት
+Tax to pay|የሚከፈል ግብር
+Taxed pay|ግብር የሚከፈልበት ደመወዝ
+Transport, not taxed|የትራንስፖርት አበል፣ ግብር የሌለበት
+Pay counted for the pension|ለጡረታ የታሰበ ደመወዝ
+From the staff, #|ከሠራተኞች፣ #
+From the company, #|ከኩባንያው፣ #
+Pension to pay|የሚከፈል ጡረታ
+Staff #|ሠራተኛ #
+Company #|ኩባንያ #
+Both|ሁለቱም
+Customs office|ጉምሩክ
+Daily sales|የዕለት ሽያጭ
+Sales of the day, all showrooms|የዕለቱ ሽያጭ፣ ሁሉም ማሳያ ክፍሎች
+Memberships and spa of the day|የዕለቱ አባልነትና ስፓ
+Customs, shipment #|ጉምሩክ፣ ጭነት #
+Showroom and credit receipts|የማሳያ ክፍልና የብድር ገቢ
+Memberships and spa|አባልነትና ስፓ
+Payments|ክፍያዎች
+Guards, the month before|ጥበቃ፣ ያለፈው ወር
+Trucks to the showrooms|ጭነት ወደ ማሳያ ክፍሎች
+Price lists|የዋጋ ዝርዝሮች
+Cement, # bags|ሲሚንቶ፣ # ከረጢት
+Crane, monthly check|ክሬን፣ ወርሃዊ ምርመራ
+Night guard of the yard|የግቢው የሌሊት ጥበቃ
+Towels, four weeks|ፎጣ፣ አራት ሳምንት
+Mats and small weights|ምንጣፎችና ትናንሽ ክብደቶች
+This month is still running. The report can be prepared when it is over.|ይህ ወር ገና አላለቀም። ሪፖርቱ ወሩ ሲያልቅ ይዘጋጃል።
+The tax number of the company is missing.|የኩባንያው የግብር መለያ ቁጥር ጎድሏል።
+The salaries of this month are not paid yet.|የዚህ ወር ደመወዝ ገና አልተከፈለም።
+# invoices of this month are not registered yet.|የዚህ ወር # ደረሰኞች ገና አልተመዘገቡም።
+# came from home buyers without VAT. Ask your tax advisor if that is right.|# ከቤት ገዢዎች ያለ ተ.እ.ታ ገብቷል። ትክክል መሆኑን የግብር አማካሪዎን ይጠይቁ።
+Some tax numbers are samples. The report says so until the real ones are written.|አንዳንድ የግብር መለያዎች ናሙና ናቸው። እውነተኞቹ እስኪጻፉ ድረስ ሪፖርቱ ይህንን ይገልጻል።
+Sample data. Not for the tax office.|የናሙና መረጃ። ለግብር ቢሮ አይደለም።
+sample|ናሙና
+missing|የለም
+to|እስከ
+Draft, not agreed yet|ረቂቅ፣ ገና አልተስማሙበትም
+Prepared, not agreed yet|ተዘጋጅቷል፣ ገና አልተስማሙበትም
+Agreed, ready to send|ተስማምተውበታል፣ ለመላክ ዝግጁ
+Summary|ማጠቃለያ
+Prepared by|ያዘጋጀው
+Agreed by|የተስማማው
+Signature and stamp|ፊርማና ማኅተም
+Look back at any day. The records stay for at least three months.|ማንኛውንም ቀን መለስ ብለው ይመልከቱ። መዝገቦቹ ቢያንስ ሦስት ወር ይቆያሉ።
+What you did on earlier days.|ባለፉት ቀናት የሠሩት።
+Which days|የትኞቹ ቀናት
+Choose days|ቀናት ይምረጡ
+Money in|የገባ ገንዘብ
+Money out|የወጣ ገንዘብ
+Steps by the staff|የሠራተኞች ሥራዎች
+Steps|ሥራዎች
+# steps|# ሥራዎች
+# step|# ሥራ
+Money in, day by day|የገባ ገንዘብ፣ በየቀኑ
+the best day|ከፍተኛው ቀን
+Nothing happened on these days.|በእነዚህ ቀናት ምንም አልተሠራም።
+No money moved.|ገንዘብ አልተንቀሳቀሰም።
+No steps on this day.|በዚህ ቀን ምንም አልተሠራም።
+Cash counted|የተቆጠረ ገንዘብ
+Everything that is still open in the books, all months together.|በሒሳቡ ገና ያልተዘጋው ሁሉ፣ የሁሉም ወራት በአንድ ላይ።
+Balances brought in|የመጡ መነሻ ሒሳቦች
+No invoices yet. A sale or a renewal makes the first one.|እስካሁን ደረሰኝ የለም። ሽያጭ ወይም እድሳት የመጀመሪያውን ይፈጥራል።
+Empty means the supplier has no tax number|ባዶ ከሆነ አቅራቢው የግብር መለያ የለውም
+Choose a report.|ሪፖርት ይምረጡ።
+This report was already sent.|ይህ ሪፖርት ተልኳል።
+This report is already prepared.|ይህ ሪፖርት ተዘጋጅቷል።
+This report does not wait for you.|ይህ ሪፖርት እርስዎን አይጠብቅም።
+Agree to the report first.|መጀመሪያ በሪፖርቱ ይስማሙ።
+Write the number the tax office gave you.|ግብር ቢሮው የሰጠዎትን ቁጥር ይጻፉ።
+Send the report of the earlier month first.|መጀመሪያ ያለፈውን ወር ሪፖርት ይላኩ።
+A tax number has ten digits.|የግብር መለያ አሥር አሃዝ አለው።
+Another person has this tax number.|ይህ የግብር መለያ የሌላ ሰው ነው።
+This bill was taken in without a tax number.|ይህ ደረሰኝ ያለ ግብር መለያ ገብቷል።
+The demonstration keeps no more files. Remove old ones first.|ማሳያው ከዚህ በላይ ፋይል አይይዝም። መጀመሪያ የቆዩትን ያስወግዱ።
+Sending tax reports straight into the portal of the tax office, and private passwords for each person.|የግብር ሪፖርት በቀጥታ ወደ ግብር ቢሮው ድረ ገጽ መላክ፣ እና ለእያንዳንዱ ሰው የግል ይለፍ ቃል።
+The work goes on from day to day, and the Chief Executive Officer can start it again with fresh samples.|ሥራው ከቀን ወደ ቀን ይቀጥላል፣ ዋና ሥራ አስፈጻሚው በአዲስ ናሙና እንደገና መጀመር ይችላል።
+Details stay for at least three months, older ones are kept as totals.|ዝርዝሮች ቢያንስ ሦስት ወር ይቆያሉ፣ የቆዩት በድምር ይቀመጣሉ።
+VAT, tax held back, income tax of the staff and pension, filled from the books.|ተ.እ.ታ፣ የተያዘ ግብር፣ የሠራተኞች የገቢ ግብርና ጡረታ፣ ከሒሳብ መዝገቡ የተሞሉ።
+The contents and last days follow published summaries, not the official form.|ይዘቱና የመጨረሻ ቀኖቹ የታተሙ ማጠቃለያዎችን ይከተላሉ እንጂ ይፋዊውን ቅጽ አይደለም።
+The pension date is the earlier of two published dates.|የጡረታው ቀን ከሁለት የታተሙ ቀኖች ቀዳሚው ነው።
+All tax numbers are samples.|ሁሉም የግብር መለያዎች ናሙና ናቸው።
 `
 export const D: Record<string, string> = {}
 for (const l of TEXT.split('\n')) { const i = l.indexOf('|'); if (i > 0) D[l.slice(0, i)] = l.slice(i + 1) }
 
 type F = (m: string[], t: (x: string) => string) => string
 export const R: [RegExp, F][] = [
+  [/^The tax number of (.+) is missing\.$/, m => `የ${m[1]} የግብር መለያ ጎድሏል።`],
+  [/^(Prepare|Check|Send): (.+)$/, (m, t) => `${({ Prepare: 'ያዘጋጁ', Check: 'ይመልከቱ', Send: 'ይላኩ' } as any)[m[1]]}፦ ${t(m[2])}`],
+  [/^(Prepared|Sent|Agreed to) (RP \d+), (.+)$/, (m, t) => `${m[2]}፣ ${t(m[3])} ${({ Prepared: 'አዘጋጀ', Sent: 'ላከ', 'Agreed to': 'ተስማማ' } as any)[m[1]]}`],
+  [/^Sent back (RP \d+): (.+)$/, m => `${m[1]} መለሰ፦ ${m[2]}`],
+  [/^Wrote the tax number of (.+)$/, (m, t) => `የ${t(m[1])} የግብር መለያ ጻፈ`],
+  [/^Sent, number (.+)$/, m => `ተልኳል፣ ቁጥር ${m[1]}`],
+  [/^(Br [\d.,]+) leaves the bank account of the company\.$/, (m, t) => `${t(m[1])} ከኩባንያው የባንክ ሒሳብ ይወጣል።`],
+  [/^(VAT report|Pension report|Tax held back from suppliers|Income tax of the staff) (\d{4}-\d\d)$/, (m, t) => `${t(m[1])} ${m[2]}`],
   [/^The (.+) answers\.$/, (m, t) => `${t(m[1])} ይመልሳል።`],
   [/^Days off for (.+)$/, m => `የ${m[1]} የእረፍት ቀናት`],
   [/^(.+): at most (\d+) days (each time|in 12 months)\.$/, (m, t) => `${t(m[1])}፦ ${m[3] === 'each time' ? 'በእያንዳንዱ ጊዜ' : 'በ12 ወራት ውስጥ'} ቢበዛ ${m[2]} ቀናት።`],
